@@ -1,7 +1,7 @@
 prfmodel.fitters.losses.CorrelationLoss
 =======================================
 
-.. py:class:: prfmodel.fitters.losses.CorrelationLoss(name=None, reduction='sum_over_batch_size', dtype=None)
+.. py:class:: prfmodel.fitters.losses.CorrelationLoss(pairwise: bool = False, **kwargs)
 
 
 
@@ -11,7 +11,14 @@ prfmodel.fitters.losses.CorrelationLoss
    amplitude between true values and predictions. This makes it particularly useful for
    :class:`~prfmodel.fitters.GridFitter` where it is the default loss.
 
-   Inherits all arguments from :class:`keras.losses.Loss`.
+   :param pairwise: Whether to compare every prediction with every target instead of matching them element by element. With
+                    `True`, `y_true` must have shape `(1, num_targets, num_frames)` and `y_pred` shape
+                    `(num_predictions, 1, num_frames)`, and the loss has shape `(num_predictions, num_targets)` before reduction.
+                    This gives the same values as `False` with the same inputs, but computes them as a matrix product instead
+                    of broadcasting, which avoids an intermediate array of shape `(num_predictions, num_targets, num_frames)`.
+                    :class:`~prfmodel.fitters.GridFitter` uses this by default.
+   :type pairwise: bool, default=False
+   :param \*\*kwargs: Keyword arguments passed to :class:`keras.losses.Loss`.
 
    .. rubric:: Notes
 
@@ -34,5 +41,13 @@ prfmodel.fitters.losses.CorrelationLoss
 
       :returns: Correlation loss. Shape depends on the :attr:`reduction` argument in the class constructor.
       :rtype: :data:`prfmodel.typing.Tensor`
+
+      :raises ShapeError: If `pairwise` is `True` and `y_true` or `y_pred` do not have the shapes it requires.
+
+
+
+   .. py:method:: get_config() -> dict
+
+      Return the configuration of the loss, including `pairwise`, for Keras serialization.
 
 

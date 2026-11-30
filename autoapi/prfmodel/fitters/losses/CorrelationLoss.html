@@ -470,12 +470,24 @@
 <h1>prfmodel.fitters.losses.CorrelationLoss<a class="headerlink" href="#prfmodel-fitters-losses-correlationloss" title="Link to this heading">¶</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="prfmodel.fitters.losses.CorrelationLoss">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">prfmodel.fitters.losses.</span></span><span class="sig-name descname"><span class="pre">CorrelationLoss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reduction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'sum_over_batch_size'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#prfmodel.fitters.losses.CorrelationLoss" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">prfmodel.fitters.losses.</span></span><span class="sig-name descname"><span class="pre">CorrelationLoss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pairwise</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#prfmodel.fitters.losses.CorrelationLoss" title="Link to this definition">¶</a></dt>
 <dd><p>Correlation loss.</p>
 <p>Computes the negative Pearson correlation coefficient loss. This loss is agnostic to differences in baseline and
 amplitude between true values and predictions. This makes it particularly useful for
 <a class="reference internal" href="../GridFitter.html#prfmodel.fitters.GridFitter" title="prfmodel.fitters.GridFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridFitter</span></code></a> where it is the default loss.</p>
-<p>Inherits all arguments from <code class="xref py py-class docutils literal notranslate"><span class="pre">keras.losses.Loss</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pairwise</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Whether to compare every prediction with every target instead of matching them element by element. With
+<cite>True</cite>, <cite>y_true</cite> must have shape <cite>(1, num_targets, num_frames)</cite> and <cite>y_pred</cite> shape
+<cite>(num_predictions, 1, num_frames)</cite>, and the loss has shape <cite>(num_predictions, num_targets)</cite> before reduction.
+This gives the same values as <cite>False</cite> with the same inputs, but computes them as a matrix product instead
+of broadcasting, which avoids an intermediate array of shape <cite>(num_predictions, num_targets, num_frames)</cite>.
+<a class="reference internal" href="../GridFitter.html#prfmodel.fitters.GridFitter" title="prfmodel.fitters.GridFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridFitter</span></code></a> uses this by default.</p></li>
+<li><p><strong>**kwargs</strong> – Keyword arguments passed to <code class="xref py py-class docutils literal notranslate"><span class="pre">keras.losses.Loss</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
 <p class="rubric">Notes</p>
 <p>Computes the loss by first subtracting the mean from true values and predictions and then computing their
 cosine similarity. Different from the usual definition of the Pearson correlation coefficient, the loss is zero
@@ -499,7 +511,16 @@ are not identifiable under it. See the notes of <a class="reference internal" hr
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="../../typing/index.html#prfmodel.typing.Tensor" title="prfmodel.typing.Tensor"><code class="xref py py-data docutils literal notranslate"><span class="pre">prfmodel.typing.Tensor</span></code></a></p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="../../exceptions/ShapeError.html#prfmodel.exceptions.ShapeError" title="prfmodel.exceptions.ShapeError"><strong>ShapeError</strong></a> – If <cite>pairwise</cite> is <cite>True</cite> and <cite>y_true</cite> or <cite>y_pred</cite> do not have the shapes it requires.</p>
+</dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="prfmodel.fitters.losses.CorrelationLoss.get_config">
+<span class="sig-name descname"><span class="pre">get_config</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span></span><a class="headerlink" href="#prfmodel.fitters.losses.CorrelationLoss.get_config" title="Link to this definition">¶</a></dt>
+<dd><p>Return the configuration of the loss, including <cite>pairwise</cite>, for Keras serialization.</p>
 </dd></dl>
 
 </dd></dl>
@@ -564,6 +585,7 @@ are not identifiable under it. See the notes of <a class="reference internal" hr
 <li><a class="reference internal" href="#">prfmodel.fitters.losses.CorrelationLoss</a><ul>
 <li><a class="reference internal" href="#prfmodel.fitters.losses.CorrelationLoss"><code class="docutils literal notranslate"><span class="pre">prfmodel.fitters.losses.CorrelationLoss</span></code></a><ul>
 <li><a class="reference internal" href="#prfmodel.fitters.losses.CorrelationLoss.call"><code class="docutils literal notranslate"><span class="pre">prfmodel.fitters.losses.CorrelationLoss.call()</span></code></a></li>
+<li><a class="reference internal" href="#prfmodel.fitters.losses.CorrelationLoss.get_config"><code class="docutils literal notranslate"><span class="pre">prfmodel.fitters.losses.CorrelationLoss.get_config()</span></code></a></li>
 </ul>
 </li>
 </ul>

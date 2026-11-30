@@ -483,10 +483,11 @@ predictions that can be compared to data.</p></li>
 <li><p><strong>stimulus</strong> (<a class="reference internal" href="../stimuli/Stimulus.html#prfmodel.stimuli.Stimulus" title="prfmodel.stimuli.Stimulus"><em>Stimulus</em></a>) – Stimulus object.</p></li>
 <li><p><strong>loss</strong> (<em>keras.losses.Loss</em><em> or </em><em>Callable</em><em>, </em><em>optional</em>) – Loss instance or function with the signature <cite>f(y_true, y_pred)</cite>, where <cite>y_true</cite> is the target data and
 <cite>y_pred</cite> are the model predictions. Default is <cite>None</cite> where a
-<a class="reference internal" href="losses/CorrelationLoss.html#prfmodel.fitters.losses.CorrelationLoss" title="prfmodel.fitters.losses.CorrelationLoss"><code class="xref py py-class docutils literal notranslate"><span class="pre">CorrelationLoss</span></code></a> loss is used. Note that, when a
+<a class="reference internal" href="losses/CorrelationLoss.html#prfmodel.fitters.losses.CorrelationLoss" title="prfmodel.fitters.losses.CorrelationLoss"><code class="xref py py-class docutils literal notranslate"><span class="pre">CorrelationLoss</span></code></a> loss with <cite>pairwise=True</cite> is used. Note that, when a
 <code class="xref py py-class docutils literal notranslate"><span class="pre">keras.losses.Loss</span></code> instance is used, the argument <cite>reduction</cite> must be set to <cite>“none”</cite> to enable
 loss computation for all data batches. When a function is used, it must return a loss value for every unit in
-<cite>y_true</cite> and <cite>y_pred</cite>.</p></li>
+<cite>y_true</cite> and <cite>y_pred</cite>. When passing a <a class="reference internal" href="losses/CorrelationLoss.html#prfmodel.fitters.losses.CorrelationLoss" title="prfmodel.fitters.losses.CorrelationLoss"><code class="xref py py-class docutils literal notranslate"><span class="pre">CorrelationLoss</span></code></a> explicitly, set
+<cite>pairwise=True</cite> as well: the result is the same, but it needs much less memory.</p></li>
 <li><p><strong>compile_step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Whether to compile the evaluation of each grid batch with the backend’s native primitive: <cite>jax.jit</cite> on JAX,
 <cite>tf.function</cite> on TensorFlow and <cite>torch.compile</cite> on PyTorch. With <cite>False</cite> (the default) the evaluation
 runs eagerly, which is slower but makes it inspectable and produces Python
