@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
+  prediction with every target as a matrix product, which gives the same losses as the default without an
+  intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
+  `(1, num_targets, num_frames)` and `y_pred` shape `(num_predictions, 1, num_frames)`, or a `ShapeError` is raised.
+  `pairwise` is included in `get_config`.
+
+### Changed
+
+- `GridFitter` uses `CorrelationLoss(pairwise=True, reduction="none")` by default, which needs much less memory, so
+  larger values of `batch_size` fit on whole-brain data. The losses and best parameters are the same as before, up to
+  floating-point rounding. If you pass a `CorrelationLoss` explicitly, set `pairwise=True` to get the same savings.
+- `GridFitter` evaluates the grid with matrix products in full float32 precision. On recent NVIDIA GPUs, JAX and
+  TensorFlow use reduced TF32 precision by default, which could change which grid candidate wins.
+
 ## [0.2.0] - 2026-11-03
 
 ### Added
