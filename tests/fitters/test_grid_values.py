@@ -131,6 +131,7 @@ def test_grid_values_1d_prf_invalid():
     with pytest.raises(ValueError, match="1-dimensional"):
         grid_values_1d_prf(_stimulus_2d(np.arange(3.0), np.arange(3.0)))
 
+
 @pytest.fixture
 def stimulus_centered() -> PRFStimulus:
     """Non-square 2D stimulus centered on (0, 0) with x in [-4, 4], y in [-2, 2], and a grid spacing of 0.5."""
@@ -280,6 +281,7 @@ def test_grid_values_2d_prf_polar_invalid(stimulus_centered: PRFStimulus):
     for ecc_range in [(0.0, 1.0), (2.0, 1.0)]:
         with pytest.raises(ValueError, match="smallest eccentricity"):
             grid_values_2d_prf_polar(stimulus_centered, ecc_range=ecc_range)
+
 
 def test_grid_values_2d_prf_polar_extent_below_smallest_ring(stimulus_centered: PRFStimulus):
     """Test that an outer ring inside the default smallest ring (two grid spacings, 1.0) raises an error."""

@@ -721,4 +721,3 @@ class TestInitGaussianFromPolar:
         """Test that a missing polar column raises an error naming it."""
         with pytest.raises(KeyError, match="angle"):
             init_gaussian_from_polar(polar_params.drop(columns=["angle"]))
-

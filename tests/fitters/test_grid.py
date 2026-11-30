@@ -530,7 +530,6 @@ class TestPolarGridSearch(TestSetup):
 
         return values | fixed | {"baseline": [0.0], "amplitude": [1.0]}
 
-
     @pytest.fixture
     def true_polar(self, grid_values: dict):
         """Pick the true pRF centers and sizes from the grid, so that the grid search can recover them exactly."""
@@ -542,7 +541,6 @@ class TestPolarGridSearch(TestSetup):
                 "sigma": grid_values["sigma"][[1, 2, 2]],
             },
         )
-
 
     def test_polar_grid_search_pipeline(self, stimulus: PRFStimulus, grid_values: dict, true_polar: pd.DataFrame):
         """Test that the polar grid search and the conversion recover the pRFs the data was generated from."""

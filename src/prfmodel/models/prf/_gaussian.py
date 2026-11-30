@@ -439,6 +439,7 @@ class PolarGaussian2DPRFTuning(BaseTuning[PRFStimulus, PRFStimulusTensors]):
         mu = ops.stack([ecc * ops.sin(angle), ecc * ops.cos(angle)], axis=1)
         return predict_gaussian_response(stimulus.grid, mu, parameters[["sigma"]])
 
+
 @doc
 class PolarGaussian2DPRFModel(CanonicalPRFModel):
     r"""
@@ -593,9 +594,6 @@ def init_gaussian_from_polar(polar_params: pd.DataFrame) -> pd.DataFrame:
     gaussian_params["mu_x"] = polar_params["ecc"] * np.cos(polar_params["angle"])
     gaussian_params["mu_y"] = polar_params["ecc"] * np.sin(polar_params["angle"])
     return gaussian_params.drop(columns=["ecc", "angle"])
-
-
-
 
 
 @doc
