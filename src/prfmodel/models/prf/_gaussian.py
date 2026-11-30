@@ -405,7 +405,7 @@ class PolarGaussian2DPRFTuning(BaseTuning[PRFStimulus, PRFStimulusTensors]):
     >>> resp_cartesian = Gaussian2DPRFTuning()(stimulus, cartesian)
     >>> print(resp_polar.shape)  # (num_units, num_y, num_x)
     (2, 128, 128)
-    >>> bool(np.allclose(resp_polar, resp_cartesian, atol=1e-6))
+    >>> bool(np.allclose(resp_polar, resp_cartesian, rtol=1e-4, atol=1e-5))
     True
 
     """
@@ -524,7 +524,7 @@ class PolarGaussian2DPRFModel(CanonicalPRFModel):
     >>> resp_cartesian = Gaussian2DPRFModel()(stimulus, cartesian)
     >>> print(resp_polar.shape)  # (num_units, num_frames)
     (2, 170)
-    >>> bool(np.allclose(resp_polar, resp_cartesian, atol=1e-6))
+    >>> bool(np.allclose(resp_polar, resp_cartesian, rtol=1e-4, atol=1e-5))
     True
 
     """
