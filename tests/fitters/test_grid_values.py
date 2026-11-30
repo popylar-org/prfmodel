@@ -179,7 +179,7 @@ def test_grid_values_2d_prf_polar_more_rings_cover_origin_better():
         distances = np.linalg.norm(points[:, None, :] - centers[None, :, :], axis=-1).min(axis=1)
         largest_distances.append(distances.max())
 
-    assert np.all(np.diff(largest_distances) <= 1e-9), largest_distances
+    assert np.all(np.diff(largest_distances) <= 1e-9), largest_distances  # noqa: PLR2004
 
 
 @pytest.mark.parametrize("mu_extent", [1.0, 1.5])
