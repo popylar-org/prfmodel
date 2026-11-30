@@ -118,17 +118,6 @@ def _setup_environment() -> None:
 
 def _import_prfmodel() -> SimpleNamespace:
     """Import Keras and prfmodel, which loads the backend, so only after the environment is set up."""
-    import keras  # noqa: PLC0415 (after the environment is set up)
-    import prfmodel  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.examples import load_2d_prf_bar_stimulus  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.examples import load_dataset  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.fitters import GridFitter  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.fitters import grid_values_2d_prf  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.fitters import grid_values_2d_prf_polar  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.models.prf import Gaussian2DPRFModel  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.models.prf import PolarGaussian2DPRFModel  # noqa: PLC0415 (after the environment is set up)
-    from prfmodel.models.prf import init_gaussian_from_polar  # noqa: PLC0415 (after the environment is set up)
-
     return SimpleNamespace(**locals())
 
 
