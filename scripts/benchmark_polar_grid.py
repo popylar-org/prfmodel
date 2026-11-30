@@ -9,11 +9,12 @@ known pRFs for a given number of candidates.
    - ``log`` (default): eccentricities log-uniform (dense near the fovea), roughly what cortical magnification gives
      in early visual cortex. Angles are uniform and sizes grow with eccentricity.
    - ``area``: eccentricities uniform over the visual field area, so most pRFs are in the periphery.
-   - ``aot``: the pRFs of real voxels from the ``7t-aot-visual`` example dataset (downloaded on first use). A random
-     sample of voxels is fitted with a cartesian grid, and the voxels with a correlation of at least ``--min-r`` and a
-     center inside the stimulus are kept. Their estimates are jittered within their grid cell, so that the true
-     values do not lie on the points of any grid that is compared. The models then include the default impulse and
-     scaling models, as the real data needs them.
+   - ``aot`` or ``chn``: the pRFs of real units from an example dataset (downloaded on first use): the voxels of
+     ``7t-aot-visual``, or the left-hemisphere surface vertices of ``3t-chn-visual`` (``logbar`` task, first run of
+     the first session, about 360 MB). A random sample of units is fitted with a cartesian grid, and the units with a
+     correlation of at least ``--min-r`` and a center inside the stimulus are kept. Their estimates are jittered
+     within their grid cell, so that the true values do not lie on the points of any grid that is compared. The
+     models then include the default impulse and scaling models, as the real data needs them.
 
    Gaussian noise is added to the predicted time courses of these pRFs.
 2. The grid search is run with the cartesian grid (:func:`~prfmodel.fitters.grid_values_2d_prf` with
@@ -23,9 +24,9 @@ known pRFs for a given number of candidates.
 3. For each grid the script reports the number of candidates, the fit time, the error of the recovered center
    (distance to the true center) and size (relative error), overall and per eccentricity band, and the mean
    correlation of the best candidates.
-4. With ``--ecc-dist aot``, both grids are also fitted to the real time courses of the kept voxels. There is no
-   ground truth there, so the script reports how far each grid's correlation falls short of the best correlation
-   any grid reached for the same voxel, overall and per eccentricity band (from the screening fit).
+4. With ``--ecc-dist aot`` or ``chn``, both grids are also fitted to the real time courses of the kept units. There
+   is no ground truth there, so the script reports how far each grid's correlation falls short of the best
+   correlation any grid reached for the same unit, overall and per eccentricity band (from the screening fit).
 
 Compare rows with similar numbers of candidates: a better grid has smaller errors (and a smaller shortfall) for the
 same number of candidates, or the same errors with fewer candidates (and so a faster fit).
@@ -41,6 +42,7 @@ Examples::
     uv run python scripts/benchmark_polar_grid.py --noise 0.0
     uv run python scripts/benchmark_polar_grid.py --mu-extent 1.0
     uv run python scripts/benchmark_polar_grid.py --mu-extent 1.0 --ecc-dist aot
+    uv run python scripts/benchmark_polar_grid.py --mu-extent 1.0 --ecc-dist chn
     uv run python scripts/benchmark_polar_grid.py --cartesian-num-mu 11 21 --polar-num-ecc 8 16 --hrf
 
 """
@@ -68,27 +70,27 @@ BAND_EDGES = (0.0, 0.1, 0.4, 1.0)
 # amplitude, so their values do not matter.
 FIXED_HRF = {"weight_deriv": [0.5], "baseline": [0.0], "amplitude": [1.0]}
 
-# Screening grid for the AOT voxels: 21 x 21 centers over the stimulus
+# Screening grid for the dataset units: 21 x 21 centers over the stimulus
 SCREEN_NUM_MU = 21
 
-# Voxels per screening fit, which bounds the memory of the (candidates, voxels, frames) array of the loss
+# Units per screening fit, which bounds the memory of the (candidates, units, frames) array of the loss
 SCREEN_CHUNK = 2000
 
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--units", type=int, default=2000, help="number of pRFs (at most this many voxels for 'aot')")
+    parser.add_argument("--units", type=int, default=2000, help="number of pRFs (at most this many for a dataset)")
     parser.add_argument("--noise", type=float, default=0.5, help="noise standard deviation relative to the signal's")
     parser.add_argument(
         "--ecc-dist",
-        choices=("log", "area", "aot"),
+        choices=("log", "area", "aot", "chn"),
         default="log",
-        help="pRFs log-uniform in eccentricity, uniform over the visual field area, or from the AOT dataset",
+        help="pRFs log-uniform in eccentricity, uniform over the visual field area, or from the AOT or CHN dataset",
     )
     parser.add_argument("--sigma-intercept", type=float, default=0.15, help="pRF size at eccentricity zero")
     parser.add_argument("--sigma-slope", type=float, default=0.15, help="increase of pRF size per unit eccentricity")
-    parser.add_argument("--screen-units", type=int, default=20000, help="AOT voxels to screen ('aot' only)")
-    parser.add_argument("--min-r", type=float, default=0.3, help="smallest screening correlation to keep a voxel")
+    parser.add_argument("--screen-units", type=int, default=20000, help="dataset units to screen (datasets only)")
+    parser.add_argument("--min-r", type=float, default=0.3, help="smallest screening correlation to keep a unit")
     parser.add_argument("--cartesian-num-mu", type=int, nargs="+", default=[11, 16, 21], help="sizes to compare")
     parser.add_argument("--polar-num-ecc", type=int, nargs="+", default=[8, 12, 16], help="sizes to compare")
     parser.add_argument("--num-sigma", type=int, default=20, help="values of sigma, the same for both grids")
@@ -118,7 +120,30 @@ def _setup_environment() -> None:
 
 def _import_prfmodel() -> SimpleNamespace:
     """Import Keras and prfmodel, which loads the backend, so only after the environment is set up."""
-    return SimpleNamespace(**locals())
+    import keras  # noqa: PLC0415 (after the environment is set up)
+    import prfmodel  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.examples import load_2d_prf_bar_stimulus  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.examples import load_dataset  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.fitters import GridFitter  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.fitters import grid_values_2d_prf  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.fitters import grid_values_2d_prf_polar  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.models.prf import Gaussian2DPRFModel  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.models.prf import PolarGaussian2DPRFModel  # noqa: PLC0415 (after the environment is set up)
+    from prfmodel.models.prf import init_gaussian_from_polar  # noqa: PLC0415 (after the environment is set up)
+
+    # Named explicitly rather than with locals(), so that linters see the imports as used
+    return SimpleNamespace(
+        keras=keras,
+        prfmodel=prfmodel,
+        load_2d_prf_bar_stimulus=load_2d_prf_bar_stimulus,
+        load_dataset=load_dataset,
+        GridFitter=GridFitter,
+        grid_values_2d_prf=grid_values_2d_prf,
+        grid_values_2d_prf_polar=grid_values_2d_prf_polar,
+        Gaussian2DPRFModel=Gaussian2DPRFModel,
+        PolarGaussian2DPRFModel=PolarGaussian2DPRFModel,
+        init_gaussian_from_polar=init_gaussian_from_polar,
+    )
 
 
 def _geometry(stimulus: object) -> tuple[float, float]:
@@ -152,20 +177,20 @@ def _simulate_prfs(ctx: SimpleNamespace, rng: np.random.Generator) -> tuple[pd.D
     return truth, f"simulated pRFs, eccentricities {args.ecc_dist}"
 
 
-def _screen_aot(
+def _screen_dataset(
     ctx: SimpleNamespace,
     rng: np.random.Generator,
     dataset: object,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, str]:
-    """Fit a cartesian grid to a random sample of AOT voxels and keep the well-fitted ones inside the stimulus.
+    """Fit a cartesian grid to a random sample of dataset units and keep the well-fitted ones inside the stimulus.
 
     Returns the pRFs to simulate (the estimates jittered within their grid cell, so that they do not lie on grid
-    points), the real time courses of the kept voxels, their estimated eccentricities, and a summary line.
+    points), the real time courses of the kept units, their estimated eccentricities, and a summary line.
 
     """
     args, pm = ctx.args, ctx.pm
     response = dataset.response
-    # A random order, so that the first voxels that pass the screening are not from one region of the volume
+    # A random order, so that the first units that pass the screening are not from one region of the brain
     sample = response[rng.choice(len(response), size=min(args.screen_units, len(response)), replace=False)]
     sample = sample.astype(args.dtype)
 
@@ -185,10 +210,10 @@ def _screen_aot(
     corr = np.concatenate(corr)
     ecc = np.hypot(estimates["mu_x"], estimates["mu_y"]).to_numpy()
 
-    # Voxels excluded from the fit have a NaN correlation, which fails the comparison and drops them
+    # Units excluded from the fit have a NaN correlation, which fails the comparison and drops them
     keep = np.flatnonzero((corr >= args.min_r) & (ecc <= ctx.ecc_hi))[: args.units]
     if len(keep) == 0:
-        msg = f"No screened voxel has a correlation of at least {args.min_r} and a center inside the stimulus"
+        msg = f"No screened unit has a correlation of at least {args.min_r} and a center inside the stimulus"
         raise SystemExit(msg)
 
     mu_step = float(values["mu_x"][1] - values["mu_x"][0])
@@ -204,7 +229,7 @@ def _screen_aot(
     )
 
     summary = (
-        f"AOT voxels: screened {len(sample)} of {len(response)}, {int(np.sum(corr >= args.min_r))} with "
+        f"{dataset.name} units: screened {len(sample)} of {len(response)}, {int(np.sum(corr >= args.min_r))} with "
         f"r >= {args.min_r}, using {len(keep)} with centers within eccentricity {ctx.ecc_hi:.3g}"
     )
     return truth, sample[keep], ecc[keep], summary
@@ -399,10 +424,15 @@ def main() -> None:
     pm = _import_prfmodel()
     rng = np.random.default_rng(args.seed)
 
-    dataset = pm.load_dataset("7t-aot-visual") if args.ecc_dist == "aot" else None
+    if args.ecc_dist == "aot":
+        dataset = pm.load_dataset("7t-aot-visual")
+    elif args.ecc_dist == "chn":
+        dataset = pm.load_dataset("3t-chn-visual", task="logbar", split="ses-01_run-01")
+    else:
+        dataset = None
     stimulus = dataset.stimulus if dataset is not None else pm.load_2d_prf_bar_stimulus()
 
-    # Real voxel time courses need a hemodynamic response, so the AOT mode always includes the impulse model
+    # Real time courses need a hemodynamic response, so the dataset modes always include the impulse model
     hrf = args.hrf or dataset is not None
     resolution, half_extent = _geometry(stimulus)
     ecc_hi = 0.9 * half_extent
@@ -425,7 +455,7 @@ def main() -> None:
             truth, source = _simulate_prfs(ctx, rng)
             real_data = real_ecc = None
         else:
-            truth, real_data, real_ecc, source = _screen_aot(ctx, rng, dataset)
+            truth, real_data, real_ecc, source = _screen_dataset(ctx, rng, dataset)
 
         grids = _grids(ctx)
         simulated, simulated_counts = _simulated_results(ctx, grids, truth, rng)
@@ -457,8 +487,8 @@ def main() -> None:
         lines += [
             "",
             (
-                "Real AOT time courses of the same voxels. Shortfall is the best correlation of any grid for a voxel "
-                "minus this grid's, averaged (lower is better); bands use the screening eccentricity."
+                f"Real {dataset.name} time courses of the same units. Shortfall is the best correlation of any grid "
+                "for a unit minus this grid's, averaged (lower is better); bands use the screening eccentricity."
             ),
             *_table(real_rows, REAL_COLUMNS, real_counts, ctx.band_edges),
         ]
