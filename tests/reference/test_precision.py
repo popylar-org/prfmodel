@@ -94,8 +94,14 @@ class TestFloat64Precision(PRFStimulusSetup):
         - With an encoder that always keeps float64, the prediction must agree with the reference to the same tolerance
           as in the test above. The known loss cannot affect this, so a failure means that another stage (the tuning,
           the impulse response, the convolution, or the scaling) has lost precision.
-        - With the default encoder, the prediction may only differ by the rounding error of float32, which is about
-          1e-6. A larger difference means that the encoder has lost more precision than the known loss explains.
+        - With the default encoder, the prediction may only differ by the rounding error of float32. A larger difference
+          means that the encoder has lost more precision than the known loss explains.
+
+        The rounding error of the encoder scales with the response, not with the prediction, which is close to zero
+        where the response and the baseline cancel. The second difference is therefore relative to the peak of each
+        unit. It also depends on the order in which the backend sums over the stimulus grid, which differs between
+        CPUs: it is about 2e-7 for vectorized sums and at most 2e-6 for sequential sums, whereas float16 precision in
+        the encoder increases it to at least 8e-6.
 
         """
         expected = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
@@ -112,9 +118,12 @@ class TestFloat64Precision(PRFStimulusSetup):
 
         observed = ops.convert_to_numpy(Gaussian2DPRFModel()(stimulus, params, dtype="float64"))
 
+        peak = np.max(np.abs(observed_numpy_encoder), axis=1, keepdims=True)
+
         np.testing.assert_allclose(
-            observed,
-            observed_numpy_encoder,
-            rtol=1e-5,
+            observed / peak,
+            observed_numpy_encoder / peak,
+            rtol=0.0,
+            atol=5e-6,
             err_msg="The stimulus encoding has lost more precision than by computing in float32",
         )
