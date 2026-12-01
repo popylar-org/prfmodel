@@ -1,8 +1,8 @@
 """Tests for the canonical HRF library impulse response."""
 
+import keras
 import numpy as np
 import pandas as pd
-import keras
 import pytest
 from keras import ops
 from scipy.interpolate import CubicHermiteSpline
