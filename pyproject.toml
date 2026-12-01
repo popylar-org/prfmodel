@@ -73,7 +73,9 @@ publishing = [
     "twine",
     "wheel",
 ]
-torch = ["torch"]
+torch = [
+    "torch>=2.14",  # Required for MPS backend on Mac, for consistency required for all platforms
+]
 jax = ["jax"]
 tensorflow = ["tensorflow"]
 

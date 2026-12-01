@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10, <3.14"
 resolution-markers = [
     "python_full_version >= '3.13' and sys_platform == 'win32'",
@@ -3903,7 +3903,7 @@ requires-dist = [
     { name = "sphinx-copybutton", marker = "extra == 'dev'" },
     { name = "sphinx-design", marker = "extra == 'dev'" },
     { name = "tensorflow", marker = "extra == 'tensorflow'" },
-    { name = "torch", marker = "extra == 'torch'" },
+    { name = "torch", marker = "extra == 'torch'", specifier = ">=2.14" },
     { name = "tox", marker = "extra == 'dev'" },
     { name = "tqdm" },
     { name = "twine", marker = "extra == 'publishing'" },
