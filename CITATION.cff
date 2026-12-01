@@ -20,45 +20,41 @@ authors:
     email: t.knapen@spinozacentre.nl
     affiliation: Spinoza Centre for Neuroimaging
   - given-names: Ben
-    family-names: ' Harvey'
-    email: b.m.harvey@uu.nl
+    family-names: Harvey
     affiliation: Utrecht University
   - given-names: Serge
     family-names: Dumoulin
-    email: s.dumoulin@spinozacentre.nl
     affiliation: Spinoza Centre for Neuroimaging
+  - given-names: Blazej M.
+    family-names: Baczkowski
+    affiliation: Netherlands eScience Center
   - given-names: Jose Angel
     family-names: Daza Arevalo
-    email: j.daza@esciencecenter.nl
     affiliation: Netherlands eScience Center
   - given-names: Gilles
     name-particle: de
     family-names: Hollander
-    email: gilles.de.hollander@gmail.com
     affiliation: University of Zurich
   - given-names: Flavio
     family-names: Hafner
-    email: f.hafner@esciencecenter.nl
     affiliation: Netherlands eScience Center
+  - given-names: Garikoitz
+    family-names: Lerma-Usabiaga
+    affiliation: Basque Center on Cognition
   - given-names: Kiran
     family-names: Mauro
-    email: k.mauro@uu.nl
     affiliation: Utrecht University
   - given-names: Marcus
     family-names: Daghlian
-    email: m.daghlian@ucl.ac.uk
     affiliation: University College London
   - given-names: Koen
     family-names: Haak
-    email: k.v.haak@tilburguniversity.edu
     affiliation: Tilburg University
   - given-names: Natalia
     family-names: Petridou
-    email: n.petridou@umcutrecht.nl
     affiliation: University Medical Center Utrecht
   - given-names: Frans
     family-names: Cornelissen
-    email: f.w.cornelissen@umcg.nl
     affiliation: University Medical Center Groningen
 repository-code: 'https://github.com/popylar-org/prfmodel'
 url: 'https://popylar-org.github.io/prfmodel/index.html'
