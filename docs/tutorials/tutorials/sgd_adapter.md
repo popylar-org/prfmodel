@@ -36,6 +36,13 @@ parameter to any real number. Many pRF parameters, however, only make sense in a
 - In the Difference of Gaussians (DoG) model, the surround should be larger than the center
   (`sigma_surround > sigma_center`).
 
+If a step does leave the valid range, the fit breaks rather than just getting worse. For example, at `sigma = 0` the
+Gaussian divides by zero, so the predictions become `inf` or `NaN`. The loss is then `NaN`, and so are its gradients.
+Because the next step is computed from these gradients, the parameters become `NaN` too, and the fit cannot recover.
+Often this happens without an error message: the loss simply stops being a number. A negative `sigma` fails more
+quietly: the Gaussian only uses `sigma` squared, so the predictions look fine, but the estimate has the wrong sign
+and is no longer a meaningful pRF size.
+
 An adapter solves this by *transforming* between two scales:
 
 - The **constrained (model) scale** is the scale the model works with (e.g., `sigma = 1.35`).
@@ -48,9 +55,11 @@ The adapter has two directions:
 2. `inverse` maps the optimizer scale back onto the model scale. The fitter applies it *before every model
    prediction* and to the final estimates.
 
-Because the model only ever sees parameters that went through `inverse`, any value the optimizer proposes is turned
-into a valid parameter. For example, with a log-transform the optimizer may move `log(sigma)` to $-3$, but the model
-sees $e^{-3} \approx 0.05$, which is still positive. The estimates returned by the fitter are always on the model
+Because the model only ever sees parameters that went through `inverse`, it never receives an invalid value, whatever
+the optimizer proposes (but see the note on very small values in {ref}`constraining-parameters`). For example, with
+a log-transform the optimizer may move `log(sigma)` to $-3$, but the model sees $e^{-3} \approx 0.05$. That is small
+but still positive, so the predictions, loss and gradients stay finite. Without the adapter, the same step could
+have pushed `sigma` to zero or below. The estimates returned by the fitter are always on the model
 scale, so you never have to undo the transformation yourself.
 
 Why the logarithm? It stretches the positive numbers out over all real numbers: values close to zero become large
@@ -151,7 +160,9 @@ init_params
 
 The simplest way to keep `sigma` positive is to optimize it on the log scale. We describe this transformation with a
 {py:class}`~prfmodel.fitters.adapter.ParameterTransform`, which takes the names of the parameters to transform, the
-transform function, and its inverse. We then wrap it in an {py:class}`~prfmodel.fitters.adapter.Adapter`.
+transform function, and its inverse. We then wrap it in an {py:class}`~prfmodel.fitters.adapter.Adapter`. Its
+`transforms` argument takes a list of transformations, which are applied in order. Here, the list holds only one
+transformation; a single transformation can also be passed on its own, without the list.
 
 ```{code-cell} ipython3
 from keras import ops
@@ -350,7 +361,8 @@ $$\sigma_\text{surround} = e^{u} + \sigma_\text{center}.$$
 
 Because $e^{u}$ is always positive, the model always receives a surround larger than the center. For example, in the
 second row, the difference is $2.5 - 2.0 = 0.5$, so the optimizer stores $u = \log(0.5) \approx -0.69$. The negative
-value does not mean that the surround is smaller than the center; it only means that the difference is smaller than mapping back gives $e^{-0.69} + 2.0 = 2.5$. The fitter always returns the surround size, not the difference.
+value does not mean that the surround is smaller than the center; it only means that the difference is smaller than
+1. Mapping back gives $e^{-0.69} + 2.0 = 2.5$. The fitter always returns the surround size, not the difference.
 
 Mapping back recovers the original values:
 
@@ -367,6 +379,51 @@ A parameter used as a bound does not have to be a model parameter. If it is not,
 starting values, and the fitter keeps it fixed at its starting value. You can list all parameters an adapter needs
 with its `parameter_names` property, for example `dog_adapter.parameter_names`.
 ```
+
+### Transforming the bound
+
+Sometimes "larger than the other parameter" is not quite the constraint we want. We might, for example, want the
+surround to be clearly larger than the center, say at least 1.5 times its size. For this, `ParameterConstraint`
+accepts a `bound_fun`. This function is applied to the *bound*, not to the constrained parameter, before the
+constraint is enforced. With `lower="sigma_center"` and `bound_fun=lambda bound: 1.5 * bound`, the constraint becomes
+
+$$\sigma_\text{surround} > 1.5 \, \sigma_\text{center}.$$
+
+```{code-cell} ipython3
+dog_ratio_adapter = Adapter(
+    transforms=[
+        # 1. sigma_surround > 1.5 * sigma_center
+        ParameterConstraint(["sigma_surround"], lower="sigma_center", bound_fun=lambda bound: 1.5 * bound),
+        # 2. sigma_center > 0 and amplitude_surround > 0
+        ParameterTransform(["sigma_center", "amplitude_surround"], transform_fun=ops.log, inverse_fun=ops.exp),
+    ]
+)
+
+dog_ratio_params = pd.DataFrame(
+    {
+        "sigma_center": [1.0, 2.0],
+        "sigma_surround": [5.0, 4.0],
+        "amplitude_surround": [0.1, 0.2],
+    }
+)
+
+dog_ratio_params_optimizer_scale = dog_ratio_adapter.transform(dog_ratio_params)
+dog_ratio_params_optimizer_scale
+```
+
+The optimizer now works with the logarithm of the difference between the surround and the *transformed* bound,
+$u = \log(\sigma_\text{surround} - 1.5 \, \sigma_\text{center})$, and the adapter maps it back with
+$\sigma_\text{surround} = e^{u} + 1.5 \, \sigma_\text{center}$. In the second row, for example, the difference is
+$4.0 - 1.5 \cdot 2.0 = 1.0$, so the optimizer stores $u = \log(1.0) = 0$. Mapping back recovers the original values:
+
+```{code-cell} ipython3
+dog_ratio_adapter.inverse(dog_ratio_params_optimizer_scale)
+```
+
+The starting values must satisfy the transformed constraint. With the starting values of the previous example, the
+second row ($\sigma_\text{surround} = 2.5$) is larger than the center, but not 1.5 times larger, so `transform` would
+raise an error. As with the transformation functions, use `keras.ops` for anything beyond simple arithmetic in
+`bound_fun`, because it is applied to tensors during SGD.
 
 +++
 
@@ -403,7 +460,7 @@ In this tutorial, we showed how to use adapters to fit pRF models with SGD while
 
 - A {py:class}`~prfmodel.fitters.adapter.ParameterTransform` with `ops.log` and `ops.exp` keeps a parameter positive.
 - A {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` keeps a parameter above or below a fixed value or
-  another parameter. Starting values must lie strictly inside the bound.
+  another parameter, optionally transformed with `bound_fun`. Starting values must lie strictly inside the bound.
 - An {py:class}`~prfmodel.fitters.adapter.Adapter` combines several transformations. When a constraint is bounded by
   another parameter, place it before any transformation of that parameter.
 - Transformation functions should come from `keras.ops` so that gradients can be tracked.
