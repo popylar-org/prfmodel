@@ -11,8 +11,12 @@ import numpy as np
 import pandas as pd
 import pytest
 from keras import ops
+from prfmodel.models.base import BaseStimulusEncoder
 from prfmodel.models.prf import Gaussian2DPRFModel
 from prfmodel.stimuli import PRFStimulus
+from prfmodel.stimuli import PRFStimulusTensors
+from prfmodel.typing import Tensor
+from prfmodel.utils import TensorFrame
 from tests.conftest import PRFStimulusSetup
 from tests.reference import _oracle
 
@@ -29,6 +33,19 @@ xfail_torch_float64 = pytest.mark.xfail(
     raises=AssertionError,
     strict=True,
 )
+
+
+class _NumpyStimulusEncoder(BaseStimulusEncoder[PRFStimulus, PRFStimulusTensors]):
+    """Stimulus encoder that uses NumPy, so that the type promotion in Keras cannot reduce its precision."""
+
+    @property
+    def parameter_names(self) -> list:
+        return []
+
+    def call(self, stimulus: PRFStimulusTensors, response: Tensor, parameters: TensorFrame) -> Tensor:
+        encoded = np.einsum("uhw,thw->ut", ops.convert_to_numpy(response), ops.convert_to_numpy(stimulus.design))
+
+        return ops.convert_to_tensor(encoded, dtype=parameters.dtype)
 
 
 class TestFloat64Precision(PRFStimulusSetup):
@@ -66,3 +83,38 @@ class TestFloat64Precision(PRFStimulusSetup):
         expected = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
 
         np.testing.assert_allclose(observed, expected, rtol=1e-9)
+
+    def test_precision_loss_is_limited_to_float32_encoding(self, stimulus: PRFStimulus, params: pd.DataFrame):
+        """Test that a float64 prediction loses no more precision than by encoding the stimulus in float32.
+
+        This is the only known loss (see `xfail_torch_float64`). While it exists, the test above is expected to fail
+        however large the error is, so it cannot detect a loss that has a different cause. This test can, because it
+        is never expected to fail:
+
+        - With an encoder that always keeps float64, the prediction must agree with the reference to the same tolerance
+          as in the test above. The known loss cannot affect this, so a failure means that another stage (the tuning,
+          the impulse response, the convolution, or the scaling) has lost precision.
+        - With the default encoder, the prediction may only differ by the rounding error of float32, which is about
+          1e-6. A larger difference means that the encoder has lost more precision than the known loss explains.
+
+        """
+        expected = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+
+        model = Gaussian2DPRFModel(encoding_model=_NumpyStimulusEncoder())
+        observed_numpy_encoder = ops.convert_to_numpy(model(stimulus, params, dtype="float64"))
+
+        np.testing.assert_allclose(
+            observed_numpy_encoder,
+            expected,
+            rtol=1e-9,
+            err_msg="A stage other than the stimulus encoding has lost float64 precision",
+        )
+
+        observed = ops.convert_to_numpy(Gaussian2DPRFModel()(stimulus, params, dtype="float64"))
+
+        np.testing.assert_allclose(
+            observed,
+            observed_numpy_encoder,
+            rtol=1e-5,
+            err_msg="The stimulus encoding has lost more precision than by computing in float32",
+        )
