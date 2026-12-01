@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
   `(1, num_targets, num_frames)` and `y_pred` shape `(num_predictions, 1, num_frames)`, or a `ShapeError` is raised.
   `pairwise` is included in `get_config`.
+- Tutorial on fitting models with stochastic gradient descent and parameter adapters (`ParameterTransform`,
+  `ParameterConstraint`, and `Adapter`).
 
 ### Changed
 
