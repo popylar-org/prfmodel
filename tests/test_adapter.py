@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 from keras import ops
 from prfmodel.fitters.adapter import Adapter
+from prfmodel.fitters.adapter import HRFShapeConstraint
 from prfmodel.fitters.adapter import ParameterConstraint
 from prfmodel.fitters.adapter import ParameterTransform
 from prfmodel.utils import TensorFrame
@@ -346,3 +347,72 @@ def test_adapter_parameter_names_lists_dynamic_bounds_only():
 
     assert dynamic.parameter_names == ["x", "low", "y", "high"]
     assert static.parameter_names == ["x", "y"]
+
+
+@parameterize_params_wrapper
+def test_hrf_shape_constraint_round_trip(params_wrapper: type):
+    """Test that values inside the library come back unchanged after transform and inverse."""
+    hrf_shape = np.array([0.5, 7.0, 7.3, 9.5, 18.5])
+    params = params_wrapper({"hrf_shape": hrf_shape})
+    constraint = HRFShapeConstraint()
+
+    params_inverse = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
+
+    # A tensor frame carries its own (default) dtype, which may be float32
+    np.testing.assert_allclose(np.asarray(params_inverse["hrf_shape"]), hrf_shape, rtol=1e-5)
+
+
+def test_hrf_shape_constraint_transform_matches_scaled_logit():
+    """Test that the transform is the logit of the position as a fraction of the library."""
+    params = pd.DataFrame({"hrf_shape": [7.0]})
+
+    result = HRFShapeConstraint().transform(params, dtype="float64")
+
+    assert result["hrf_shape"].iloc[0] == pytest.approx(np.log(7.0 / 12.0))
+
+
+def test_hrf_shape_constraint_moves_ends_inside():
+    """Test that starting values at the ends of the library are moved inside by the margin."""
+    params = pd.DataFrame({"hrf_shape": [0.0, 19.0]})
+    constraint = HRFShapeConstraint(margin=0.05)
+
+    result = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
+
+    np.testing.assert_allclose(result["hrf_shape"], [0.05, 18.95])
+
+
+def test_hrf_shape_constraint_inverse_stays_inside_library():
+    """Test that any value on the unbounded scale maps into the library."""
+    params = pd.DataFrame({"hrf_shape": [-50.0, -3.0, 0.0, 3.0, 50.0]})
+
+    result = HRFShapeConstraint().inverse(params, dtype="float64")["hrf_shape"]
+
+    assert np.all((result >= 0.0) & (result <= 19.0))  # noqa: PLR2004 (last library position)
+    np.testing.assert_allclose(result.iloc[1:4], 19.0 / (1.0 + np.exp([3.0, 0.0, -3.0])))
+
+
+@pytest.mark.parametrize("hrf_shape", [-1.0, -0.01, 19.01, 20.0])
+def test_hrf_shape_constraint_rejects_values_outside_library(hrf_shape: float):
+    """Test that starting values outside of the library are an error rather than being moved inside."""
+    params = pd.DataFrame({"hrf_shape": [7.0, hrf_shape]})
+
+    with pytest.raises(ValueError, match="between 0 and 19"):
+        HRFShapeConstraint().transform(params)
+
+
+@pytest.mark.parametrize("margin", [0.0, -0.1, 9.5, 10.0])
+def test_hrf_shape_constraint_invalid_margin_raises(margin: float):
+    """Test that a margin that would not leave room inside the library is rejected."""
+    with pytest.raises(ValueError, match="margin"):
+        HRFShapeConstraint(margin=margin)
+
+
+def test_hrf_shape_constraint_leaves_other_parameters_unchanged():
+    """Test that only 'hrf_shape' is transformed and that it is reported as the only parameter name."""
+    params = pd.DataFrame({"hrf_shape": [7.0], "sigma": [1.5]})
+    adapter = Adapter([HRFShapeConstraint()])
+
+    result = adapter.transform(params, dtype="float64")
+
+    assert result["sigma"].iloc[0] == 1.5  # noqa: PLR2004 (unchanged input value)
+    assert adapter.parameter_names == ["hrf_shape"]

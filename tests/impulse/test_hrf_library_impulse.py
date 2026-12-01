@@ -2,10 +2,14 @@
 
 import numpy as np
 import pandas as pd
+import keras
 import pytest
 from keras import ops
 from scipy.interpolate import CubicHermiteSpline
 from prfmodel.fitters import GridFitter
+from prfmodel.fitters import SGDFitter
+from prfmodel.fitters.adapter import Adapter
+from prfmodel.fitters.adapter import HRFShapeConstraint
 from prfmodel.impulse import HRFLibraryImpulse
 from prfmodel.impulse._hrf_library import HRF_LIBRARY_RESOLUTION
 from prfmodel.impulse._hrf_library import HRF_LIBRARY_SIZE
@@ -213,3 +217,32 @@ class TestHRFLibraryGridSearch(PRFStimulusSetup):
 
         with pytest.raises(ValueError, match="between 0 and 19"):
             fitter.fit(observed, {"mu_y": [0.0], "mu_x": [0.0], "sigma": [1.0], "hrf_shape": np.arange(21)})
+
+
+class TestHRFLibrarySGD(PRFStimulusSetup):
+    """Tests for refining 'hrf_shape' between the library HRFs with stochastic gradient descent."""
+
+    @pytest.fixture
+    def model(self):
+        """Gaussian 2D pRF model with the HRF library impulse model."""
+        return Gaussian2DPRFModel(impulse_model=HRFLibraryImpulse(), scaling_model=None)
+
+    def test_sgd_recovers_hrf_shape_between_library_hrfs(self, stimulus: PRFStimulus, model: Gaussian2DPRFModel):
+        """Test that SGD, starting from the nearest library HRF, recovers an 'hrf_shape' between library HRFs."""
+        true_hrf_shape = np.array([2.6, 7.3, 15.5])
+        true_params = pd.DataFrame({"mu_y": 0.5, "mu_x": -0.5, "sigma": 1.0, "hrf_shape": true_hrf_shape})
+        observed = model(stimulus, true_params, dtype="float64")
+
+        # Start from the nearest library HRFs, as a grid search over whole numbers would
+        init_params = true_params.assign(hrf_shape=np.round(true_hrf_shape))
+
+        fitter = SGDFitter(
+            model=model,
+            stimulus=stimulus,
+            adapter=Adapter([HRFShapeConstraint()]),
+            optimizer=keras.optimizers.Adam(learning_rate=0.01),
+            dtype="float64",
+        )
+        _, params = fitter.fit(observed, init_params, fixed_parameters=["mu_y", "mu_x", "sigma"], num_steps=500)
+
+        np.testing.assert_allclose(params["hrf_shape"], true_hrf_shape, atol=0.05)
