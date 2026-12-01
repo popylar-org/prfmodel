@@ -25,6 +25,10 @@ prfmodel.utils.TensorFrame
 
       Convert the object into a dataframe.
 
+      The tensors are converted to NumPy arrays first, because pandas cannot read tensors that live on an
+      accelerator (e.g., a CUDA or Apple MPS device).
+
+
 
 
    .. py:method:: to_dict() -> dict

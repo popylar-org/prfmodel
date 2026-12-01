@@ -493,6 +493,8 @@
 <dt class="sig sig-object py" id="prfmodel.utils.TensorFrame.to_dataframe">
 <span class="sig-name descname"><span class="pre">to_dataframe</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="http://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><span class="pre">pandas.DataFrame</span></a></span></span><a class="headerlink" href="#prfmodel.utils.TensorFrame.to_dataframe" title="Link to this definition">¶</a></dt>
 <dd><p>Convert the object into a dataframe.</p>
+<p>The tensors are converted to NumPy arrays first, because pandas cannot read tensors that live on an
+accelerator (e.g., a CUDA or Apple MPS device).</p>
 </dd></dl>
 
 <dl class="py method">

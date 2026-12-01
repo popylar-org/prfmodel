@@ -527,7 +527,7 @@ gradient tracking (e.g., by using functions from the <cite>keras.ops</cite> modu
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>parameters</strong> (<a class="reference external" href="http://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><em>pandas.DataFrame</em></a>) – Dataframe with columns containing different model parameters and rows containing parameter values
 for different units.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Dtype to compute the transformation in. Unused here, for the same reason as in <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterTransform.transform" title="prfmodel.fitters.adapter.ParameterTransform.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a>.</p></li>
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Dtype to compute the inverse transformation in, in the same way as in <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterTransform.transform" title="prfmodel.fitters.adapter.ParameterTransform.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -548,9 +548,9 @@ for different units.</p></li>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>parameters</strong> (<a class="reference external" href="http://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><em>pandas.DataFrame</em></a>) – Dataframe with columns containing different model parameters and rows containing parameter values
 for different units.</p></li>
-<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Dtype to compute the transformation in. Unused here, because the transformation is applied to the
-parameter values as they come in. Subclasses that convert the parameters into tensors use it to keep
-that conversion at the caller’s precision.</p></li>
+<li><p><strong>dtype</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Dtype to compute the transformation in. For a dataframe, the columns in <cite>parameter_names</cite> are cast to it
+before the transformation is applied, and the other columns are left untouched. If <cite>None</cite>, the columns
+are used as they come in. Ignored for a <a class="reference internal" href="../../utils/TensorFrame.html#prfmodel.utils.TensorFrame" title="prfmodel.utils.TensorFrame"><code class="xref py py-class docutils literal notranslate"><span class="pre">TensorFrame</span></code></a>, which carries its own.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
