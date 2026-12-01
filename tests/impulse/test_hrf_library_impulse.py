@@ -3,10 +3,13 @@
 import numpy as np
 import pandas as pd
 import pytest
+from keras import ops
+from scipy.interpolate import CubicHermiteSpline
 from prfmodel.fitters import GridFitter
 from prfmodel.impulse import HRFLibraryImpulse
 from prfmodel.impulse._hrf_library import HRF_LIBRARY_RESOLUTION
 from prfmodel.impulse._hrf_library import HRF_LIBRARY_SIZE
+from prfmodel.impulse._hrf_library import _catmull_rom_weights
 from prfmodel.impulse._hrf_library import _load_hrf_library
 from prfmodel.models.prf import Gaussian2DPRFModel
 from prfmodel.stimuli import PRFStimulus
@@ -21,7 +24,7 @@ class TestHRFLibraryImpulse(TestImpulseSetup):
     @pytest.fixture
     def parameters(self):
         """Every HRF in the library."""
-        return pd.DataFrame({"hrf_index": np.arange(HRF_LIBRARY_SIZE, dtype=float)})
+        return pd.DataFrame({"hrf_shape": np.arange(HRF_LIBRARY_SIZE, dtype=float)})
 
     @pytest.fixture
     def irf_model(self):
@@ -31,7 +34,7 @@ class TestHRFLibraryImpulse(TestImpulseSetup):
     @pytest.fixture
     def irf_model_default(self):
         """Impulse model object with default parameters."""
-        return HRFLibraryImpulse(self.duration, self.offset, self.resolution, self.norm, {"hrf_index": 9.0})
+        return HRFLibraryImpulse(self.duration, self.offset, self.resolution, self.norm, {"hrf_shape": 9.0})
 
     def test_default_duration_covers_library(self):
         """Test that the default duration covers the full 50 seconds of the library."""
@@ -70,7 +73,7 @@ class TestHRFLibraryImpulse(TestImpulseSetup):
     def test_library_cache_is_not_shared_across_resolutions(self):
         """Test that a copy from 'at_resolution' does not read the library cached at another resolution."""
         model = HRFLibraryImpulse()
-        params = pd.DataFrame({"hrf_index": [5.0]})
+        params = pd.DataFrame({"hrf_shape": [5.0]})
 
         # Fill the cache of the original model before the copy is made
         model(params)
@@ -81,12 +84,12 @@ class TestHRFLibraryImpulse(TestImpulseSetup):
 
     @parametrize_dtype
     def test_call_selects_hrf(self, irf_model: HRFLibraryImpulse, dtype: str):
-        """Test that each unit gets the normalized library row indicated by its 'hrf_index'."""
-        hrf_index = np.array([19, 0, 7, 7])
-        params = pd.DataFrame({"hrf_index": hrf_index.astype(float)})
+        """Test that each unit gets the normalized library row indicated by its 'hrf_shape'."""
+        hrf_shape = np.array([19, 0, 7, 7])
+        params = pd.DataFrame({"hrf_shape": hrf_shape.astype(float)})
 
         resp = irf_model(params, dtype)
-        library = np.asarray(irf_model.get_library("float64"))[hrf_index]
+        library = np.asarray(irf_model.get_library("float64"))[hrf_shape]
         expected = library / library.sum(axis=1, keepdims=True)
 
         np.testing.assert_allclose(resp, expected, rtol=1e-5, atol=1e-7)
@@ -97,24 +100,71 @@ class TestHRFLibraryImpulse(TestImpulseSetup):
 
         assert len(np.unique(resp.round(8), axis=0)) == HRF_LIBRARY_SIZE
 
+    @pytest.mark.parametrize("u", [0.0, 0.3, 0.5, 0.9, 1.0])
+    def test_catmull_rom_weights(self, u: float):
+        """Test that the spline weights sum to one and select a single knot at both ends of a segment."""
+        weights = np.asarray(_catmull_rom_weights(ops.convert_to_tensor([u], dtype="float64")))[0]
+
+        assert weights.sum() == pytest.approx(1.0)
+
+        if u == 0.0:
+            np.testing.assert_array_equal(weights, [0.0, 1.0, 0.0, 0.0])
+        elif u == 1.0:
+            np.testing.assert_array_equal(weights, [0.0, 0.0, 1.0, 0.0])
+
+    @parametrize_dtype
+    def test_call_interpolates_hrf(self, dtype: str):
+        """Test that values between whole numbers match a cubic Hermite spline with central-difference slopes."""
+        model = HRFLibraryImpulse(norm=None)
+        hrf_shape = np.array([0.25, 7.3, 7.5, 12.8, 18.6, 19.0])
+        params = pd.DataFrame({"hrf_shape": hrf_shape})
+
+        resp = np.asarray(model(params, dtype))
+
+        # A uniform Catmull-Rom spline is the cubic Hermite spline whose slopes are central differences. At both
+        # ends, the linear extrapolation of the library gives one-sided differences, which is what 'np.gradient' uses.
+        library = np.asarray(model.get_library("float64"))
+        knots = np.arange(HRF_LIBRARY_SIZE)
+        spline = CubicHermiteSpline(knots, library, np.gradient(library, axis=0), axis=0)
+        expected = spline(hrf_shape)
+
+        atol = 1e-6 * np.abs(library).max()
+        np.testing.assert_allclose(resp, expected, rtol=1e-4, atol=atol)
+
+    def test_interpolation_is_smooth_at_library_hrfs(self):
+        """Test that the response and its slope with respect to 'hrf_shape' do not jump at a library HRF."""
+        model = HRFLibraryImpulse(norm=None)
+        step = 1e-4
+        params = pd.DataFrame({"hrf_shape": [7.0 - 2 * step, 7.0 - step, 7.0, 7.0 + step, 7.0 + 2 * step]})
+
+        resp = np.asarray(model(params, "float64"))
+
+        slope_left = (resp[1] - resp[0]) / step
+        slope_right = (resp[4] - resp[3]) / step
+        scale = np.abs(slope_left).max()
+
+        np.testing.assert_allclose(resp[1], resp[3], atol=10 * step * scale)
+        np.testing.assert_allclose(slope_left, slope_right, atol=1e-2 * scale)
+
     @pytest.mark.parametrize(
-        ("hrf_index", "match"),
+        ("hrf_shape", "match"),
         [
             (-1.0, "between 0 and 19"),
+            (-0.1, "between 0 and 19"),
+            (19.5, "between 0 and 19"),
             (20.0, "between 0 and 19"),
-            (2.5, "whole number"),
         ],
     )
-    def test_invalid_hrf_index_raises(self, irf_model: HRFLibraryImpulse, hrf_index: float, match: str):
-        """Test that an 'hrf_index' that does not index the library is rejected."""
-        params = pd.DataFrame({"hrf_index": [0.0, hrf_index]})
+    def test_invalid_hrf_shape_raises(self, irf_model: HRFLibraryImpulse, hrf_shape: float, match: str):
+        """Test that an 'hrf_shape' outside of the library is rejected."""
+        params = pd.DataFrame({"hrf_shape": [0.0, hrf_shape]})
 
         with pytest.raises(ValueError, match=match):
             irf_model(params)
 
-    def test_invalid_default_hrf_index_raises(self):
-        """Test that an invalid default 'hrf_index' is rejected when it is merged in."""
-        model = HRFLibraryImpulse(default_parameters={"hrf_index": 25.0})
+    def test_invalid_default_hrf_shape_raises(self):
+        """Test that an invalid default 'hrf_shape' is rejected when it is merged in."""
+        model = HRFLibraryImpulse(default_parameters={"hrf_shape": 25.0})
 
         with pytest.raises(ValueError, match="between 0 and 19"):
             model(pd.DataFrame(index=range(2)))
@@ -130,13 +180,13 @@ class TestHRFLibraryGridSearch(PRFStimulusSetup):
 
     @pytest.mark.parametrize("compile_step", [False, True])
     def test_grid_search_recovers_hrf(self, stimulus: PRFStimulus, model: Gaussian2DPRFModel, compile_step: bool):
-        """Test that a grid search over 'hrf_index' recovers the HRF used to simulate each unit."""
+        """Test that a grid search over 'hrf_shape' recovers the HRF used to simulate each unit."""
         true_params = pd.DataFrame(
             {
                 "mu_y": 0.5,
                 "mu_x": -0.5,
                 "sigma": 1.0,
-                "hrf_index": np.arange(HRF_LIBRARY_SIZE, dtype=float),
+                "hrf_shape": np.arange(HRF_LIBRARY_SIZE, dtype=float),
             },
         )
         observed = model(stimulus, true_params, dtype="float64")
@@ -148,18 +198,18 @@ class TestHRFLibraryGridSearch(PRFStimulusSetup):
                 "mu_y": [-0.5, 0.5],
                 "mu_x": [-0.5, 0.5],
                 "sigma": [1.0, 2.0],
-                "hrf_index": np.arange(HRF_LIBRARY_SIZE),
+                "hrf_shape": np.arange(HRF_LIBRARY_SIZE),
             },
             batch_size=16,
         )
 
-        np.testing.assert_array_equal(params["hrf_index"].to_numpy(), true_params["hrf_index"].to_numpy())
+        np.testing.assert_array_equal(params["hrf_shape"].to_numpy(), true_params["hrf_shape"].to_numpy())
         np.testing.assert_array_equal(params[["mu_y", "mu_x", "sigma"]], true_params[["mu_y", "mu_x", "sigma"]])
 
-    def test_grid_search_rejects_invalid_hrf_index(self, stimulus: PRFStimulus, model: Gaussian2DPRFModel):
+    def test_grid_search_rejects_invalid_hrf_shape(self, stimulus: PRFStimulus, model: Gaussian2DPRFModel):
         """Test that a grid containing an index outside the library raises before the search starts."""
         fitter = GridFitter(model=model, stimulus=stimulus)
         observed = np.zeros((1, stimulus.design.shape[0]))
 
         with pytest.raises(ValueError, match="between 0 and 19"):
-            fitter.fit(observed, {"mu_y": [0.0], "mu_x": [0.0], "sigma": [1.0], "hrf_index": np.arange(21)})
+            fitter.fit(observed, {"mu_y": [0.0], "mu_x": [0.0], "sigma": [1.0], "hrf_shape": np.arange(21)})

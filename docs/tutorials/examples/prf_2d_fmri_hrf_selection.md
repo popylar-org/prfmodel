@@ -173,14 +173,14 @@ pd.Series(area_selected).value_counts(sort=False).to_frame("num_selected_vertice
 
 ## Step 3: Selecting the HRF with a grid search
 
-We now create a pRF model with an {py:class}`~prfmodel.impulse.HRFLibraryImpulse` as its impulse model and add `"hrf_index": np.arange(20)` to the same pRF grid. The grid search evaluates every combination of pRF parameters with every HRF in the library, so it estimates the pRF and the HRF jointly.
+We now create a pRF model with an {py:class}`~prfmodel.impulse.HRFLibraryImpulse` as its impulse model and add `"hrf_shape": np.arange(20)` to the same pRF grid. The grid search evaluates every combination of pRF parameters with every HRF in the library, so it estimates the pRF and the HRF jointly.
 
 ```{code-cell} ipython3
 from prfmodel.impulse import HRFLibraryImpulse
 
 hrf_library_model = Gaussian2DPRFModel(impulse_model=HRFLibraryImpulse())
 
-library_values = prf_values | {"hrf_index": np.arange(20)}
+library_values = prf_values | {"hrf_shape": np.arange(20)}
 
 num_combinations = np.prod([len(values) for values in library_values.values()])
 print(f"Number of parameter combinations: {num_combinations}")
@@ -203,18 +203,18 @@ _, library_params = LeastSquaresFitter(model=hrf_library_model, stimulus=stimulu
 library_params
 ```
 
-The selected HRF is stored in the `hrf_index` column, like any other parameter. `hrf_index` is a discrete parameter that indexes the library, so it cannot be estimated with least squares or stochastic gradient descent. The {py:class}`~prfmodel.fitters.LeastSquaresFitter` keeps it at its grid search estimate. When the estimates are finetuned with the {py:class}`~prfmodel.fitters.SGDFitter`, `hrf_index` must be added to the fixed parameters, for example with `fixed_parameters=["hrf_index"]`.
+The selected HRF is stored in the `hrf_shape` column, like any other parameter. `hrf_shape` is a discrete parameter that indexes the library, so it cannot be estimated with least squares or stochastic gradient descent. The {py:class}`~prfmodel.fitters.LeastSquaresFitter` keeps it at its grid search estimate. When the estimates are finetuned with the {py:class}`~prfmodel.fitters.SGDFitter`, `hrf_shape` must be added to the fixed parameters, for example with `fixed_parameters=["hrf_shape"]`.
 
 ## Comparing the selected HRFs between visual areas
 
 The HRFs in the library are ordered by their time-to-peak, which makes it a convenient summary of the selected HRF. We compute the time-to-peak of each HRF from the library sampled at its native resolution of 0.1 seconds.
 
 ```{code-cell} ipython3
-library_hrfs = HRFLibraryImpulse(resolution=0.1)(pd.DataFrame({"hrf_index": np.arange(20)}))
+library_hrfs = HRFLibraryImpulse(resolution=0.1)(pd.DataFrame({"hrf_shape": np.arange(20)}))
 library_times = np.asarray(HRFLibraryImpulse(resolution=0.1).get_frames())[0]
 time_to_peak = library_times[library_hrfs.argmax(axis=1)]
 
-library_params["time_to_peak"] = time_to_peak[library_params["hrf_index"].astype(int)]
+library_params["time_to_peak"] = time_to_peak[library_params["hrf_shape"].astype(int)]
 ```
 
 We first look at how often each HRF was selected across all selected vertices.
@@ -222,11 +222,11 @@ We first look at how often each HRF was selected across all selected vertices.
 ```{code-cell} ipython3
 import matplotlib.pyplot as plt
 
-counts = library_params["hrf_index"].astype(int).value_counts().reindex(np.arange(20), fill_value=0)
+counts = library_params["hrf_shape"].astype(int).value_counts().reindex(np.arange(20), fill_value=0)
 
 fig, ax = plt.subplots(figsize=(8, 3.5))
 ax.bar(counts.index, counts.to_numpy(), color="#3b6ea8", width=0.8)
-ax.set(xlabel="Selected hrf_index", ylabel="Number of vertices", xticks=np.arange(20))
+ax.set(xlabel="Selected hrf_shape", ylabel="Number of vertices", xticks=np.arange(20))
 ax.spines[["top", "right"]].set_visible(False)
 plt.show()
 ```
@@ -310,7 +310,7 @@ Note that both R-squared values are computed on the data that the models were fi
 
 ## Conclusion
 
-This example showed how to select the best fitting HRF for each vertex from the library of 20 canonical HRFs from GLMsingle. We first fitted a pRF model with the Glover HRF and selected vertices that respond to the stimulus. For these vertices, we then estimated the pRF and the HRF jointly with a grid search over the pRF parameters and `hrf_index`. Finally, we compared the selected HRFs between visual areas and compared the fit with that of the Glover model.
+This example showed how to select the best fitting HRF for each vertex from the library of 20 canonical HRFs from GLMsingle. We first fitted a pRF model with the Glover HRF and selected vertices that respond to the stimulus. For these vertices, we then estimated the pRF and the HRF jointly with a grid search over the pRF parameters and `hrf_shape`. Finally, we compared the selected HRFs between visual areas and compared the fit with that of the Glover model.
 
 +++
 

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `HRFLibraryImpulse` impulse model that selects one of the 20 canonical hemodynamic response functions from
-  GLMsingle (Prince et al., 2022) with its parameter `hrf_index`, so that the best fitting HRF can be found with a
+  GLMsingle (Prince et al., 2022) with its parameter `hrf_shape`, so that the best fitting HRF can be found with a
   grid search together with the pRF parameters. The HRF library is bundled with the package under its BSD-3-Clause
   license.
 - Tutorial showing how the HRF from the library affects the predicted response.

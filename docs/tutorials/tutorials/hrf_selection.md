@@ -23,7 +23,7 @@ kernelspec:
 
 This tutorial introduces the library of canonical hemodynamic response functions (HRFs) in prfmodel, and shows how the HRF changes the response that a population receptive field (pRF) model predicts.
 
-The shape of the HRF differs between brain regions and between individuals. A pRF model typically uses the same HRF (e.g., the Glover HRF) for all units. When the hemodynamic response of a unit peaks earlier or later than this HRF, the predicted response is shifted in time relative to the observed response, and the model fits that unit poorly. Instead of estimating the HRF parameters freely, we can choose the best fitting HRF from a library of canonical HRFs. prfmodel ships the library of 20 canonical HRFs from GLMsingle (Prince et al., 2022), which spans the range of HRF shapes observed in the Natural Scenes Dataset (Allen et al., 2022). The {py:class}`~prfmodel.impulse.HRFLibraryImpulse` impulse model selects an HRF from this library with its single parameter `hrf_index`, so that the HRF can be searched in the same grid as the pRF parameters.
+The shape of the HRF differs between brain regions and between individuals. A pRF model typically uses the same HRF (e.g., the Glover HRF) for all units. When the hemodynamic response of a unit peaks earlier or later than this HRF, the predicted response is shifted in time relative to the observed response, and the model fits that unit poorly. Instead of estimating the HRF parameters freely, we can choose the best fitting HRF from a library of canonical HRFs. prfmodel ships the library of 20 canonical HRFs from GLMsingle (Prince et al., 2022), which spans the range of HRF shapes observed in the Natural Scenes Dataset (Allen et al., 2022). The {py:class}`~prfmodel.impulse.HRFLibraryImpulse` impulse model selects an HRF from this library with its single parameter `hrf_shape`, so that the HRF can be searched in the same grid as the pRF parameters.
 
 +++
 
@@ -56,7 +56,7 @@ from prfmodel.impulse import HRFLibraryImpulse
 
 library_model = HRFLibraryImpulse(resolution=0.1, norm="max")
 
-all_hrfs = pd.DataFrame({"hrf_index": np.arange(20)})
+all_hrfs = pd.DataFrame({"hrf_shape": np.arange(20)})
 hrfs = library_model(all_hrfs)
 times = np.asarray(library_model.get_frames())[0]
 
@@ -80,14 +80,14 @@ for hrf, color in zip(hrfs, colors):
 ax.axhline(0.0, color="0.7", linewidth=0.8, zorder=0)
 ax.set(xlabel="Time (s)", ylabel="Response (peak = 1)", xlim=(0, 30))
 ax.spines[["top", "right"]].set_visible(False)
-fig.colorbar(mpl.cm.ScalarMappable(norm=mpl.colors.Normalize(0, 19), cmap=cmap), ax=ax, label="hrf_index")
+fig.colorbar(mpl.cm.ScalarMappable(norm=mpl.colors.Normalize(0, 19), cmap=cmap), ax=ax, label="hrf_shape")
 plt.show()
 ```
 
 The HRFs are ordered from early to late time-to-peak. HRFs with a low index peak early and have a pronounced undershoot, while HRFs with a high index peak late and return slowly to zero.
 
 ```{code-cell} ipython3
-time_to_peak = pd.Series(times[hrfs.argmax(axis=1)], index=pd.Index(np.arange(20), name="hrf_index"))
+time_to_peak = pd.Series(times[hrfs.argmax(axis=1)], index=pd.Index(np.arange(20), name="hrf_shape"))
 time_to_peak.to_frame("time_to_peak").T
 ```
 
@@ -115,7 +115,7 @@ print(hrf_library_model.parameter_names)
 print(glover_model.parameter_names)
 ```
 
-Both models have the pRF center (`mu_x`, `mu_y`) and size (`sigma`) and the `baseline` and `amplitude` of the scaling model. The library model has the additional parameter `hrf_index`. The parameters of the Glover HRF are not listed because the {py:class}`~prfmodel.impulse.TwoGammaImpulse` supplies them as default parameters.
+Both models have the pRF center (`mu_x`, `mu_y`) and size (`sigma`) and the `baseline` and `amplitude` of the scaling model. The library model has the additional parameter `hrf_shape`. The parameters of the Glover HRF are not listed because the {py:class}`~prfmodel.impulse.TwoGammaImpulse` supplies them as default parameters.
 
 We choose one pRF and five HRFs from the library that cover the range from early to late time-to-peak.
 
@@ -123,7 +123,7 @@ We choose one pRF and five HRFs from the library that cover the range from early
 prf_params = {"mu_x": 1.6, "mu_y": -0.8, "sigma": 1.0, "baseline": 0.0, "amplitude": 1.0}
 hrf_indices = [0, 5, 10, 15, 19]
 
-library_params = pd.DataFrame({**prf_params, "hrf_index": hrf_indices})
+library_params = pd.DataFrame({**prf_params, "hrf_shape": hrf_indices})
 glover_params = pd.DataFrame(prf_params, index=[0])
 
 library_response = hrf_library_model(stimulus, library_params)
@@ -139,9 +139,9 @@ frame_times = np.arange(library_response.shape[1]) * stimulus.frame_duration
 
 fig, ax = plt.subplots(figsize=(10, 4))
 
-for hrf_index, response in zip(hrf_indices, library_response):
-    label = f"hrf_index = {hrf_index} (peak at {time_to_peak[hrf_index]:.1f} s)"
-    ax.plot(frame_times, response, color=cmap(hrf_index / 19), linewidth=1.5, label=label)
+for hrf_shape, response in zip(hrf_indices, library_response):
+    label = f"hrf_shape = {hrf_shape} (peak at {time_to_peak[hrf_shape]:.1f} s)"
+    ax.plot(frame_times, response, color=cmap(hrf_shape / 19), linewidth=1.5, label=label)
 
 ax.plot(frame_times, glover_response[0], color="black", linewidth=2.0, linestyle="--", label="Glover HRF")
 
@@ -163,7 +163,7 @@ pd.DataFrame(
         "time_to_peak": time_to_peak[hrf_indices].to_numpy(),
         "correlation_with_glover": correlation_with_glover,
     },
-    index=pd.Index(hrf_indices, name="hrf_index"),
+    index=pd.Index(hrf_indices, name="hrf_shape"),
 )
 ```
 
