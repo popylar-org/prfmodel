@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from keras import ops
 from prfmodel._docstring import doc
+from prfmodel.impulse._hrf_library import HRF_LIBRARY_SIZE
 from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 
@@ -452,6 +453,156 @@ class ParameterConstraint(ParameterTransform):
         if isinstance(parameters, pd.DataFrame):
             return tensor_frame.to_dataframe()
 
+        return tensor_frame
+
+
+class HRFShapeConstraint(ParameterTransform):
+    r"""
+    Keep parameter `hrf_shape` of :class:`~prfmodel.impulse.HRFLibraryImpulse` inside the HRF library.
+
+    Parameter `hrf_shape` must be between 0 and 19. Without a constraint, stochastic gradient descent can step outside
+    of this range. There, the impulse model clips `hrf_shape`, so the gradient is zero and the estimate gets stuck at
+    an invalid value. With this constraint, the optimizer works on an unbounded scale instead, and every value on
+    that scale maps to a position strictly inside the library.
+
+    Parameters
+    ----------
+    parameter_names : Sequence of str, default=("hrf_shape",)
+        Names of the parameters to constrain.
+    margin : float, default=0.01
+        Starting values closer than `margin` to either end of the library (e.g., grid search estimates of exactly 0
+        or 19) are moved to `margin` and `19 - margin`, respectively. See Notes.
+
+    Raises
+    ------
+    ValueError
+        If `margin` is not between 0 and 9.5.
+
+    Notes
+    -----
+    The constraint uses a scaled logistic function. The logistic function (sigmoid) maps any number into the range
+    from 0 to 1, and multiplying by the last library position :math:`U = 19` stretches this to the range from 0 to
+    19. :meth:`transform` is the reverse, the scaled logit:
+
+    .. math::
+
+        \mathrm{transform}(x) = \log\frac{x}{U - x}, \qquad \mathrm{inverse}(z) = \frac{U}{1 + e^{-z}}
+
+    For example, `hrf_shape` 7 is 7 / 19 = 0.368 of the way through the library, which corresponds to
+    :math:`z = \log(7 / 12) = -0.54` on the unbounded scale.
+
+    The ends of the library have no finite counterpart on the unbounded scale (:math:`\log 0`), and close to them
+    the logistic function is so flat that the gradient almost vanishes. :meth:`transform` therefore moves starting
+    values within `margin` of an end slightly inside. A shift of 0.01 changes the HRF by a negligible amount.
+
+    Examples
+    --------
+    Values inside the library are unchanged after a round trip, values at the ends are moved inside by `margin`.
+
+    >>> import pandas as pd
+    >>> params = pd.DataFrame({"hrf_shape": [0.0, 7.0, 19.0]})
+    >>> constraint = HRFShapeConstraint()
+    >>> params_transformed = constraint.transform(params, dtype="float64")
+    >>> params_inverse = constraint.inverse(params_transformed, dtype="float64")
+    >>> print(params_inverse.round(2))  # doctest: +NORMALIZE_WHITESPACE
+       hrf_shape
+    0       0.01
+    1       7.00
+    2      18.99
+
+    Use it inside the :class:`~prfmodel.fitters.adapter.Adapter` of a :class:`~prfmodel.fitters.SGDFitter` to
+    refine grid search estimates of `hrf_shape`:
+
+    >>> adapter = Adapter([HRFShapeConstraint()])
+
+    """
+
+    def __init__(self, parameter_names: Sequence[str] = ("hrf_shape",), margin: float = 0.01):
+        # Not named 'upper': 'Adapter.parameter_names' reads 'lower' and 'upper' of 'ParameterConstraint' objects
+        self._last_position = float(HRF_LIBRARY_SIZE - 1)
+
+        if not 0.0 < margin < self._last_position / 2.0:
+            msg = f"Argument 'margin' must be between 0 and {self._last_position / 2.0:g}, but is {margin}"
+            raise ValueError(msg)
+
+        self.margin = margin
+
+        super().__init__(list(parameter_names), self._logit, self._logistic)
+
+    def _logit(self, x: Tensor) -> Tensor:
+        """Map a position in the library onto the unbounded scale, moving values at the ends slightly inside."""
+        x = ops.clip(x, self.margin, self._last_position - self.margin)
+        return ops.log(x / (self._last_position - x))
+
+    def _logistic(self, z: Tensor) -> Tensor:
+        """Map a value on the unbounded scale back to a position strictly inside the library."""
+        return self._last_position * ops.sigmoid(z)
+
+    @doc
+    def transform(self, parameters: P, dtype: str | None = None) -> P:
+        """
+        Map `hrf_shape` onto the unbounded scale.
+
+        Parameters
+        ----------
+        %(parameters)s
+        %(dtype)s Ignored for a :class:`~prfmodel.utils.TensorFrame`, which carries its own.
+
+        Returns
+        -------
+        pd.DataFrame
+            Dataframe with the parameters in `parameter_names` mapped onto the unbounded scale.
+
+        Raises
+        ------
+        ValueError
+            If any value in `parameter_names` lies outside of the library (below 0 or above 19).
+
+        """
+        tensor_frame = self._to_tensor_frame(parameters, dtype)
+
+        # Values outside of the library are an error rather than being moved inside like values at its ends
+        for param in self.parameter_names:
+            values = tensor_frame[param]
+            if not ops.all((values >= 0.0) & (values <= self._last_position)):
+                msg = f"Parameter '{param}' must be between 0 and {self._last_position:g}"
+                raise ValueError(msg)
+
+        return self._from_tensor_frame(super().transform(tensor_frame), parameters)
+
+    @doc
+    def inverse(self, parameters: P, dtype: str | None = None) -> P:
+        """
+        Map `hrf_shape` from the unbounded scale back into the library.
+
+        Parameters
+        ----------
+        %(parameters)s
+        %(dtype)s Ignored for a :class:`~prfmodel.utils.TensorFrame`, which carries its own.
+
+        Returns
+        -------
+        pd.DataFrame
+            Dataframe with the parameters in `parameter_names` mapped strictly inside the library (between 0
+            and 19).
+
+        """
+        tensor_frame = self._to_tensor_frame(parameters, dtype)
+        return self._from_tensor_frame(super().inverse(tensor_frame), parameters)
+
+    @staticmethod
+    def _to_tensor_frame(parameters: pd.DataFrame | TensorFrame, dtype: str | None) -> TensorFrame:
+        # A dataframe is converted, so that the transformation runs on tensors with 'keras.ops' for both input
+        # types, like in 'ParameterConstraint'
+        if isinstance(parameters, pd.DataFrame):
+            return TensorFrame(parameters.to_dict(orient="list"), dtype=dtype)
+        return parameters
+
+    @staticmethod
+    def _from_tensor_frame(tensor_frame: TensorFrame, parameters: P) -> P:
+        # Return the same type as the input
+        if isinstance(parameters, pd.DataFrame):
+            return tensor_frame.to_dataframe()
         return tensor_frame
 
 

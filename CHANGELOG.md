@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `HRFLibraryImpulse` impulse model based on the 20 canonical hemodynamic response functions from GLMsingle (Prince
+  et al., 2022). Its parameter `hrf_shape` is a continuous position in the library from 0 to 19: whole numbers
+  select a library HRF, values in between interpolate between neighbouring HRFs with a Catmull-Rom spline. The best
+  fitting library HRF can be found with a grid search together with the pRF parameters (`"hrf_shape":
+  np.arange(20)`) and refined with stochastic gradient descent. The HRF library is bundled with the package under
+  its BSD-3-Clause license.
+- `HRFShapeConstraint` parameter transformation in `prfmodel.fitters.adapter` that keeps `hrf_shape` inside the HRF
+  library during stochastic gradient descent. Starting values at the ends of the library (e.g., grid search
+  estimates of 0 or 19) are moved inside by a small margin.
+- Tutorial showing how the HRF from the library affects the predicted response.
+- Example using the HRF library to select the best fitting HRF for each vertex in fMRI data.
+
+### Fixed
+
+- Figures in the documentation notebooks are rendered when the environment sets a headless matplotlib backend (e.g.,
+  `MPLBACKEND=Agg`).
 - `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
   prediction with every target as a matrix product, which gives the same losses as the default without an
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
