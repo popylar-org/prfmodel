@@ -22,7 +22,7 @@ kernelspec:
 +++
 
 This tutorial explains how to fit population receptive field (pRF) models with stochastic gradient descent (SGD)
-using an {py:class}`~prfmodel.fitters.adapter.Adapter`. Adapters let the optimizer use a different scale from the model, helping enforce constraints during fitting -- for example, keeping the pRF size parameter `sigma` positive or ensuring one parameter stays above another.
+using an {py:class}`~prfmodel.fitters.adapter.Adapter`. Adapters let the optimizer estimate parameters on a different scale from the one the model uses. This can be used to enforce constraints during fitting -- for example, keeping the pRF size parameter `sigma` positive or ensuring one parameter stays above another.
 
 +++
 

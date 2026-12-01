@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `pairwise` is included in `get_config`.
 - Tutorial on fitting models with stochastic gradient descent and parameter adapters (`ParameterTransform`,
   `ParameterConstraint`, and `Adapter`).
+- `Adapter` accepts a single `ParameterTransform` or `ParameterConstraint` without wrapping it in a list, e.g.
+  `Adapter(ParameterTransform(...))`. Before, this failed later with a confusing error during fitting.
 
 ### Changed
 
