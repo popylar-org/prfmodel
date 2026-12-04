@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `grid_values_2d_prf_polar` creates grid search values for 2D pRFs on a polar grid: pRF centers on log-spaced
+  rings around (0, 0), dense near fixation and sparse in the periphery, described by eccentricity `ecc` and polar
+  angle `angle`. By default the smallest ring is two stimulus grid spacings from (0, 0), and the number of angles
+  gives roughly square grid cells, rounded to a multiple of four so there are centers on the meridians. It warns
+  with `GridAlignmentWarning` if the stimulus midpoint is not at (0, 0) or a given `num_angle` is not a multiple of
+  four.
+- `PolarGaussian2DPRFTuning` and `PolarGaussian2DPRFModel`: a 2D isotropic Gaussian pRF whose center is
+  parameterized by `ecc` and `angle`. It predicts the same responses as `Gaussian2DPRFTuning` and
+  `Gaussian2DPRFModel` and is meant for the polar grid search.
+- `init_gaussian_from_polar` converts fitted polar parameters into starting parameters for `Gaussian2DPRFModel`,
+  so least squares and SGD can be run after a polar grid search.
 - `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
   prediction with every target as a matrix product, which gives the same losses as the default without an
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
