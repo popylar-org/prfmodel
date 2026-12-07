@@ -24,6 +24,7 @@ Welcome to prfmodel's documentation. For a conceptual introduction to the packag
   tutorials/index
   development/index
   copyright
+  about
 
 Indices and tables
 ------------------
