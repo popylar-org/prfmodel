@@ -7,6 +7,7 @@ from keras import ops
 from prfmodel.fitters import GridAlignmentWarning
 from prfmodel.fitters import grid_values_1d_prf
 from prfmodel.fitters import grid_values_2d_prf
+from prfmodel.fitters import grid_values_prf_points
 from prfmodel.stimuli import PRFStimulus
 
 
@@ -23,6 +24,12 @@ def _stimulus_1d(coordinates: np.ndarray) -> PRFStimulus:
         grid=ops.convert_to_numpy(coordinates)[:, np.newaxis],
         frame_duration=1.0,
     )
+
+
+def _stimulus_3d(x: np.ndarray, y: np.ndarray, z: np.ndarray) -> PRFStimulus:
+    # Coordinate i varies along grid axis i, as 'PRFStimulus' expects
+    grid = np.stack(np.meshgrid(x, y, z, indexing="ij"), axis=-1)
+    return PRFStimulus(design=np.zeros((2, len(x), len(y), len(z))), grid=grid, frame_duration=1.0)
 
 
 @pytest.fixture
@@ -134,3 +141,89 @@ def test_grid_values_1d_prf_invalid():
     """Test that a stimulus that is not 1-dimensional raises an error."""
     with pytest.raises(ValueError, match="1-dimensional"):
         grid_values_1d_prf(_stimulus_2d(np.arange(3.0), np.arange(3.0)))
+
+
+def test_grid_values_prf_points_2d(stimulus_2d: PRFStimulus):
+    """Test that 2D points are returned under the center names, with the sigma values of the regular 2D grid."""
+    points = [[0.0, 0.0], [1.5, -0.5], [7.0, 1.0]]
+    values = grid_values_prf_points(stimulus_2d, points)
+
+    assert list(values) == [("mu_x", "mu_y"), "sigma"]
+    np.testing.assert_array_equal(values[("mu_x", "mu_y")], points)
+    assert values[("mu_x", "mu_y")].dtype == np.float64
+    np.testing.assert_array_equal(values["sigma"], grid_values_2d_prf(stimulus_2d)["sigma"])
+
+
+def test_grid_values_prf_points_sigma_options(stimulus_2d: PRFStimulus):
+    """Test that the number, range, and spacing of the sigma values can be set."""
+    sigma = grid_values_prf_points(
+        stimulus_2d,
+        [[0.0, 0.0]],
+        num_sigma=4,
+        sigma_range=(0.0, 3.0),
+        log_sigma=False,
+    )["sigma"]
+    np.testing.assert_allclose(sigma, [0.0, 1.0, 2.0, 3.0])
+
+
+@pytest.mark.parametrize("points", [[0.0, 1.0, 2.5], [[0.0], [1.0], [2.5]]])
+def test_grid_values_prf_points_1d(points: list):
+    """Test that 1D points can be a flat list or a single column, with the sigma values of the regular 1D grid."""
+    stimulus = _stimulus_1d(np.log(np.array([1.0, 2.0, 3.0, 20.0])))
+    values = grid_values_prf_points(stimulus, points)
+
+    assert list(values) == [("mu",), "sigma"]
+    np.testing.assert_array_equal(values[("mu",)], [[0.0], [1.0], [2.5]])
+    np.testing.assert_array_equal(values["sigma"], grid_values_1d_prf(stimulus, num_sigma=20)["sigma"])
+
+
+def test_grid_values_prf_points_are_copied(stimulus_2d: PRFStimulus):
+    """Test that changing the points afterwards does not change the returned values."""
+    points = np.array([[0.0, 0.0], [1.0, 1.0]])
+    values = grid_values_prf_points(stimulus_2d, points)
+    points[0, 0] = 5.0
+
+    np.testing.assert_array_equal(values[("mu_x", "mu_y")], [[0.0, 0.0], [1.0, 1.0]])
+
+
+def test_grid_values_prf_points_custom_names(stimulus_2d: PRFStimulus):
+    """Test that the names set the key, in the order of the columns of the points."""
+    values = grid_values_prf_points(stimulus_2d, [[0.5, 2.0]], names=["mu_y", "mu_x"])
+
+    assert list(values) == [("mu_y", "mu_x"), "sigma"]
+
+
+def test_grid_values_prf_points_3d():
+    """Test that a 3D stimulus needs names, and that sigma spans all three dimensions."""
+    # Spacings 1.0, 0.5, and 1.0; ranges 4.0, 1.0, and 2.0
+    stimulus = _stimulus_3d(np.linspace(0.0, 4.0, 5), np.linspace(0.0, 1.0, 3), np.linspace(0.0, 2.0, 3))
+    points = [[1.0, 0.5, 1.0], [3.0, 0.0, 2.0]]
+
+    with pytest.raises(ValueError, match="no default parameter names for a 3-dimensional stimulus; pass 'names'"):
+        grid_values_prf_points(stimulus, points)
+
+    values = grid_values_prf_points(stimulus, points, names=("mu_x", "mu_y", "mu_z"))
+
+    np.testing.assert_array_equal(values[("mu_x", "mu_y", "mu_z")], points)
+    # From the smallest spacing to the largest range across the dimensions
+    np.testing.assert_allclose(values["sigma"][[0, -1]], [0.5, 4.0])
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        # Three columns for a 2D stimulus
+        ({"points": [[0.0, 0.0, 0.0]]}, r"must have shape \(num_points, 2\)"),
+        # A flat list is only accepted for a 1D stimulus
+        ({"points": [0.0, 1.0]}, r"must have shape \(num_points, 2\)"),
+        ({"points": np.zeros((0, 2))}, "at least one point"),
+        ({"points": [[np.nan, 0.0]]}, "NaN or infinite"),
+        ({"points": [[np.inf, 0.0]]}, "NaN or infinite"),
+        ({"points": [[0.0, 0.0]], "names": ["mu_x"]}, "one name per stimulus dimension"),
+        ({"points": [[0.0, 0.0]], "sigma_range": (0.0, 1.0)}, "positive"),
+    ],
+)
+def test_grid_values_prf_points_invalid(stimulus_2d: PRFStimulus, kwargs: dict, message: str):
+    """Test that invalid points, names, and sigma ranges raise errors."""
+    with pytest.raises(ValueError, match=message):
+        grid_values_prf_points(stimulus_2d, **kwargs)

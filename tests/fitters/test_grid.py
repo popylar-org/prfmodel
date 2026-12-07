@@ -11,6 +11,7 @@ from prfmodel.exceptions import InvalidUnitsWarning
 from prfmodel.exceptions import ShapeError
 from prfmodel.fitters import GridFitter
 from prfmodel.fitters import GridHistory
+from prfmodel.fitters import grid_values_prf_points
 from prfmodel.fitters._grid import InfiniteLossWarning
 from prfmodel.fitters.losses import CorrelationLoss
 from prfmodel.models.prf import Gaussian2DPRFModel
@@ -661,6 +662,29 @@ class TestGridFitterJointParameters(TestSetup):
         joint_ranges = _without(param_ranges, "mu_x", "mu_y") | {("mu_x", "mu_y"): points}
 
         _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, joint_ranges, batch_size=batch_size)
+
+        check_params = ["mu_x", "mu_y", "sigma"]
+        np.testing.assert_allclose(grid_params[check_params], params[check_params])
+
+    def test_recovers_parameters_from_grid_values_prf_points(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+        points: np.ndarray,
+    ):
+        """Test that the values from `grid_values_prf_points` can be passed to the grid search as they are.
+
+        The sigma values are set to the true sizes (1, 2, and 3) so that the search can recover them exactly; the
+        default values come from the stimulus and need not include them.
+
+        """
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        values = grid_values_prf_points(stimulus, points, num_sigma=3, sigma_range=(1.0, 3.0), log_sigma=False)
+        parameter_values = values | _without(param_ranges, "mu_x", "mu_y", "sigma")
+
+        _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, parameter_values)
 
         check_params = ["mu_x", "mu_y", "sigma"]
         np.testing.assert_allclose(grid_params[check_params], params[check_params])
