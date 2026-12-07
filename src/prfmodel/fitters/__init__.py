@@ -28,6 +28,7 @@ from ._grid_values import GridAlignmentWarning
 from ._grid_values import grid_values_1d_prf
 from ._grid_values import grid_values_2d_prf
 from ._grid_values import grid_values_prf_points
+from ._grid_values import polar_points
 from ._least_squares import LeastSquaresFitter
 from ._least_squares import LeastSquaresHistory
 from ._sgd import SGDFitter
@@ -44,4 +45,5 @@ __all__ = [
     "grid_values_1d_prf",
     "grid_values_2d_prf",
     "grid_values_prf_points",
+    "polar_points",
 ]

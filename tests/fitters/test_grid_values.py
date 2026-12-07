@@ -8,6 +8,7 @@ from prfmodel.fitters import GridAlignmentWarning
 from prfmodel.fitters import grid_values_1d_prf
 from prfmodel.fitters import grid_values_2d_prf
 from prfmodel.fitters import grid_values_prf_points
+from prfmodel.fitters import polar_points
 from prfmodel.stimuli import PRFStimulus
 
 
@@ -227,3 +228,167 @@ def test_grid_values_prf_points_invalid(stimulus_2d: PRFStimulus, kwargs: dict, 
     """Test that invalid points, names, and sigma ranges raise errors."""
     with pytest.raises(ValueError, match=message):
         grid_values_prf_points(stimulus_2d, **kwargs)
+
+
+@pytest.fixture
+def stimulus_centered() -> PRFStimulus:
+    """Non-square 2D stimulus centered on (0, 0) with x in [-4, 4], y in [-2, 2], and a grid spacing of 0.5."""
+    return _stimulus_2d(np.linspace(-4.0, 4.0, 17), np.linspace(-2.0, 2.0, 9))
+
+
+def _ring_radii(points: np.ndarray, num_eccentricity: int) -> np.ndarray:
+    """Return the radius of each ring, after checking that all points on a ring have the same radius."""
+    radii = np.hypot(points[:, 0], points[:, 1]).reshape(num_eccentricity, -1)
+    np.testing.assert_allclose(radii, radii[:, :1] * np.ones_like(radii))
+    return radii[:, 0]
+
+
+def test_polar_points_shape(stimulus_centered: PRFStimulus):
+    """Test that the points have one row per ring and angle, and the two columns x and y."""
+    points = polar_points(stimulus_centered, num_polar_angle=12)
+    assert points.shape == (16 * 12, 2)
+    assert points.dtype == np.float64
+
+
+@pytest.mark.parametrize("num_eccentricity", [2, 5, 16, 40])
+def test_polar_points_default_radii(stimulus_centered: PRFStimulus, num_eccentricity: int):
+    """Test that the smallest ring is two grid spacings for any number of rings and that the rings are log-spaced."""
+    eccentricity = _ring_radii(polar_points(stimulus_centered, num_eccentricity=num_eccentricity), num_eccentricity)
+
+    # Two grid spacings of 0.5
+    np.testing.assert_allclose(eccentricity[0], 1.0)
+    np.testing.assert_allclose(eccentricity[-1], 8.0)
+    np.testing.assert_allclose(eccentricity[1:] / eccentricity[:-1], eccentricity[1] / eccentricity[0])
+
+
+def test_polar_points_order():
+    """Test that the points go ring by ring, each from the angle -pi counterclockwise."""
+    stimulus = _stimulus_2d(np.linspace(-4.0, 4.0, 17), np.linspace(-4.0, 4.0, 17))
+    points = polar_points(stimulus, num_eccentricity=2, eccentricity_range=(1.0, 2.0), num_polar_angle=8)
+
+    angle = np.pi * np.arange(-4, 4) / 4
+    ring = np.stack([np.cos(angle), np.sin(angle)], axis=1)
+    np.testing.assert_allclose(points, np.concatenate([ring, 2.0 * ring]), atol=1e-12)
+
+
+def test_polar_points_on_the_axes_are_exact(stimulus_centered: PRFStimulus):
+    """Test that the points on the meridians have exactly zero as their other coordinate.
+
+    In floating point, cos(pi / 2) is about 6e-17 rather than 0, which would put these points slightly off the axes.
+
+    """
+    num_eccentricity = 16
+    points = polar_points(stimulus_centered, num_eccentricity=num_eccentricity)
+
+    # Two points per ring on each axis
+    assert np.sum(points[:, 0] == 0.0) == 2 * num_eccentricity
+    assert np.sum(points[:, 1] == 0.0) == 2 * num_eccentricity
+
+
+def test_polar_points_more_rings_cover_origin_better():
+    """Test that more rings never move the pRF centers near the origin further away.
+
+    The test points lie within one unit of the origin, which has no center of its own. With a fine stimulus grid
+    (spacing 0.0625, like real stimuli), a smallest ring that moved outward with the number of rings would leave these
+    test points further from every center as rings are added.
+
+    """
+    stimulus = _stimulus_2d(np.linspace(-4.0, 4.0, 129), np.linspace(-4.0, 4.0, 129))
+
+    rng = np.random.default_rng(0)
+    radius = np.sqrt(rng.uniform(0.0, 1.0, 2000))
+    direction = rng.uniform(-np.pi, np.pi, 2000)
+    targets = np.concatenate([[[0.0, 0.0]], np.stack([radius * np.cos(direction), radius * np.sin(direction)], axis=1)])
+
+    largest_distances = []
+    for num_eccentricity in [5, 8, 12, 16, 24]:
+        centers = polar_points(stimulus, num_eccentricity=num_eccentricity)
+        distances = np.linalg.norm(targets[:, None, :] - centers[None, :, :], axis=-1).min(axis=1)
+        largest_distances.append(distances.max())
+
+    assert np.all(np.diff(largest_distances) <= 1e-9), largest_distances  # noqa: PLR2004
+
+
+@pytest.mark.parametrize("mu_extent", [1.0, 1.5])
+def test_polar_points_mu_extent(stimulus_centered: PRFStimulus, mu_extent: float):
+    """Test that the largest ring is half the largest stimulus extent scaled by mu_extent."""
+    eccentricity = _ring_radii(polar_points(stimulus_centered, mu_extent=mu_extent), 16)
+    np.testing.assert_allclose(eccentricity[-1], 4.0 * mu_extent)
+
+
+def test_polar_points_eccentricity_range(stimulus_centered: PRFStimulus):
+    """Test that eccentricity_range overrides the default range and mu_extent."""
+    points = polar_points(stimulus_centered, num_eccentricity=4, mu_extent=1.0, eccentricity_range=(0.25, 2.0))
+    np.testing.assert_allclose(_ring_radii(points, 4), [0.25, 0.5, 1.0, 2.0])
+
+
+@pytest.mark.parametrize("num_eccentricity", [2, 5, 19, 40])
+def test_polar_points_default_num_polar_angle(stimulus_centered: PRFStimulus, num_eccentricity: int):
+    """Test that the default number of angles is a multiple of four close to the one for square grid cells."""
+    points = polar_points(stimulus_centered, num_eccentricity=num_eccentricity)
+    num_polar_angle = len(points) // num_eccentricity
+    eccentricity = _ring_radii(points, num_eccentricity)
+    square_cells = 2 * np.pi / np.log(eccentricity[1] / eccentricity[0])
+    assert num_polar_angle % 4 == 0
+    assert abs(num_polar_angle - square_cells) <= 2  # noqa: PLR2004
+
+
+def test_polar_points_explicit_num_polar_angle(stimulus_centered: PRFStimulus):
+    """Test that a given number of angles is used as is, with a warning if it is not a multiple of four."""
+    with pytest.warns(GridAlignmentWarning, match="num_polar_angle=8"):
+        points = polar_points(stimulus_centered, num_eccentricity=3, num_polar_angle=7)
+    assert len(points) == 3 * 7
+
+
+def test_polar_points_aligned_num_polar_angle_no_warning(stimulus_centered: PRFStimulus):
+    """Test that a given multiple of four does not raise a warning."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", GridAlignmentWarning)
+        polar_points(stimulus_centered, num_polar_angle=12)
+
+
+def test_polar_points_symmetric(stimulus_centered: PRFStimulus):
+    """Test that the default points are mirror symmetric in x and y."""
+    points = polar_points(stimulus_centered)
+
+    for mirrored in (points * [-1.0, 1.0], points * [1.0, -1.0]):
+        # Distance from every mirrored point to the closest original point
+        dist = np.linalg.norm(mirrored[:, None, :] - points[None, :, :], axis=-1)
+        np.testing.assert_allclose(dist.min(axis=1), 0.0, atol=1e-9)
+
+
+def test_polar_points_off_center_warning(stimulus_2d: PRFStimulus):
+    """Test that a stimulus whose midpoint is not at (0, 0) raises a warning."""
+    with pytest.warns(GridAlignmentWarning, match=r"not at \(0, 0\)"):
+        polar_points(stimulus_2d)
+
+
+@pytest.mark.parametrize("offset", [0.0, 0.2])
+def test_polar_points_centered_no_warning(offset: float):
+    """Test that a midpoint within half a grid spacing (0.25) of (0, 0) does not raise a warning."""
+    stimulus = _stimulus_2d(np.linspace(-4.0, 4.0, 17) + offset, np.linspace(-2.0, 2.0, 9))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", GridAlignmentWarning)
+        polar_points(stimulus)
+
+
+def test_polar_points_invalid(stimulus_centered: PRFStimulus):
+    """Test that invalid arguments raise errors."""
+    with pytest.raises(ValueError, match="2-dimensional"):
+        polar_points(_stimulus_1d(np.arange(3.0)))
+    with pytest.raises(ValueError, match="num_eccentricity"):
+        polar_points(stimulus_centered, num_eccentricity=1)
+    with pytest.raises(ValueError, match="mu_extent"):
+        polar_points(stimulus_centered, mu_extent=0.0)
+    with pytest.raises(ValueError, match="num_polar_angle"):
+        polar_points(stimulus_centered, num_polar_angle=0)
+    for eccentricity_range in [(0.0, 1.0), (2.0, 1.0)]:
+        with pytest.raises(ValueError, match="smallest eccentricity"):
+            polar_points(stimulus_centered, eccentricity_range=eccentricity_range)
+
+
+def test_polar_points_extent_below_smallest_ring(stimulus_centered: PRFStimulus):
+    """Test that an outer ring inside the default smallest ring (two grid spacings, 1.0) raises an error."""
+    # mu_extent=0.2 puts the outer ring at 0.2 * 4.0 = 0.8
+    with pytest.raises(ValueError, match="smallest eccentricity"):
+        polar_points(stimulus_centered, mu_extent=0.2)
