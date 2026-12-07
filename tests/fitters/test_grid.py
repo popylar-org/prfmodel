@@ -1,6 +1,7 @@
 """Tests for grid fitting."""
 
 import warnings
+from itertools import product
 import keras
 import numpy as np
 import pandas as pd
@@ -576,3 +577,330 @@ class TestGridFitterIgnoresExtraColumns(TestSetup):
         _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, grid, regressors=design)
 
         assert grid_params.shape == (len(params), len(grid))
+
+
+def _without(param_ranges: dict, *names: str) -> dict:
+    """Return the parameter ranges without the given parameters."""
+    return {name: values for name, values in param_ranges.items() if name not in names}
+
+
+class TestGridFitterJointParameters(TestSetup):
+    """Tests for parameters that vary together, given as a tuple key of `parameter_values`.
+
+    The values of a tuple key are a 2D array with one row per candidate. Its rows are crossed with the values of the
+    other keys, but the parameters within the key are not crossed with each other.
+
+    """
+
+    @pytest.fixture
+    def param_ranges(self):
+        """Parameter ranges."""
+        return _param_ranges()
+
+    @pytest.fixture
+    def points(self):
+        """Irregular pRF centers `(mu_x, mu_y)` that include the centers of `params` and some that do not."""
+        return np.array(
+            [
+                [0.37, -2.4],
+                [-1.0, 1.0],
+                [2.2, 1.3],
+                [1.0, -1.0],
+                [-0.6, -0.8],
+                [0.0, 0.0],
+            ],
+        )
+
+    @pytest.fixture
+    def observed(self, stimulus: PRFStimulus):
+        """Target data for the tests that raise before any combination is evaluated."""
+        return np.zeros((3, stimulus.design.shape[0]))
+
+    def test_joint_axis_matches_cartesian_product(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+    ):
+        """Test that all combinations given as one joint axis give exactly the same result as separate keys.
+
+        The rows are in the order of `itertools.product`, so the combinations are evaluated in the same order and
+        ties between grid candidates (here, `baseline` and `amplitude` under the correlation loss) are resolved the
+        same way.
+
+        """
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        points = np.array(list(product(param_ranges["mu_x"], param_ranges["mu_y"])), dtype=float)
+        joint_ranges = {("mu_x", "mu_y"): points} | _without(param_ranges, "mu_x", "mu_y")
+
+        fitter = GridFitter(model=model, stimulus=stimulus)
+        history_separate, params_separate = fitter.fit(observed, param_ranges, batch_size=20)
+        history_joint, params_joint = fitter.fit(observed, joint_ranges, batch_size=20)
+
+        pd.testing.assert_frame_equal(params_joint, params_separate)
+        np.testing.assert_array_equal(history_joint.history["loss"], history_separate.history["loss"])
+
+    @pytest.mark.parametrize("batch_size", [None, 7])
+    def test_recovers_parameters_from_points(  # noqa: PLR0913 (too many arguments in function definition)
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+        points: np.ndarray,
+        batch_size: int | None,
+    ):
+        """Test that the grid search recovers the pRF centers from a list of irregular points.
+
+        A `batch_size` of 7 does not divide the grid size, so the rows of the points are split across batches and
+        the final batch is smaller.
+
+        """
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        joint_ranges = _without(param_ranges, "mu_x", "mu_y") | {("mu_x", "mu_y"): points}
+
+        _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, joint_ranges, batch_size=batch_size)
+
+        check_params = ["mu_x", "mu_y", "sigma"]
+        np.testing.assert_allclose(grid_params[check_params], params[check_params])
+
+    def test_points_are_not_crossed(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+    ):
+        """Test that only the given points are candidates, not the combinations of their coordinates.
+
+        Crossing the coordinates of the points would give the true centers (-1, 1) and (1, -1), which are not
+        among the points, so every estimated center has to be one of the points instead.
+
+        """
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        points = np.array([[-1.0, -1.0], [1.0, 1.0], [0.0, 0.0]])
+        joint_ranges = {("mu_x", "mu_y"): points} | _without(param_ranges, "mu_x", "mu_y")
+
+        _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, joint_ranges)
+
+        estimated = grid_params[["mu_x", "mu_y"]].to_numpy()
+        assert all(any(np.array_equal(center, point) for point in points) for center in estimated)
+
+    def test_joint_axis_with_all_prf_parameters(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+    ):
+        """Test that a joint axis can hold complete candidates, including the pRF size."""
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        candidates = np.concatenate([params[["mu_x", "mu_y", "sigma"]].to_numpy(), [[2.0, 2.0, 0.5]]])
+        joint_ranges = {("mu_x", "mu_y", "sigma"): candidates} | _without(param_ranges, "mu_x", "mu_y", "sigma")
+
+        _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, joint_ranges)
+
+        check_params = ["mu_x", "mu_y", "sigma"]
+        np.testing.assert_allclose(grid_params[check_params], params[check_params])
+
+    def test_columns_follow_the_order_of_the_keys(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+    ):
+        """Test that the estimates have one column per parameter, in the order of the keys and the tuple names.
+
+        The points are a nested list rather than an array, and the tuple has the names in the reverse order of the
+        model, to check that the columns are matched by name.
+
+        """
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        joint_ranges = (
+            {"sigma": param_ranges["sigma"]}
+            | {("mu_y", "mu_x"): [[1.0, -1.0], [-1.0, 1.0], [0.0, 0.0]]}
+            | _without(param_ranges, "mu_x", "mu_y", "sigma")
+        )
+
+        _, grid_params = GridFitter(model=model, stimulus=stimulus).fit(observed, joint_ranges)
+
+        expected_columns = ["sigma", "mu_y", "mu_x", *_without(param_ranges, "mu_x", "mu_y", "sigma")]
+        assert list(grid_params.columns) == expected_columns
+        np.testing.assert_allclose(grid_params[["mu_x", "mu_y"]], params[["mu_x", "mu_y"]])
+
+    def test_scalar_values_are_one_value(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+    ):
+        """Test that a single value for a parameter gives the same result as a list with that value."""
+        observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
+        scalar_ranges = {name: values[0] if len(values) == 1 else values for name, values in param_ranges.items()} | {
+            "baseline": 0.0,
+            "amplitude": 1.0,
+        }
+        list_ranges = param_ranges | {"baseline": [0.0], "amplitude": [1.0]}
+
+        fitter = GridFitter(model=model, stimulus=stimulus)
+        history_scalar, params_scalar = fitter.fit(observed, scalar_ranges, batch_size=20)
+        history_list, params_list = fitter.fit(observed, list_ranges, batch_size=20)
+
+        pd.testing.assert_frame_equal(params_scalar, params_list)
+        np.testing.assert_array_equal(history_scalar.history["loss"], history_list.history["loss"])
+
+    @pytest.mark.parametrize("batch_size", [20, 7])
+    def test_compiled_and_eager_searches_agree(  # noqa: PLR0913 (too many arguments in function definition)
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        params: pd.DataFrame,
+        param_ranges: dict[str, list],
+        points: np.ndarray,
+        batch_size: int,
+    ):
+        """Test that compiling the batch evaluation does not change the result with a joint axis.
+
+        A mean squared error loss is used so that `baseline` and `amplitude` are identifiable and no tie-break
+        decides the result (see :class:`TestGridFitterCompiledStep`).
+
+        """
+        observed = model(stimulus, params)
+        loss = keras.losses.MeanSquaredError(reduction="none")
+        joint_ranges = {("mu_x", "mu_y"): points} | _without(param_ranges, "mu_x", "mu_y")
+
+        _, compiled = GridFitter(model=model, stimulus=stimulus, loss=loss, compile_step=True).fit(
+            observed,
+            joint_ranges,
+            batch_size=batch_size,
+        )
+        _, eager = GridFitter(model=model, stimulus=stimulus, loss=loss, compile_step=False).fit(
+            observed,
+            joint_ranges,
+            batch_size=batch_size,
+        )
+
+        pd.testing.assert_frame_equal(compiled, eager)
+
+    @pytest.mark.parametrize(
+        ("key", "values"),
+        [
+            # One row given as a 1D array instead of a 2D array with one row
+            (("mu_x", "mu_y"), np.array([0.0, 0.0])),
+            # More columns than names
+            (("mu_x", "mu_y"), np.zeros((2, 3))),
+            # Fewer columns than names
+            (("mu_x", "mu_y"), np.zeros((2, 1))),
+            # A tuple without names
+            ((), np.zeros((2, 0))),
+        ],
+    )
+    def test_joint_values_with_wrong_shape_raise(  # noqa: PLR0913 (too many arguments in function definition)
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        param_ranges: dict[str, list],
+        observed: np.ndarray,
+        key: tuple[str, ...],
+        values: np.ndarray,
+    ):
+        """Test that the values of a tuple key must have one column per name."""
+        fitter = GridFitter(model=model, stimulus=stimulus)
+
+        with pytest.raises(ValueError, match="must be a 2D array with one column per parameter"):
+            fitter.fit(observed, {key: values} | _without(param_ranges, "mu_x", "mu_y"))
+
+    def test_string_key_with_2d_values_raises(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        param_ranges: dict[str, list],
+        observed: np.ndarray,
+    ):
+        """Test that a string key with 2D values points to a tuple key instead of flattening the values."""
+        fitter = GridFitter(model=model, stimulus=stimulus)
+
+        with pytest.raises(ValueError, match="must be one-dimensional"):
+            fitter.fit(observed, param_ranges | {"sigma": np.ones((2, 2))})
+
+    @pytest.mark.parametrize(
+        ("key", "values"),
+        [
+            ("sigma", []),
+            (("mu_x", "mu_y"), np.zeros((0, 2))),
+        ],
+    )
+    def test_empty_values_raise(  # noqa: PLR0913 (too many arguments in function definition)
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        param_ranges: dict[str, list],
+        observed: np.ndarray,
+        key: str | tuple[str, ...],
+        values: list | np.ndarray,
+    ):
+        """Test that a key without values raises rather than searching an empty grid."""
+        fitter = GridFitter(model=model, stimulus=stimulus)
+        names = key if isinstance(key, tuple) else (key,)
+
+        with pytest.raises(ValueError, match="are empty"):
+            fitter.fit(observed, {key: values} | _without(param_ranges, *names))
+
+    def test_parameter_in_more_than_one_key_raises(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        param_ranges: dict[str, list],
+        observed: np.ndarray,
+    ):
+        """Test that a parameter cannot be both in a string key and in a tuple key."""
+        fitter = GridFitter(model=model, stimulus=stimulus)
+        joint_ranges = param_ranges | {("mu_x", "sigma"): np.ones((2, 2))}
+
+        with pytest.raises(ValueError, match="in more than one key: mu_x, sigma"):
+            fitter.fit(observed, joint_ranges)
+
+    def test_unknown_name_in_tuple_key_raises(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        param_ranges: dict[str, list],
+        observed: np.ndarray,
+    ):
+        """Test that a misspelled name inside a tuple key is reported like a misspelled string key."""
+        fitter = GridFitter(model=model, stimulus=stimulus)
+        joint_ranges = {("mu_x", "mu_yy"): np.zeros((2, 2))} | _without(param_ranges, "mu_x", "mu_y")
+
+        with pytest.raises(ValueError, match=r"'mu_yy' \(did you mean 'mu_y'\?\)"):
+            fitter.fit(observed, joint_ranges)
+
+    @pytest.mark.parametrize(
+        "rows",
+        [
+            # The offending row first and last, on an axis shorter than the longest one
+            [[-1.0, 0.9], [6.0, 0.9]],
+            [[6.0, 0.9], [-1.0, 0.9]],
+        ],
+    )
+    def test_out_of_domain_value_in_joint_axis_raises(
+        self,
+        stimulus: PRFStimulus,
+        model: Gaussian2DPRFModel,
+        param_ranges: dict[str, list],
+        observed: np.ndarray,
+        rows: list[list[float]],
+    ):
+        """Test that the rows of a joint axis are checked against the model domain like a single parameter.
+
+        A non-positive `delay` leaves the gamma density undefined (see
+        :meth:`TestGridFitterValidation.test_out_of_domain_parameter_raises`).
+
+        """
+        fitter = GridFitter(model=model, stimulus=stimulus)
+        joint_ranges = {("delay", "dispersion"): rows} | _without(param_ranges, "delay", "dispersion")
+
+        with pytest.raises(ValueError, match="must be > 0"):
+            fitter.fit(observed, joint_ranges)
