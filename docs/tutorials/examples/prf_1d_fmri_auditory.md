@@ -10,8 +10,8 @@ kernelspec:
   language: python
   name: python3
 mystnb:
-  # TODO: Remove once the dataset is available, so that the example is executed when the docs are built
-  execution_mode: "off"
+  # Fitting the cross-validation folds takes longer than the default limit of 500 seconds per cell
+  execution_timeout: 3600
 ---
 
 # Fitting a 1D population receptive field model to fMRI data from movie watching
@@ -25,8 +25,8 @@ mystnb:
 +++
 
 ```{note}
-This example is a draft. The dataset is not yet part of {py:mod}`prfmodel.examples`, so the data is loaded from a local
-directory. Assumptions about the files are marked with **TODO**.
+This example is a draft. The dataset is not yet available through {py:func}`prfmodel.examples.load_dataset`, so the
+files are loaded directly from the prfmodel data directory. Open points are marked with **TODO**.
 ```
 
 This example shows how to map the frequency tuning of human auditory cortex with a one-dimensional population receptive
@@ -44,7 +44,8 @@ its center lies.
 
 The example has five parts:
 
-1. We load the responses of a single subject to four movie runs and the spectrograms of the soundtracks.
+1. We load the responses to four movie runs, averaged across 174 HCP participants, and the spectrograms of the
+   soundtracks.
 2. We turn the spectrograms into a pRF stimulus and process the model predictions in the same way as the responses.
 3. We fit a compressive spatial summation (CSS) pRF model with {py:class}`~prfmodel.models.prf.Gaussian1DCSSPRFModel`
    to vertices in auditory cortex. We fit it four times, each time leaving out one run to evaluate the fit
@@ -78,36 +79,50 @@ if find_spec("tensorflow") is None:
 
 ### The experiment
 
-Each subject watched four movie runs in the 7T scanner, with a repetition time (TR) of 1 second. Every run ends with the
-same short clip of 103 seconds, which is repeated in all runs. Hedger and Knapen (2021) left this clip out of the
-analysis, and so do we.
+The participants watched four movies in the 7T scanner, one movie per run, with a repetition time (TR) of 1 second.
+Each movie consists of short film clips, separated by rest periods of 20 seconds without sound. All four movies end
+with the same validation sequence of 83 seconds, followed by a final rest period. Like Hedger and Knapen (2021), we
+leave out these last 103 seconds of each run, so that every run contains only unique content.
+
+We use the responses of the HCP subject `999999`, which are the responses averaged across all 174 participants. The
+participants watched one of two slightly different versions of the movies, depending on whether they were scanned
+before or after 21 August 2014. The sound is the same in both versions, so one spectrogram per movie describes what all
+participants heard. The spectrograms were computed from the second version of the movies.
 
 ```{code-cell} ipython3
 TR = 1.0  # In seconds
 NUM_RUNS = 4
-NUM_TEST_CLIP_FRAMES = 103  # The repeated clip at the end of each run
+NUM_TEST_CLIP_FRAMES = 103  # The validation sequence and the final rest period at the end of each run
+SUBJECT = "999999"
 ```
 
-TODO: Replace the local paths with {py:func}`prfmodel.examples.load_dataset` once the dataset is published.
+The files are stored in the folder `auditory` of the prfmodel data directory, which
+{py:func}`~prfmodel.examples.get_data_dir` returns. The responses are in the subfolder `subjects` and the spectrograms in
+the subfolder `spectrograms`.
+
+TODO: Replace the paths with {py:func}`prfmodel.examples.load_dataset` once the dataset is published.
 
 ```{code-cell} ipython3
-from pathlib import Path
+from prfmodel.examples import get_data_dir
 
-DATA_DIR = Path("TODO/path/to/subject")  # TODO: Directory with the responses and spectrograms of one subject
+DATA_DIR = get_data_dir() / "auditory"
 ```
 
 ### Loading the responses
 
 The responses are stored in the CIFTI format of the HCP, one file per run. A CIFTI file combines the cortical surfaces
-of both hemispheres with subcortical volumes in a single list of *grayordinates*. The timecourses in the files were
-high-pass filtered with a Savitzky–Golay filter (`sg` in the file names) and converted to percent signal change
+of both hemispheres with subcortical volumes in a single list of *grayordinates*. The file names describe the
+preprocessing: The time courses were preprocessed with the HCP pipelines, including ICA-FIX denoising
+(`hp2000_clean`), then high-pass filtered with a Savitzky–Golay filter (`sg`) and converted to percent signal change
 (`psc`).
 
 We only need the cortical surfaces. We load each run with {py:mod}`nibabel` and place the responses of the left and the
-right cortex on the 59,292 vertices of each hemisphere of the HCP fs_LR 59k surface. Vertices on the medial wall have
-no data in the CIFTI file and stay zero.
+right cortex on the 59,292 vertices of each hemisphere of the HCP fs_LR 59k surface. About 54,200 vertices of each
+hemisphere have data; the vertices on the medial wall have no data in the CIFTI file and stay zero.
 
 ```{code-cell} ipython3
+from pathlib import Path
+
 import nibabel as nib
 
 CORTEX_STRUCTURES = ("CIFTI_STRUCTURE_CORTEX_LEFT", "CIFTI_STRUCTURE_CORTEX_RIGHT")
@@ -129,36 +144,45 @@ def load_cifti_cortex(path: Path) -> np.ndarray:
     return np.concatenate([hemispheres[structure] for structure in CORTEX_STRUCTURES])
 
 
-# TODO: Check the file names of the dataset
 response_files = [
-    next(DATA_DIR.glob(f"tfMRI_MOVIE{run}_7T_*_Atlas_1.6mm_MSMAll_hp2000_clean.dtseries_sg_psc.nii"))
+    DATA_DIR / "subjects" / SUBJECT / f"tfMRI_MOVIE{run}_7T_AP_Atlas_1.6mm_MSMAll_hp2000_clean.dtseries_sg_psc.nii"
     for run in range(1, NUM_RUNS + 1)
 ]
 
-# Remove the repeated clip at the end of each run
+# Remove the validation sequence and the final rest period at the end of each run
 responses = [load_cifti_cortex(path)[:, :-NUM_TEST_CLIP_FRAMES] for path in response_files]
 run_lengths = [response.shape[1] for response in responses]
 
 print(responses[0].shape, run_lengths)
 ```
 
+Each response has one row per vertex and one column per time frame. Without the last 103 seconds, the runs have
+between 798 and 818 time frames.
+
 ### Loading the spectrograms
 
 The stimulus is the soundtrack of each movie, described by its spectrogram: the power of the sound at each frequency
-over time. The dataset provides the spectrograms already averaged within each TR, so they have one column per time
-frame, like the responses.
+over time. The spectrograms are stored in HDF5 files, one per movie, which we read with {py:mod}`h5py`. They are
+already averaged within each TR, so they have one column per time frame, like the responses. Each file contains:
 
-TODO: Check the file names and format of the spectrograms. Below, we assume one `.npz` file per run with the arrays
-`frequencies` (in Hz) and `spectrogram` with shape `(num_frequencies, num_frames)`, covering the whole run including
-the repeated clip.
+- `frequencies`: The frequencies of the spectrogram (in Hz).
+- `design_matrix_raw`: The spectrogram of the whole run with shape `(num_frequencies, num_frames)`.
+- `design_matrix_trimmed`: The same spectrogram without the last 103 seconds of the run.
+- `design_matrix_scaled`: The trimmed spectrogram, normalized as described below.
+
+We load the trimmed spectrograms and normalize them ourselves below. We transpose them, so that time frames come first,
+as in the stimulus design. The folder also contains the file `folds.h5` with the scaled spectrograms already combined
+into the four cross-validation folds; we create these folds ourselves.
 
 ```{code-cell} ipython3
+import h5py
+
 spectrograms = []
 for run in range(1, NUM_RUNS + 1):
-    with np.load(DATA_DIR / f"spectrogram_MOVIE{run}.npz") as archive:  # TODO: Check the file names
-        frequencies = archive["frequencies"]
-        # Time frames first, as in the stimulus design, and without the repeated clip
-        spectrograms.append(archive["spectrogram"].T[:-NUM_TEST_CLIP_FRAMES])
+    spectrogram_file = next((DATA_DIR / "spectrograms").glob(f"7T_MOVIE{run}_*.h5"))
+    with h5py.File(spectrogram_file, "r") as file:
+        frequencies = file["frequencies"][:]
+        spectrograms.append(file["design_matrix_trimmed"][:].T)
 
 assert [spectrogram.shape[0] for spectrogram in spectrograms] == run_lengths
 
@@ -169,22 +193,27 @@ spectrograms[0].shape  # (num_frames, num_frequencies)
 
 ### The frequency axis
 
-We define the pRF on the natural logarithm of frequency. The logarithm of 0 Hz is undefined, so we leave out the
-frequencies below 88 Hz, the lowest preferred frequency that Hedger and Knapen (2021) allowed.
+The spectrograms describe the power spectral density of the soundtrack at 513 frequencies from 0 Hz to 22,050 Hz, spaced
+43 Hz apart. We define the pRF on the natural logarithm of frequency. The logarithm of 0 Hz is undefined, so we leave
+out this frequency and keep all others. Like Hedger and Knapen (2021), we only consider preferred frequencies between
+88 Hz and 8 kHz when we fit the model.
 
 ```{code-cell} ipython3
-MIN_FREQUENCY = 88.0  # In Hz
-MAX_PREFERRED_FREQUENCY = 8000.0  # Highest preferred frequency in the analysis of Hedger and Knapen (2021), in Hz
+MIN_PREFERRED_FREQUENCY = 88.0  # In Hz
+MAX_PREFERRED_FREQUENCY = 8000.0  # In Hz
 
-keep_frequencies = frequencies >= MIN_FREQUENCY
+keep_frequencies = frequencies > 0
 frequencies = frequencies[keep_frequencies]
 log_frequencies = np.log(frequencies)
+
+frequencies.size
 ```
 
 ### Normalizing the spectrograms
 
-Low frequencies carry much more power than high frequencies in natural sounds. To keep them from dominating the model
-predictions, we divide each frequency of each run by its standard deviation over time, as Hedger and Knapen (2021) did.
+Low frequencies carry much more power than high frequencies in natural sounds, and some movies are much louder than
+others. To keep the loud frequencies and movies from dominating the model predictions, we divide each frequency of each
+run by its standard deviation over time, as Hedger and Knapen (2021) did.
 
 ```{code-cell} ipython3
 designs = []
@@ -232,12 +261,15 @@ fig.colorbar(mesh, ax=ax, label="Normalized power")
 plt.show()
 ```
 
+The dark vertical bands are silent time frames, which have zero power at every frequency. They are the rest periods of
+20 seconds between the film clips of each movie, about one in ten time frames.
+
 ## Selecting vertices in auditory cortex
 
-Fitting all 118,584 vertices takes a long time without a graphics processing unit (GPU). We only fit the vertices in
-early auditory cortex and its surroundings, which we select with the multi-modal parcellation (MMP) atlas of Glasser
-et al. (2016). It comes with the HCP surface meshes in the `hcp-999999-surface` dataset, which we also use to show the
-results on the cortical surface.
+Fitting all 118,584 vertices takes a long time without a graphics processing unit (GPU). To keep this example short,
+we only fit the vertices of early auditory cortex in the left hemisphere. We select them with the multi-modal
+parcellation (MMP) atlas of Glasser et al. (2016). It comes with the HCP surface meshes in the `hcp-999999-surface`
+dataset, which we also use to show the results on the cortical surface.
 
 ```{code-cell} ipython3
 from prfmodel.examples import load_dataset
@@ -248,10 +280,10 @@ atlas_labels = np.concatenate([surface.atlas["left"], surface.atlas["right"]])
 assert atlas_labels.size == responses[0].shape[0]
 ```
 
-We use the auditory areas that Hedger and Knapen (2021) analyzed: the primary auditory cortex (A1), the belt areas
-around it, and the auditory association areas.
-
-TODO: Check the label numbers against the atlas.
+We use the primary auditory cortex (A1) and the belt areas around it, which together contain the main tonotopic
+gradient. Hedger and Knapen (2021) also analyzed the auditory association areas around them (RI, A4, A5, and TA2) and
+both hemispheres. To fit these as well, add their labels to `AUDITORY_ROIS` (RI: 104, A4: 175, A5: 125, TA2: 107) and
+set `HEMISPHERES` to `("left", "right")`; the fitting then takes about five times longer.
 
 ```{code-cell} ipython3
 AUDITORY_ROIS = {
@@ -259,17 +291,18 @@ AUDITORY_ROIS = {
     "LBelt": 174,
     "MBelt": 173,
     "PBelt": 124,
-    "RI": 104,
-    "A4": 175,
-    "A5": 125,
-    "TA2": 107,
 }
+HEMISPHERES = ("left",)
+
+num_left_vertices = surface.atlas["left"].size
+vertex_hemisphere = np.where(np.arange(atlas_labels.size) < num_left_vertices, "left", "right")
 
 is_auditory = np.isin(atlas_labels, list(AUDITORY_ROIS.values()))
+is_selected_hemisphere = np.isin(vertex_hemisphere, HEMISPHERES)
 # Leave out vertices without a signal (e.g., on the medial wall)
 has_signal = np.all([response.std(axis=1) > 0 for response in responses], axis=0)
 
-fit_vertices = np.flatnonzero(is_auditory & has_signal)
+fit_vertices = np.flatnonzero(is_auditory & is_selected_hemisphere & has_signal)
 fit_vertices.size
 ```
 
@@ -284,6 +317,11 @@ We use a {py:class}`~prfmodel.models.prf.Gaussian1DCSSPRFModel`. For each vertex
 5. scales and shifts it with `amplitude` and `baseline`.
 
 With `n < 1`, a broadband sound drives a vertex less than the sum of its frequency components would predict.
+
+In silent time frames, the weighted sum is zero. Because a power of zero has no useful gradient for `n < 1`, the CSS
+model replaces responses below a small minimum (`1e-10`) by that minimum before the compression (see
+{py:class}`~prfmodel.models.compression.CompressiveEncoder`). For very small exponents, this minimum is no longer
+negligible: with `n = 0.1`, it becomes `1e-10 ** 0.1 = 0.1`.
 
 ```{code-cell} ipython3
 from prfmodel.models.prf import Gaussian1DCSSPRFModel
@@ -302,31 +340,34 @@ derivative, `weight_deriv`, to zero and do not fit it.
 The responses were high-pass filtered with a Savitzky–Golay filter (a window of 201 TRs and a polynomial of order 3)
 within each run. To compare predictions and responses, we filter the predictions in the same way.
 
-The Savitzky–Golay filter is linear, so we can write it as a matrix: filtering the identity matrix gives the matrix that
-smooths a timecourse, and subtracting the smoothed timecourse from the original one removes the slow trends. For
-several concatenated runs, we filter each run separately, which gives a block-diagonal matrix with one block per run.
+The responses were filtered as whole runs, before the last 103 seconds were removed. Like the original analysis, we
+filter the predictions of the shortened runs. The two filters only differ near the end of each run, where the filter
+window no longer extends beyond the remaining time frames.
+
+The fitters of prfmodel compute gradients of the predictions with Keras, so the filter must consist of Keras operations
+(we cannot call {py:func}`scipy.signal.savgol_filter` on the predictions during fitting). The Savitzky–Golay filter is
+linear, so we can write it as a matrix: filtering the identity matrix gives the matrix that smooths a timecourse, and
+subtracting the smoothed timecourse from the original one removes the slow trends. Each run needs its own matrix,
+because the trend of one run must not leak into the next.
 
 ```{code-cell} ipython3
-from scipy.linalg import block_diag
 from scipy.signal import savgol_filter
 
 SG_WINDOW_LENGTH = 201
 SG_POLYORDER = 3
 
 
-def highpass_matrix(run_lengths: list[int]) -> np.ndarray:
-    """Matrix that removes the Savitzky-Golay trend of each run from concatenated timecourses."""
-    blocks = []
-    for num_frames in run_lengths:
-        identity = np.eye(num_frames)
-        smoother = savgol_filter(identity, SG_WINDOW_LENGTH, SG_POLYORDER, axis=0, mode="interp")
-        blocks.append(identity - smoother)
-    return block_diag(*blocks)
+def highpass_matrix(num_frames: int) -> np.ndarray:
+    """Matrix that removes the Savitzky-Golay trend from a timecourse of one run."""
+    identity = np.eye(num_frames)
+    smoother = savgol_filter(identity, SG_WINDOW_LENGTH, SG_POLYORDER, axis=0, mode="interp")
+    return identity - smoother
 ```
 
 As in the [numerosity example](prf_1d_fmri_numerosity.md), we wrap the prediction function of a model (its `call`
-method), so that the fitters compare the filtered predictions with the responses. Because the matrix depends on the
-lengths of the runs, we create a new model for each set of runs.
+method), so that the fitters compare the filtered predictions with the responses. The wrapped function cuts the
+predictions of the concatenated runs into the separate runs, filters each run with its own matrix, and joins them
+again. Because the matrices depend on the lengths of the runs, we create a new model for each set of runs.
 
 ```{code-cell} ipython3
 from keras import ops
@@ -336,13 +377,18 @@ from prfmodel.typing import Tensor
 
 
 def with_highpass(model: BaseCanonical, run_lengths: list[int]) -> BaseCanonical:
-    """Filter the predictions of a model with the high-pass filter of the given runs."""
-    highpass = highpass_matrix(run_lengths)
+    """Filter the predictions of a model with the high-pass filter of each of the given runs."""
+    highpass_matrices = [highpass_matrix(num_frames) for num_frames in run_lengths]
+    run_starts = np.cumsum([0, *run_lengths]).tolist()
     call = model.call
 
     def filtered_call(stimulus: PRFStimulus, parameters: pd.DataFrame, *args, **kwargs) -> Tensor:
         predictions = call(stimulus, parameters, *args, **kwargs)
-        return ops.matmul(predictions, ops.transpose(ops.cast(highpass, predictions.dtype)))
+        filtered_runs = [
+            ops.matmul(predictions[:, start:end], ops.transpose(ops.cast(highpass, predictions.dtype)))
+            for highpass, start, end in zip(highpass_matrices, run_starts[:-1], run_starts[1:], strict=True)
+        ]
+        return ops.concatenate(filtered_runs, axis=1)
 
     model.call = filtered_call
     return model
@@ -390,7 +436,7 @@ from prfmodel.fitters import GridFitter
 from prfmodel.models.prf import Gaussian1DPRFModel
 
 param_ranges = {
-    "mu": np.linspace(np.log(MIN_FREQUENCY), np.log(MAX_PREFERRED_FREQUENCY), 50),
+    "mu": np.linspace(np.log(MIN_PREFERRED_FREQUENCY), np.log(MAX_PREFERRED_FREQUENCY), 50),
     "sigma": np.linspace(0.02, 4.0, 20),
     # delay, dispersion, undershoot, u_dispersion, and ratio use the default Glover HRF parameters
     "weight_deriv": [0.0],
@@ -531,7 +577,9 @@ plot_observed_predicted(
 
 A vertex in auditory cortex may respond whenever there is sound, regardless of its frequency. Like Hedger and Knapen
 (2021), we therefore also fit a null model that only codes whether there is sound. As in the original analysis, a
-time frame counts as sound when the lowest frequency of the spectrogram (0 Hz) has non-zero power.
+time frame counts as sound when the lowest frequency of the spectrogram (0 Hz) has non-zero power. In these
+spectrograms, this is the case exactly when a time frame has power at any frequency, so the null model codes the film
+clips as one and the rest periods between them as zero.
 
 We build this null model with prfmodel as well: a stimulus with a single coordinate that is one when there is sound
 and zero otherwise. With a single coordinate, the Gaussian only scales the stimulus, so the model reduces to a sound
@@ -564,17 +612,14 @@ pd.DataFrame({"null_r2": null_r2, "xval_r2": xval_r2}).describe()
 ```
 
 TODO: Interpret the comparison once the data is available. Note that the null model is fitted to the left-out run
-itself, which favors it. Check also how many time frames count as sound: if almost every time frame does, the
-regressor is nearly constant and the high-pass filter removes it.
+itself, which favors it.
 
 +++
 
 ## Fitting all folds
 
-We repeat the steps above for each of the four folds and store the parameters and the cross-validated $R^2$ of each
-vertex.
-
-TODO: Fitting all folds takes a while on a CPU. Estimate the run time once the data is available.
+We repeat the steps above for the other three folds and store the parameters and the cross-validated $R^2$ of each
+vertex. For the first fold, we reuse the results from above.
 
 ```{code-cell} ipython3
 def fit_fold(test_run: int) -> pd.DataFrame:
@@ -616,7 +661,12 @@ def fit_fold(test_run: int) -> pd.DataFrame:
     return css_params
 
 
-fold_params = pd.concat({run: fit_fold(run) for run in range(NUM_RUNS)}, names=["fold", "vertex"])
+# The first fold (test_run = 0) was already fitted above
+first_fold = css_params.assign(xval_r2=xval_r2, null_r2=null_r2)
+first_fold.index = pd.Index(fit_vertices, name="vertex")
+
+fold_results = {test_run: first_fold} | {run: fit_fold(run) for run in range(NUM_RUNS) if run != test_run}
+fold_params = pd.concat(fold_results, names=["fold", "vertex"]).sort_index()
 fold_params
 ```
 
@@ -689,39 +739,85 @@ def to_surface(values: pd.Series, threshold: float | None = R2_THRESHOLD) -> np.
     return surface_values
 ```
 
-We show the cross-validated $R^2$, the preferred frequency, the tuning width, and the compression exponent on the flat
-surface with {py:func}`prfmodel.plotting.plot_surface_stat_map`. The color ranges follow Hedger and Knapen (2021).
+Auditory cortex covers only a small part of the surface. To see the maps in detail, we zoom in on it: we cut out the
+part of the flat surface around the fitted vertices and plot only that part with
+{py:func}`prfmodel.plotting.plot_surface_stat_map`. We keep the triangles of the surface mesh whose corners all lie in a
+box around the fitted vertices, and number their vertices anew.
 
 ```{code-cell} ipython3
+from nilearn.surface import InMemoryMesh, PolyMesh
+
 from prfmodel.plotting import plot_surface_stat_map
 
-plot_surface_stat_map(
-    surface.mesh, to_surface(params["xval_r2"], threshold=None), vmin=0.0, vmax=0.4, title="Cross-validated R²"
-);
+ZOOM_MARGIN = 0.3  # Margin around the fitted vertices, relative to their extent on the flat surface
+
+
+def crop_mesh(hemisphere: str) -> tuple[PolyMesh, np.ndarray]:
+    """Cut out the part of the flat surface of a hemisphere around the fitted vertices.
+
+    Returns the cropped mesh and, for each of its vertices, the index of that vertex on the whole surface.
+    """
+    part = surface.mesh.parts[hemisphere]
+    coordinates = np.asarray(part.coordinates)
+    faces = np.asarray(part.faces)
+
+    # Index of the first vertex of this hemisphere on the whole surface (the left hemisphere comes first)
+    offset = 0 if hemisphere == "left" else num_left_vertices
+    roi_vertices = fit_vertices[vertex_hemisphere[fit_vertices] == hemisphere] - offset
+
+    # Box around the fitted vertices on the flat surface (the first two coordinates)
+    lower = coordinates[roi_vertices, :2].min(axis=0)
+    upper = coordinates[roi_vertices, :2].max(axis=0)
+    margin = ZOOM_MARGIN * (upper - lower)
+    in_box = np.all((coordinates[:, :2] >= lower - margin) & (coordinates[:, :2] <= upper + margin), axis=1)
+
+    # Keep the triangles with all corners in the box, and number their vertices from zero
+    kept_faces = faces[in_box[faces].all(axis=1)]
+    kept_vertices = np.unique(kept_faces)
+    new_index = np.full(coordinates.shape[0], -1)
+    new_index[kept_vertices] = np.arange(kept_vertices.size)
+
+    mesh = PolyMesh(**{hemisphere: InMemoryMesh(coordinates[kept_vertices], new_index[kept_faces])})
+    return mesh, offset + kept_vertices
+
+
+cropped_meshes = {hemisphere: crop_mesh(hemisphere) for hemisphere in HEMISPHERES}
+
+
+def plot_auditory_cortex(surface_values: np.ndarray, title: str, **kwargs) -> None:
+    """Plot values of the whole surface on the cropped surface around auditory cortex of each hemisphere."""
+    for hemisphere, (mesh, vertices) in cropped_meshes.items():
+        plot_surface_stat_map(
+            mesh, surface_values[vertices], hemisphere=hemisphere, title=f"{title} ({hemisphere})", **kwargs
+        )
+```
+
+We show the cross-validated $R^2$, the preferred frequency, the tuning width, and the compression exponent in auditory
+cortex. The color ranges follow Hedger and Knapen (2021).
+
+```{code-cell} ipython3
+plot_auditory_cortex(to_surface(params["xval_r2"], threshold=None), "Cross-validated R²", vmin=0.0, vmax=0.4)
 ```
 
 ```{code-cell} ipython3
-plot_surface_stat_map(
-    surface.mesh,
+plot_auditory_cortex(
     to_surface(params["preferred_frequency"]),
+    "Preferred frequency (Hz)",
     vmin=100.0,
     vmax=3000.0,
     cmap="nipy_spectral",
-    title="Preferred frequency (Hz)",
-);
+)
 ```
 
 ```{code-cell} ipython3
-plot_surface_stat_map(
-    surface.mesh, to_surface(params["fwhm_hz"]), vmin=0.0, vmax=8500.0, cmap="viridis", title="Tuning width (FWHM, Hz)"
-);
+plot_auditory_cortex(to_surface(params["fwhm_hz"]), "Tuning width (FWHM, Hz)", vmin=0.0, vmax=8500.0, cmap="viridis")
 ```
 
 ```{code-cell} ipython3
-plot_surface_stat_map(surface.mesh, to_surface(params["n"]), vmin=0.1, vmax=0.4, title="Compression exponent n");
+plot_auditory_cortex(to_surface(params["n"]), "Compression exponent n", vmin=0.1, vmax=0.4)
 ```
 
-TODO: Zoom in on auditory cortex and describe the maps once the data is available.
+TODO: Describe the maps.
 
 +++
 
@@ -729,23 +825,22 @@ TODO: Zoom in on auditory cortex and describe the maps once the data is availabl
 
 TODO: Shorten or remove this section once the results are compared with Hedger and Knapen (2021).
 
-- **Frequency axis:** The original analysis kept the 0 Hz bin and set its log frequency to zero. We leave out all
-  frequencies below 88 Hz.
+- **Frequency axis:** The original analysis kept the 0 Hz bin and set its log frequency to zero. We leave out this bin.
 - **Gaussian normalization:** prfmodel's Gaussian integrates to one (see {doc}`Important details </important_details>`),
   whereas the original Gaussian has a peak of one. This only changes the scale of `amplitude`.
 - **HRF:** The original analysis used the SPM HRF with its time derivative. We use the default HRF of prfmodel, the
   Glover HRF, without the derivative.
 - **Optimizer:** The original analysis refined the grid search estimates with bounded iterative optimization. We use
   SGD with {py:class}`~prfmodel.fitters.SGDFitter`.
-- **Vertices:** We only fit vertices in the auditory areas of the MMP atlas.
+- **Vertices:** We only fit the vertices of A1 and the belt areas in the left hemisphere.
 - **FWHM:** We compute the FWHM analytically (see above).
 
 +++
 
 ## Conclusion
 
-In this example, we fitted a one-dimensional CSS pRF model to the responses of auditory cortex while a subject watched
-movies. The spectrogram of the soundtrack served as the stimulus on a log-frequency axis. We filtered the predictions in
+In this example, we fitted a one-dimensional CSS pRF model to the responses of auditory cortex while participants
+watched movies. The spectrogram of the soundtrack served as the stimulus on a log-frequency axis. We filtered the predictions in
 the same way as the responses, fitted the model with leave-one-run-out cross-validation, and combined the folds into
 maps of preferred frequency, tuning width, and compression on the cortical surface.
 
