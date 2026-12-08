@@ -295,7 +295,8 @@ def grid_values_prf_points(  # noqa: PLR0913
         Smallest and largest value for `sigma`. If `None`, the smallest value is the smallest spacing of the stimulus
         coordinates and the largest value is their largest range across the dimensions.
     log_sigma : bool, optional
-        Whether the values for `sigma` are log-spaced (the default) or linearly spaced.
+        Whether the values for `sigma` are log-spaced (the default) or linearly spaced. Log spacing samples small pRFs,
+        whose predictions change quickly with their size, more densely.
 
     Returns
     -------
