@@ -45,6 +45,7 @@ References
 
 """
 
+from ._css import Gaussian1DCSSPRFModel
 from ._css import Gaussian2DCSSPRFModel
 from ._css import init_css_from_gaussian
 from ._cst import CSTPRFModel
@@ -73,6 +74,7 @@ __all__ = [
     "DivNormGaussian2DPRFModel",
     "DivNormPRFModel",
     "DoG2DPRFModel",
+    "Gaussian1DCSSPRFModel",
     "Gaussian1DPRFModel",
     "Gaussian1DPRFTuning",
     "Gaussian2DCSSPRFModel",

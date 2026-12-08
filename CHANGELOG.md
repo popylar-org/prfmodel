@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Gaussian1DCSSPRFModel`, a one-dimensional Gaussian pRF model with compressive spatial summation (CSS), analogous
+  to `Gaussian2DCSSPRFModel`. It applies the compression exponent `n` to any 1D stimulus dimension (e.g., log
+  numerosity or log sound frequency). `init_css_from_gaussian` creates its starting parameters from a fitted
+  `Gaussian1DPRFModel`.
 - `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
   prediction with every target as a matrix product, which gives the same losses as the default without an
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
