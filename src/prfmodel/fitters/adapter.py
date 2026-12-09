@@ -298,7 +298,7 @@ class ParameterConstraint(ParameterTransform):
 
     _DEFAULT_MARGIN = 0.001
 
-    def __init__(  # noqa: PLR0913 (too many arguments)
+    def __init__(
         self,
         parameter_names: Sequence[str],
         lower: str | float | None = None,
@@ -319,7 +319,8 @@ class ParameterConstraint(ParameterTransform):
 
         is_two_sided = lower is not None and upper is not None
 
-        if is_two_sided and not isinstance(lower, str) and not isinstance(upper, str) and not lower < upper:
+        # Only static (numeric) bounds can be checked here; dynamic bounds are checked in 'transform'
+        if isinstance(lower, (int, float)) and isinstance(upper, (int, float)) and not lower < upper:
             msg = f"The lower bound {lower!r} must be less than the upper bound {upper!r}"
             raise ValueError(msg)
 
