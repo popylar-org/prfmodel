@@ -536,6 +536,7 @@ def test_adapter_parameter_names_lists_dynamic_bounds_only():
     assert both_dynamic.parameter_names == ["x", "low", "high"]
     assert both_static.parameter_names == ["x"]
 
+
 @pytest.mark.parametrize(
     "transform",
     [
