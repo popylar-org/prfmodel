@@ -535,3 +535,21 @@ def test_adapter_parameter_names_lists_dynamic_bounds_only():
 
     assert both_dynamic.parameter_names == ["x", "low", "high"]
     assert both_static.parameter_names == ["x"]
+
+@pytest.mark.parametrize(
+    "transform",
+    [
+        ParameterTransform(["x"], transform_fun=ops.log, inverse_fun=ops.exp),
+        ParameterConstraint(["x"], lower=0.5),
+    ],
+)
+def test_adapter_accepts_single_transform(transform: ParameterTransform):
+    """Test that a single transformation passed without a list behaves like a list with one element."""
+    params = pd.DataFrame({"x": [1.0, 2.0, 3.0]})
+    single = Adapter(transform)
+    listed = Adapter([transform])
+
+    assert single.transforms == [transform]
+    assert single.parameter_names == listed.parameter_names
+    np.testing.assert_allclose(single.transform(params)["x"], listed.transform(params)["x"])
+    np.testing.assert_allclose(single.inverse(single.transform(params))["x"], params["x"])

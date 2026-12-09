@@ -599,10 +599,11 @@ class Adapter:
 
     Parameters
     ----------
-    transforms : list of ParameterTransform, optional
+    transforms : ParameterTransform or list of ParameterTransform, optional
         A list of :class:`~prfmodel.fitters.adapter.ParameterTransform` or
-        :class:`~prfmodel.fitters.adapter.ParameterConstraint` objects that will be applied in the given order. If
-        `None`, no transformations will be applied.
+        :class:`~prfmodel.fitters.adapter.ParameterConstraint` objects that will be applied in the given order. A
+        single transformation can also be passed on its own, without a list. If `None`, no transformations will be
+        applied.
 
     Examples
     --------
@@ -631,11 +632,14 @@ class Adapter:
 
     """
 
-    def __init__(self, transforms: list[ParameterTransform] | None = None):
+    def __init__(self, transforms: ParameterTransform | list[ParameterTransform] | None = None):
         if transforms is None:
             transforms = []
+        elif isinstance(transforms, ParameterTransform):
+            # ParameterConstraint subclasses ParameterTransform, so this also wraps a single constraint.
+            transforms = [transforms]
 
-        self.transforms = transforms
+        self.transforms = list(transforms)
 
     @property
     def parameter_names(self) -> list[str]:
