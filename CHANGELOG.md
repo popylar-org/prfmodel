@@ -13,11 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   et al., 2022). Its parameter `hrf_shape` is a continuous position in the library from 0 to 19: whole numbers
   select a library HRF, values in between interpolate between neighbouring HRFs with a Catmull-Rom spline. The best
   fitting library HRF can be found with a grid search together with the pRF parameters (`"hrf_shape":
-  np.arange(20)`) and refined with stochastic gradient descent. The HRF library is bundled with the package under
-  its BSD-3-Clause license.
-- `HRFShapeConstraint` parameter transformation in `prfmodel.fitters.adapter` that keeps `hrf_shape` inside the HRF
-  library during stochastic gradient descent. Starting values at the ends of the library (e.g., grid search
-  estimates of 0 or 19) are moved inside by a small margin.
+  np.arange(20)`) and refined with stochastic gradient descent. During this refinement, `hrf_shape` is kept inside
+  the library with `ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)`. The HRF library is bundled with the
+  package under its BSD-3-Clause license.
+- `ParameterConstraint` accepts a lower and an upper bound at the same time, instead of raising
+  `NotImplementedError`. With both bounds, it maps the parameter onto the unbounded scale with a scaled logit and
+  back with a scaled logistic function. Both bounds can be numbers or other parameters (dynamic bounds). The new
+  argument `margin` moves starting values on or close to a bound (e.g., grid search estimates at the edge of the
+  grid) inside, by a fraction of the distance between the bounds (default 0.001). Constraints with a single bound
+  are unchanged.
 - Tutorial showing how the HRF from the library affects the predicted response.
 - Example using the HRF library to select the best fitting HRF for each vertex in fMRI data.
 

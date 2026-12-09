@@ -205,13 +205,15 @@ library_params
 
 The selected HRF is stored in the `hrf_shape` column, like any other parameter. Because the grid only contains whole numbers, each vertex is assigned one of the 20 library HRFs. The {py:class}`~prfmodel.fitters.LeastSquaresFitter` only estimates `baseline` and `amplitude` and keeps `hrf_shape` at its grid search estimate.
 
-`hrf_shape` is continuous: values between whole numbers interpolate smoothly between neighbouring library HRFs. The estimates can therefore be refined together with the pRF parameters with the {py:class}`~prfmodel.fitters.SGDFitter`. To keep `hrf_shape` inside the library during the optimization, use an {py:class}`~prfmodel.fitters.adapter.HRFShapeConstraint`:
+`hrf_shape` is continuous: values between whole numbers interpolate smoothly between neighbouring library HRFs. The estimates can therefore be refined together with the pRF parameters with the {py:class}`~prfmodel.fitters.SGDFitter`. To keep `hrf_shape` inside the library during the optimization, constrain it to lie between 0 and 19 with a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint`. The tutorial {doc}`How the hemodynamic response function shapes the predicted response </tutorials/tutorials/hrf_selection>` explains why this is needed and how the constraint works.
 
 ```python
 from prfmodel.fitters import SGDFitter
-from prfmodel.fitters.adapter import Adapter, HRFShapeConstraint
+from prfmodel.fitters.adapter import Adapter, ParameterConstraint
 
-sgd_fitter = SGDFitter(model=hrf_library_model, stimulus=stimulus, adapter=Adapter([HRFShapeConstraint()]))
+hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+
+sgd_fitter = SGDFitter(model=hrf_library_model, stimulus=stimulus, adapter=Adapter([hrf_shape_constraint]))
 _, refined_params = sgd_fitter.fit(data=response_selected, init_parameters=library_params)
 ```
 
@@ -322,7 +324,7 @@ Note that both R-squared values are computed on the data that the models were fi
 
 ## Conclusion
 
-This example showed how to select the best fitting HRF for each vertex from the library of 20 canonical HRFs from GLMsingle. We first fitted a pRF model with the Glover HRF and selected vertices that respond to the stimulus. For these vertices, we then estimated the pRF and the HRF jointly with a grid search over the pRF parameters and `hrf_shape`. Finally, we compared the selected HRFs between visual areas and compared the fit with that of the Glover model. The grid search estimates of `hrf_shape` can be refined between the library HRFs with stochastic gradient descent and an {py:class}`~prfmodel.fitters.adapter.HRFShapeConstraint`.
+This example showed how to select the best fitting HRF for each vertex from the library of 20 canonical HRFs from GLMsingle. We first fitted a pRF model with the Glover HRF and selected vertices that respond to the stimulus. For these vertices, we then estimated the pRF and the HRF jointly with a grid search over the pRF parameters and `hrf_shape`. Finally, we compared the selected HRFs between visual areas and compared the fit with that of the Glover model. The grid search estimates of `hrf_shape` can be refined between the library HRFs with stochastic gradient descent and a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` that keeps `hrf_shape` between 0 and 19.
 
 +++
 

@@ -6,7 +6,6 @@ import pandas as pd
 import pytest
 from keras import ops
 from prfmodel.fitters.adapter import Adapter
-from prfmodel.fitters.adapter import HRFShapeConstraint
 from prfmodel.fitters.adapter import ParameterConstraint
 from prfmodel.fitters.adapter import ParameterTransform
 from prfmodel.utils import TensorFrame
@@ -294,14 +293,160 @@ def test_parameter_constraint_no_bound_error():
         _ = ParameterConstraint(parameter_names=["x"])
 
 
-def test_parameter_constraint_lower_upper_error():
-    """Test that providing lower and upper bound returns an error."""
-    with pytest.raises(NotImplementedError):
-        _ = ParameterConstraint(
-            parameter_names=["x"],
-            lower="y",
-            upper="z",
-        )
+@parameterize_params_wrapper
+@pytest.mark.parametrize(
+    "bound_kwargs",
+    [
+        pytest.param({"lower": 1.5, "upper": 8.5}, id="static"),
+        pytest.param({"lower": "low", "upper": "high"}, id="dynamic"),
+        pytest.param({"lower": 1.5, "upper": "high"}, id="mixed"),
+        # Shifts low (0 to 1) and high (7 to 9) up by 0.5, which keeps x (2 to 6) strictly between them
+        pytest.param({"lower": "low", "upper": "high", "bound_fun": lambda b: b + 0.5}, id="bound-fun"),
+    ],
+)
+def test_parameter_constraint_both_round_trip(params_wrapper: type, bound_kwargs: dict, bounded_params: dict):
+    """Test that inverse(transform(input)) == input for values strictly between two bounds."""
+    params = params_wrapper(bounded_params)
+    constraint = ParameterConstraint(parameter_names=["x"], **bound_kwargs)
+
+    result = constraint.inverse(constraint.transform(params))
+
+    np.testing.assert_allclose(
+        ops.convert_to_numpy(result["x"]),
+        bounded_params["x"],
+        rtol=1e-5,
+        err_msg="Constraint with two bounds does not round-trip",
+    )
+
+
+def test_parameter_constraint_both_transform_matches_scaled_logit():
+    """Test that the transform is the logit of the position between the bounds."""
+    params = pd.DataFrame({"x": [0.5]})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=0.0, upper=2.0)
+
+    result = constraint.transform(params, dtype="float64")
+
+    assert result["x"].iloc[0] == pytest.approx(np.log(0.5 / 1.5))
+
+
+@parameterize_params_wrapper
+@pytest.mark.parametrize(
+    ("bound_kwargs", "lower_key", "upper_key"),
+    [
+        pytest.param({"lower": 1.5, "upper": 8.5}, None, None, id="static"),
+        pytest.param({"lower": "low", "upper": "high"}, "low", "high", id="dynamic"),
+    ],
+)
+def test_parameter_constraint_both_inverse_never_violates_bounds(
+    params_wrapper: type,
+    bound_kwargs: dict,
+    lower_key: str | None,
+    upper_key: str | None,
+    unbounded_params_extreme: dict,
+):
+    """Test that any value on the unbounded scale maps between the bounds, and never to a NaN."""
+    params = params_wrapper(unbounded_params_extreme)
+    constraint = ParameterConstraint(parameter_names=["x"], **bound_kwargs)
+
+    result = ops.convert_to_numpy(constraint.inverse(params)["x"])
+
+    lower = unbounded_params_extreme[lower_key] if lower_key else bound_kwargs["lower"]
+    upper = unbounded_params_extreme[upper_key] if upper_key else bound_kwargs["upper"]
+
+    assert np.all(np.isfinite(result)), "Inverse must never produce NaN or infinity"
+    # Far out on the unbounded scale the logistic function rounds onto a bound, so the comparison is not strict
+    assert np.all(result >= lower), "Inverse produced a value below the lower bound"
+    assert np.all(result <= upper), "Inverse produced a value above the upper bound"
+
+
+def test_parameter_constraint_both_inverse_matches_scaled_logistic():
+    """Test that the inverse is the logistic function stretched and shifted to the bounds."""
+    params = pd.DataFrame({"x": [-3.0, 0.0, 3.0]})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0)
+
+    result = constraint.inverse(params, dtype="float64")["x"]
+
+    np.testing.assert_allclose(result, 1.0 + 2.0 / (1.0 + np.exp([3.0, 0.0, -3.0])))
+
+
+def test_parameter_constraint_both_moves_values_on_bounds_inside():
+    """Test that values on a bound are moved inside by the margin, as a fraction of the distance between bounds."""
+    params = pd.DataFrame({"x": [1.0, 2.0, 3.0]})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0, margin=0.05)
+
+    result = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
+
+    # The margin is 0.05 of the distance of 2 between the bounds
+    np.testing.assert_allclose(result["x"], [1.1, 2.0, 2.9])
+
+
+def test_parameter_constraint_both_zero_margin_rejects_values_on_bounds():
+    """Test that without a margin, values on a bound raise because the bounds are open."""
+    params = pd.DataFrame({"x": [1.0, 2.0]})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0, margin=0.0)
+
+    with pytest.raises(ValueError, match="strictly between"):
+        _ = constraint.transform(params)
+
+
+@parameterize_params_wrapper
+@pytest.mark.parametrize("value", [0.5, 3.5])
+def test_parameter_constraint_both_rejects_values_beyond_bounds(params_wrapper: type, value: float):
+    """Test that values beyond a bound are an error rather than being moved inside."""
+    params = params_wrapper({"x": np.array([2.0, value])})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0)
+
+    with pytest.raises(ValueError, match="between 1 and 3"):
+        _ = constraint.transform(params)
+
+
+def test_parameter_constraint_both_static_bounds_in_wrong_order_error():
+    """Test that a static lower bound that is not below the static upper bound is rejected."""
+    with pytest.raises(ValueError, match="must be less than the upper bound"):
+        _ = ParameterConstraint(parameter_names=["x"], lower=3.0, upper=1.0)
+
+
+@parameterize_params_wrapper
+def test_parameter_constraint_both_dynamic_bounds_in_wrong_order_error(params_wrapper: type, bounded_params: dict):
+    """Test that dynamic bounds in the wrong order are rejected when the starting values are transformed.
+
+    The check is only in `transform`: `inverse` runs inside the compiled fitting step, where checks that depend on
+    tensor values are not possible.
+
+    """
+    # 'high' is above 'low' in every row, so swapping them puts the bounds in the wrong order
+    params = params_wrapper(bounded_params)
+    constraint = ParameterConstraint(parameter_names=["x"], lower="high", upper="low")
+
+    with pytest.raises(ValueError, match="must be less than the upper bound"):
+        _ = constraint.transform(params)
+
+
+@pytest.mark.parametrize("margin", [-0.1, 0.5, 1.0])
+def test_parameter_constraint_both_invalid_margin_error(margin: float):
+    """Test that a margin that would not leave room between the bounds is rejected."""
+    with pytest.raises(ValueError, match="margin"):
+        _ = ParameterConstraint(parameter_names=["x"], lower=0.0, upper=1.0, margin=margin)
+
+
+@pytest.mark.parametrize("bound_kwargs", [{"lower": 0.0}, {"upper": 1.0}])
+def test_parameter_constraint_margin_with_one_bound_error(bound_kwargs: dict):
+    """Test that a margin is rejected for a constraint with a single bound, where values on the bound raise."""
+    with pytest.raises(ValueError, match="only applies"):
+        _ = ParameterConstraint(parameter_names=["x"], margin=0.01, **bound_kwargs)
+
+
+@parameterize_params_wrapper
+def test_parameter_constraint_both_missing_dynamic_bound_error(params_wrapper: type, params: dict):
+    """Test that a missing dynamic bound is an error for a constraint with two bounds."""
+    params = params_wrapper(params)
+    constraint = ParameterConstraint(parameter_names=["x"], lower=0.0, upper="bar")
+
+    with pytest.raises(ValueError, match="dynamic"):
+        _ = constraint.transform(params)
+
+    with pytest.raises(ValueError, match="dynamic"):
+        _ = constraint.inverse(params)
 
 
 @parameterize_params_wrapper
@@ -385,71 +530,8 @@ def test_adapter_parameter_names_lists_dynamic_bounds_only():
     assert dynamic.parameter_names == ["x", "low", "y", "high"]
     assert static.parameter_names == ["x", "y"]
 
+    both_dynamic = Adapter([ParameterConstraint(["x"], lower="low", upper="high")])
+    both_static = Adapter([ParameterConstraint(["x"], lower=1.5, upper=8.5)])
 
-@parameterize_params_wrapper
-def test_hrf_shape_constraint_round_trip(params_wrapper: type):
-    """Test that values inside the library come back unchanged after transform and inverse."""
-    hrf_shape = np.array([0.5, 7.0, 7.3, 9.5, 18.5])
-    params = params_wrapper({"hrf_shape": hrf_shape})
-    constraint = HRFShapeConstraint()
-
-    params_inverse = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
-
-    # A tensor frame carries its own (default) dtype, which may be float32
-    np.testing.assert_allclose(np.asarray(params_inverse["hrf_shape"]), hrf_shape, rtol=1e-5)
-
-
-def test_hrf_shape_constraint_transform_matches_scaled_logit():
-    """Test that the transform is the logit of the position as a fraction of the library."""
-    params = pd.DataFrame({"hrf_shape": [7.0]})
-
-    result = HRFShapeConstraint().transform(params, dtype="float64")
-
-    assert result["hrf_shape"].iloc[0] == pytest.approx(np.log(7.0 / 12.0))
-
-
-def test_hrf_shape_constraint_moves_ends_inside():
-    """Test that starting values at the ends of the library are moved inside by the margin."""
-    params = pd.DataFrame({"hrf_shape": [0.0, 19.0]})
-    constraint = HRFShapeConstraint(margin=0.05)
-
-    result = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
-
-    np.testing.assert_allclose(result["hrf_shape"], [0.05, 18.95])
-
-
-def test_hrf_shape_constraint_inverse_stays_inside_library():
-    """Test that any value on the unbounded scale maps into the library."""
-    params = pd.DataFrame({"hrf_shape": [-50.0, -3.0, 0.0, 3.0, 50.0]})
-
-    result = HRFShapeConstraint().inverse(params, dtype="float64")["hrf_shape"]
-
-    assert np.all((result >= 0.0) & (result <= 19.0))  # noqa: PLR2004 (last library position)
-    np.testing.assert_allclose(result.iloc[1:4], 19.0 / (1.0 + np.exp([3.0, 0.0, -3.0])))
-
-
-@pytest.mark.parametrize("hrf_shape", [-1.0, -0.01, 19.01, 20.0])
-def test_hrf_shape_constraint_rejects_values_outside_library(hrf_shape: float):
-    """Test that starting values outside of the library are an error rather than being moved inside."""
-    params = pd.DataFrame({"hrf_shape": [7.0, hrf_shape]})
-
-    with pytest.raises(ValueError, match="between 0 and 19"):
-        HRFShapeConstraint().transform(params)
-
-
-@pytest.mark.parametrize("margin", [0.0, -0.1, 9.5, 10.0])
-def test_hrf_shape_constraint_invalid_margin_raises(margin: float):
-    """Test that a margin that would not leave room inside the library is rejected."""
-    with pytest.raises(ValueError, match="margin"):
-        HRFShapeConstraint(margin=margin)
-
-
-def test_hrf_shape_constraint_leaves_other_parameters_unchanged():
-    """Test that only 'hrf_shape' is transformed and that it is reported as the only parameter name."""
-    params = pd.DataFrame({"hrf_shape": [7.0], "sigma": [1.5]})
-    adapter = Adapter([HRFShapeConstraint()])
-
-    result = adapter.transform(params, dtype="float64")
-
-    assert result["sigma"].iloc[0] == 1.5  # noqa: PLR2004 (unchanged input value)
-    assert adapter.parameter_names == ["hrf_shape"]
+    assert both_dynamic.parameter_names == ["x", "low", "high"]
+    assert both_static.parameter_names == ["x"]

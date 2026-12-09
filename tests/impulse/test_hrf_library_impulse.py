@@ -9,7 +9,7 @@ from scipy.interpolate import CubicHermiteSpline
 from prfmodel.fitters import GridFitter
 from prfmodel.fitters import SGDFitter
 from prfmodel.fitters.adapter import Adapter
-from prfmodel.fitters.adapter import HRFShapeConstraint
+from prfmodel.fitters.adapter import ParameterConstraint
 from prfmodel.impulse import HRFLibraryImpulse
 from prfmodel.impulse._hrf_library import HRF_LIBRARY_RESOLUTION
 from prfmodel.impulse._hrf_library import HRF_LIBRARY_SIZE
@@ -239,10 +239,29 @@ class TestHRFLibrarySGD(PRFStimulusSetup):
         fitter = SGDFitter(
             model=model,
             stimulus=stimulus,
-            adapter=Adapter([HRFShapeConstraint()]),
+            adapter=Adapter([ParameterConstraint(["hrf_shape"], lower=0.0, upper=HRF_LIBRARY_SIZE - 1.0)]),
             optimizer=keras.optimizers.Adam(learning_rate=0.01),
             dtype="float64",
         )
         _, params = fitter.fit(observed, init_params, fixed_parameters=["mu_y", "mu_x", "sigma"], num_steps=500)
 
         np.testing.assert_allclose(params["hrf_shape"], true_hrf_shape, atol=0.05)
+
+    def test_constraint_keeps_hrf_shape_inside_library(self):
+        """Test that the documented constraint turns any value of the optimizer into a valid 'hrf_shape'.
+
+        Grid search estimates at the ends of the library (0 and 19) must be accepted as starting values, and every
+        value on the unbounded scale must map to an 'hrf_shape' that the impulse model accepts.
+
+        """
+        constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=HRF_LIBRARY_SIZE - 1.0)
+
+        # The ends of the library are moved inside, so that they have a finite value on the unbounded scale
+        grid_estimates = pd.DataFrame({"hrf_shape": [0.0, 7.0, HRF_LIBRARY_SIZE - 1.0]})
+        unbounded = constraint.transform(grid_estimates, dtype="float64")
+        assert np.all(np.isfinite(unbounded["hrf_shape"]))
+
+        # Any value the optimizer may reach maps back into the library
+        optimizer_values = pd.DataFrame({"hrf_shape": [-30.0, -3.0, 0.0, 3.0, 30.0]})
+        hrf_shape = constraint.inverse(optimizer_values, dtype="float64")
+        HRFLibraryImpulse().check_parameter_values(hrf_shape)

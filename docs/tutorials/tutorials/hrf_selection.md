@@ -255,13 +255,49 @@ _, grid_params = LeastSquaresFitter(model=hrf_library_model, stimulus=stimulus).
 )
 ```
 
-Next, the two SGD fits. Both log-transform `sigma` to keep it positive. The fit that refines `hrf_shape` also uses an {py:class}`~prfmodel.fitters.adapter.HRFShapeConstraint`, which keeps `hrf_shape` between 0 and 19 during the optimization.
+### Keeping `hrf_shape` inside the library
+
+Before we refine `hrf_shape` with SGD, we need to make sure that it stays inside the library. SGD changes the parameters in small steps and knows nothing about their valid range, so a step can move `hrf_shape` below 0 or above 19. There, the impulse model clips `hrf_shape` to the nearest end of the library: the predicted response no longer changes with `hrf_shape`, its gradient is zero, and the estimate gets stuck at an invalid value.
+
+To avoid this, we let SGD work on an unbounded scale instead and map every value on that scale back into the library. A {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` with a lower bound of 0 and an upper bound of 19 does this with a scaled logistic function (sigmoid), which maps any number to a value between the two bounds:
+
+$$\mathtt{hrf\_shape} = \frac{19}{1 + e^{-u}},$$
+
+where $u$ is the value on the unbounded scale. Its reverse, the scaled logit $u = \log(\mathtt{hrf\_shape} / (19 - \mathtt{hrf\_shape}))$, turns the starting values into values on the unbounded scale.
+
+```{code-cell} ipython3
+from prfmodel.fitters.adapter import ParameterConstraint
+
+hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+
+hrf_shapes = pd.DataFrame({"hrf_shape": [0.0, 1.0, 7.0, 18.0, 19.0]})
+on_unbounded_scale = hrf_shape_constraint.transform(hrf_shapes, dtype="float64")
+back_in_library = hrf_shape_constraint.inverse(on_unbounded_scale, dtype="float64")
+
+pd.DataFrame(
+    {
+        "hrf_shape": hrf_shapes["hrf_shape"],
+        "unbounded scale": on_unbounded_scale["hrf_shape"],
+        "back in library": back_in_library["hrf_shape"],
+    }
+)
+```
+
+Values inside the library come back unchanged. The ends of the library, 0 and 19, have no counterpart on the unbounded scale: the logit of 0 is minus infinity. This matters, because a grid search often selects the first or last library HRF. The constraint therefore moves starting values on (or very close to) a bound slightly inside, by a `margin` of 0.001 times the distance between the bounds, here by 0.019. This changes the HRF by a negligible amount.
+
+In the other direction, every value on the unbounded scale lands inside the library, however far SGD moves it:
+
+```{code-cell} ipython3
+hrf_shape_constraint.inverse(pd.DataFrame({"hrf_shape": [-20.0, -2.0, 0.0, 2.0, 20.0]}), dtype="float64")
+```
+
+Next, the two SGD fits. Both log-transform `sigma` to keep it positive. The fit that refines `hrf_shape` also uses the constraint above, which keeps `hrf_shape` between 0 and 19 during the optimization.
 
 ```{code-cell} ipython3
 from keras import ops
 from keras.optimizers import Adam
 from prfmodel.fitters import SGDFitter
-from prfmodel.fitters.adapter import Adapter, HRFShapeConstraint, ParameterTransform
+from prfmodel.fitters.adapter import Adapter, ParameterTransform
 
 sigma_transform = ParameterTransform(["sigma"], ops.log, ops.exp)
 
@@ -276,7 +312,7 @@ _, sgd_fixed_params = SGDFitter(
 _, sgd_refined_params = SGDFitter(
     model=hrf_library_model,
     stimulus=stimulus,
-    adapter=Adapter([sigma_transform, HRFShapeConstraint()]),
+    adapter=Adapter([sigma_transform, hrf_shape_constraint]),
     optimizer=Adam(learning_rate=0.01),
     compile_step=True,
 ).fit(data=simulated_response, init_parameters=grid_params, num_steps=500)

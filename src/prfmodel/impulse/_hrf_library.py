@@ -117,6 +117,14 @@ class HRFLibraryImpulse(BaseImpulse):
     `"hrf_shape": np.arange(20)` to the parameter values of a :class:`~prfmodel.fitters.GridFitter`, and then
     refines `hrf_shape` together with the other parameters with a :class:`~prfmodel.fitters.SGDFitter`.
 
+    During this refinement, `hrf_shape` should be constrained to the library. Stochastic gradient descent knows
+    nothing about the valid range of a parameter, so a step can move `hrf_shape` below 0 or above 19. There, the model
+    clips `hrf_shape` to the nearest end of the library, so the gradient is zero and the estimate gets stuck at an
+    invalid value. A :class:`~prfmodel.fitters.adapter.ParameterConstraint` with `lower=0.0` and `upper=19.0` in the
+    adapter of the :class:`~prfmodel.fitters.SGDFitter` prevents this: the optimizer works on an unbounded scale, and
+    every value on that scale maps to a position strictly inside the library. Grid search estimates at the ends of
+    the library (0 or 19) are moved slightly inside. See the example below.
+
     The library is sampled every 0.1 seconds from 0 to 50 seconds. The model resamples it at its time frames by
     linear interpolation. The response is zero at frames outside of this range.
 
@@ -159,6 +167,13 @@ class HRFLibraryImpulse(BaseImpulse):
     >>> history, params_grid = fitter.fit(data, param_values)
     >>> print(list(params_grid.columns))
     ['mu_y', 'mu_x', 'sigma', 'hrf_shape']
+
+    Keep `hrf_shape` inside the library when refining the grid search estimates with stochastic gradient descent.
+
+    >>> from prfmodel.fitters import SGDFitter
+    >>> from prfmodel.fitters.adapter import Adapter, ParameterConstraint
+    >>> hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+    >>> sgd_fitter = SGDFitter(model=model, stimulus=stimulus, adapter=Adapter([hrf_shape_constraint]))
 
     """
 
