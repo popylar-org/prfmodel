@@ -23,7 +23,7 @@ kernelspec:
 
 This tutorial introduces the library of canonical hemodynamic response functions (HRFs) in prfmodel, and shows how the HRF changes the response that a population receptive field (pRF) model predicts.
 
-The shape of the HRF differs between brain regions and between individuals. A pRF model typically uses the same HRF (e.g., the Glover HRF) for all units. When the hemodynamic response of a unit peaks earlier or later than this HRF, the predicted response is shifted in time relative to the observed response, and the model fits that unit poorly. Instead of estimating the HRF parameters freely, we can choose the best fitting HRF from a library of canonical HRFs. prfmodel ships the library of 20 canonical HRFs from GLMsingle (Prince et al., 2022), which spans the range of HRF shapes observed in the Natural Scenes Dataset (Allen et al., 2022). The {py:class}`~prfmodel.impulse.HRFLibraryImpulse` impulse model has a single parameter `hrf_shape`, a position in this library from 0 to 19. Whole numbers select an HRF from the library, so that the HRF can be searched in the same grid as the pRF parameters. Values in between interpolate smoothly between neighbouring HRFs, so that `hrf_shape` can afterwards be refined with stochastic gradient descent.
+The shape of the HRF differs between brain regions and between individuals. A pRF model typically uses the same HRF (e.g., the Glover HRF) for all units. When the hemodynamic response of a unit peaks earlier or later than this HRF, the predicted response is shifted in time relative to the observed response, and the model fits that unit poorly. Instead of estimating the HRF parameters freely, we can describe the HRF by its position in a library of canonical HRFs. prfmodel ships the library of 20 canonical HRFs from GLMsingle (Prince et al., 2022), which spans the range of HRF shapes observed in the Natural Scenes Dataset (Allen et al., 2022). The {py:class}`~prfmodel.impulse.HRFLibraryImpulse` impulse model has a single, continuous parameter `hrf_shape`, a position in this library from 0 to 19. Whole numbers give an HRF from the library, so that the HRF can be searched in the same grid as the pRF parameters. Values in between give HRFs that are interpolated smoothly between neighbouring library HRFs, so that `hrf_shape` can afterwards be refined with stochastic gradient descent. The model is therefore not limited to the 20 library HRFs.
 
 +++
 
@@ -198,7 +198,7 @@ ax.legend(frameon=False, fontsize="small")
 plt.show()
 ```
 
-Because the response changes smoothly with `hrf_shape`, `hrf_shape` can be estimated with stochastic gradient descent (SGD), starting from the library HRF selected by a grid search.
+`hrf_shape` is therefore a continuous parameter, like the pRF center and size: every value between 0 and 19 gives an HRF, and the 20 library HRFs are points on this continuum rather than the only choices. Because the response changes smoothly with `hrf_shape`, `hrf_shape` can be estimated with stochastic gradient descent (SGD), starting from the library HRF selected by a grid search.
 
 ## Does refining the HRF with SGD improve the estimates?
 
@@ -362,13 +362,13 @@ The table shows the medians across units. The error of `hrf_shape` is the same f
 
 Refining the pRF parameters with SGD clearly improves on the grid search: the pRF centers move closer to the truth and the predicted response explains more of the true response. Refining `hrf_shape` as well improves the estimates only slightly. The reason is visible in the median error of the grid search, which is larger than 0.5. If the grid search always selected the library HRF nearest to the true HRF, its error would never exceed 0.5. With this amount of noise, it often selects a library HRF further away, for example because a later HRF can partly be traded for a shifted pRF center. SGD refines the estimates locally around the grid search estimate and cannot correct such a choice. Compared to these errors, the step between neighbouring library HRFs is small.
 
-In other words, at a noise level that is typical for fMRI data, the 20 library HRFs are already dense enough, and selecting the best fitting library HRF with a grid search is sufficient. Refining `hrf_shape` with SGD can only pay off when the noise is low enough for the grid search to select a library HRF next to the true HRF. Try a lower `noise_sd` (e.g., `0.2 * true_response.std(axis=1, keepdims=True)`) to see how the comparison changes for less noisy data.
+In other words, at a noise level that is typical for fMRI data, the grid search over the 20 library HRFs already comes close, and refining `hrf_shape` between the library HRFs adds little. Refining `hrf_shape` with SGD pays off more when the noise is low enough for the grid search to select a library HRF next to the true HRF. Try a lower `noise_sd` (e.g., `0.2 * true_response.std(axis=1, keepdims=True)`) to see how the comparison changes for less noisy data.
 
 +++
 
 ## Conclusion
 
-In this tutorial, we looked at the library of 20 canonical HRFs from GLMsingle and saw that the same pRF predicts a noticeably different response depending on the HRF. With simulated data, we compared selecting a library HRF with a grid search to refining `hrf_shape` between the library HRFs with SGD. The example {doc}`Selecting the hemodynamic response function for each vertex in fMRI data from a visual experiment </tutorials/examples/prf_2d_fmri_hrf_selection>` shows how to select the best fitting HRF for each vertex with a grid search, how to refine it between the library HRFs, and compares the selected HRFs between visual areas.
+In this tutorial, we looked at the library of 20 canonical HRFs from GLMsingle and saw that the same pRF predicts a noticeably different response depending on the HRF. With simulated data, we compared selecting a library HRF with a grid search to refining `hrf_shape` between the library HRFs with SGD. The example {doc}`Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment </tutorials/examples/prf_2d_fmri_hrf_selection>` shows how to select the best fitting library HRF for each vertex with a grid search, how to refine it between the library HRFs, and compares the estimated HRFs between visual areas.
 
 +++
 

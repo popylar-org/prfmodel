@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   grid) inside, by a fraction of the distance between the bounds (default 0.001). Constraints with a single bound
   are unchanged.
 - Tutorial showing how the HRF from the library affects the predicted response.
-- Example using the HRF library to select the best fitting HRF for each vertex in fMRI data.
+- Example using the HRF library to estimate the HRF for each vertex in fMRI data: a grid search selects the best
+  fitting library HRF, and stochastic gradient descent refines it between the library HRFs.
 
 ### Fixed
 

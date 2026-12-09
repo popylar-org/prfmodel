@@ -11,7 +11,7 @@ kernelspec:
   name: python3
 ---
 
-# Selecting the hemodynamic response function for each vertex in fMRI data from a visual experiment
+# Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment
 
 +++
 
@@ -21,7 +21,7 @@ kernelspec:
 
 +++
 
-A population receptive field (pRF) model is usually fitted with the same hemodynamic response function (HRF) for every vertex, for example the Glover HRF. However, the shape of the hemodynamic response differs between brain areas. In this example, we fit a 2D Gaussian pRF model to fMRI data from a visual experiment and select the best fitting HRF for each vertex from a library of 20 canonical HRFs from GLMsingle (Prince et al., 2022). We then compare the selected HRFs between visual areas and compare the fit with that of a model with the Glover HRF.
+A population receptive field (pRF) model is usually fitted with the same hemodynamic response function (HRF) for every vertex, for example the Glover HRF. However, the shape of the hemodynamic response differs between brain areas. In this example, we fit a 2D Gaussian pRF model to fMRI data from a visual experiment and estimate the HRF for each vertex with a library of 20 canonical HRFs from GLMsingle (Prince et al., 2022). A grid search first selects the best fitting library HRF, and stochastic gradient descent then refines it between the library HRFs. We then compare the estimated HRFs between visual areas and compare the fit with that of a model with the Glover HRF.
 
 See the tutorial {doc}`How the hemodynamic response function shapes the predicted response </tutorials/tutorials/hrf_selection>` for an introduction to the HRF library and the {py:class}`~prfmodel.impulse.HRFLibraryImpulse` model.
 
@@ -124,7 +124,7 @@ num_combinations = np.prod([len(values) for values in prf_values.values()])
 print(f"Number of parameter combinations: {num_combinations}")
 ```
 
-We use a relatively coarse grid, because the grid with the HRF library in Step 3 is 20 times larger. In practice, we recommend finer grids.
+We use a relatively coarse grid of pRF parameters, because Step 3 reuses it: there, every combination of pRF parameters is evaluated with each of the 20 library HRFs, so the grid search evaluates 20 times as many combinations and takes about 20 times as long. In practice, we recommend a finer grid of pRF parameters.
 
 ```{code-cell} ipython3
 from prfmodel.fitters import GridFitter, LeastSquaresFitter
@@ -156,7 +156,7 @@ glover_r_squared = calculate_r_squared(response_area, glover_response)
 
 ## Step 2: Selecting vertices that respond to the stimulus
 
-For vertices that do not respond to the stimulus, the selected HRF would only reflect noise. We therefore only select the HRF for vertices that are fitted well by the Glover model and whose pRF center lies inside the stimulus. Note that this selection favors vertices whose response the Glover HRF already describes reasonably well.
+For vertices that do not respond to the stimulus, the estimated HRF would only reflect noise. We therefore only estimate the HRF for vertices that are fitted well by the Glover model and whose pRF center lies inside the stimulus. Note that this selection favors vertices whose response the Glover HRF already describes reasonably well.
 
 ```{code-cell} ipython3
 r_squared_threshold = 0.3
@@ -171,7 +171,7 @@ area_selected = area[is_selected]
 pd.Series(area_selected).value_counts(sort=False).to_frame("num_selected_vertices").T
 ```
 
-## Step 3: Selecting the HRF with a grid search
+## Step 3: Selecting a library HRF with a grid search
 
 We now create a pRF model with an {py:class}`~prfmodel.impulse.HRFLibraryImpulse` as its impulse model and add `"hrf_shape": np.arange(20)` to the same pRF grid. The grid search evaluates every combination of pRF parameters with every HRF in the library, so it estimates the pRF and the HRF jointly.
 
@@ -205,47 +205,72 @@ library_params
 
 The selected HRF is stored in the `hrf_shape` column, like any other parameter. Because the grid only contains whole numbers, each vertex is assigned one of the 20 library HRFs. The {py:class}`~prfmodel.fitters.LeastSquaresFitter` only estimates `baseline` and `amplitude` and keeps `hrf_shape` at its grid search estimate.
 
-`hrf_shape` is continuous: values between whole numbers interpolate smoothly between neighbouring library HRFs. The estimates can therefore be refined together with the pRF parameters with the {py:class}`~prfmodel.fitters.SGDFitter`. To keep `hrf_shape` inside the library during the optimization, constrain it to lie between 0 and 19 with a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint`. The tutorial {doc}`How the hemodynamic response function shapes the predicted response </tutorials/tutorials/hrf_selection>` explains why this is needed and how the constraint works.
+## Step 4: Refining the HRF with stochastic gradient descent
 
-```python
-from prfmodel.fitters import SGDFitter
-from prfmodel.fitters.adapter import Adapter, ParameterConstraint
+`hrf_shape` is continuous: values between whole numbers interpolate smoothly between neighbouring library HRFs. We therefore refine the grid search estimates of `hrf_shape` together with the pRF parameters with the {py:class}`~prfmodel.fitters.SGDFitter`, starting from the selected library HRF. With simulated data, the tutorial found that this refinement improves the HRF estimates only slightly at a noise level that is typical for fMRI data; here we see how it behaves on real data.
 
-hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
-
-sgd_fitter = SGDFitter(model=hrf_library_model, stimulus=stimulus, adapter=Adapter([hrf_shape_constraint]))
-_, refined_params = sgd_fitter.fit(data=response_selected, init_parameters=library_params)
-```
-
-In this example, we keep the grid search estimates, so that we can compare the 20 library HRFs between visual areas.
-
-## Comparing the selected HRFs between visual areas
-
-The HRFs in the library are ordered by their time-to-peak, which makes it a convenient summary of the selected HRF. We compute the time-to-peak of each HRF from the library sampled at its native resolution of 0.1 seconds.
+Two parameters need an adapter. We log-transform `sigma` to keep it positive, and we constrain `hrf_shape` to lie between 0 and 19 with a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint`, so that it stays inside the library during the optimization. The tutorial {doc}`How the hemodynamic response function shapes the predicted response </tutorials/tutorials/hrf_selection>` explains why this constraint is needed and how it works.
 
 ```{code-cell} ipython3
-library_hrfs = HRFLibraryImpulse(resolution=0.1)(pd.DataFrame({"hrf_shape": np.arange(20)}))
-library_times = np.asarray(HRFLibraryImpulse(resolution=0.1).get_frames())[0]
-time_to_peak = library_times[library_hrfs.argmax(axis=1)]
+from keras import ops
+from keras.optimizers import Adam
+from prfmodel.fitters import SGDFitter
+from prfmodel.fitters.adapter import Adapter, ParameterConstraint, ParameterTransform
 
-library_params["time_to_peak"] = time_to_peak[library_params["hrf_shape"].astype(int)]
+sigma_transform = ParameterTransform(["sigma"], ops.log, ops.exp)
+hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+
+_, refined_params = SGDFitter(
+    model=hrf_library_model,
+    stimulus=stimulus,
+    adapter=Adapter([sigma_transform, hrf_shape_constraint]),
+    optimizer=Adam(learning_rate=0.01),
+    compile_step=True,
+).fit(data=response_selected, init_parameters=library_params, num_steps=500)
+refined_params
 ```
 
-We first look at how often each HRF was selected across all selected vertices.
+The refined `hrf_shape` is no longer a whole number. We look at how far it moved away from the library HRF that the grid search selected.
+
+```{code-cell} ipython3
+hrf_shape_change = refined_params["hrf_shape"] - library_params["hrf_shape"]
+hrf_shape_change.describe()
+```
+
+## Comparing the HRFs between visual areas
+
+The HRFs in the library are ordered by their time-to-peak, which makes it a convenient summary of the estimated HRF. We compute the time-to-peak from the HRF of each vertex, sampled at the native resolution of the library of 0.1 seconds. Because the impulse model interpolates between library HRFs, this works for any `hrf_shape` between 0 and 19, not only for whole numbers.
+
+```{code-cell} ipython3
+fine_impulse_model = HRFLibraryImpulse(resolution=0.1)
+fine_times = np.asarray(fine_impulse_model.get_frames())[0]
+
+
+def calculate_time_to_peak(hrf_shape: np.ndarray) -> np.ndarray:
+    """Time (in seconds) at which the HRF with each `hrf_shape` reaches its peak."""
+    hrfs = np.asarray(fine_impulse_model(pd.DataFrame({"hrf_shape": np.asarray(hrf_shape, dtype=float)})))
+    return fine_times[hrfs.argmax(axis=1)]
+
+
+library_time_to_peak = calculate_time_to_peak(np.arange(20))
+refined_params["time_to_peak"] = calculate_time_to_peak(refined_params["hrf_shape"])
+```
+
+We first look at the distribution of the estimated `hrf_shape` across all selected vertices. The dashed lines mark the library HRFs.
 
 ```{code-cell} ipython3
 import matplotlib.pyplot as plt
 
-counts = library_params["hrf_shape"].astype(int).value_counts().reindex(np.arange(20), fill_value=0)
-
 fig, ax = plt.subplots(figsize=(8, 3.5))
-ax.bar(counts.index, counts.to_numpy(), color="#3b6ea8", width=0.8)
-ax.set(xlabel="Selected hrf_shape", ylabel="Number of vertices", xticks=np.arange(20))
+ax.hist(refined_params["hrf_shape"], bins=np.arange(0.0, 19.25, 0.25), color="#3b6ea8")
+for library_hrf in range(20):
+    ax.axvline(library_hrf, color="0.85", linewidth=0.8, linestyle="--", zorder=0)
+ax.set(xlabel="Estimated hrf_shape", ylabel="Number of vertices", xticks=np.arange(20))
 ax.spines[["top", "right"]].set_visible(False)
 plt.show()
 ```
 
-Next, we compare the time-to-peak of the selected HRFs between visual areas with {py:func}`prfmodel.plotting.plot_parameter_by_roi`. The error bars show the standard deviation across vertices.
+Next, we compare the time-to-peak of the estimated HRFs between visual areas with {py:func}`prfmodel.plotting.plot_parameter_by_roi`. The error bars show the standard deviation across vertices.
 
 ```{code-cell} ipython3
 from prfmodel.plotting import plot_parameter_by_roi
@@ -253,18 +278,18 @@ from prfmodel.plotting import plot_parameter_by_roi
 present_areas = [name for name in area_order if (area_selected == name).any()]
 
 plot_parameter_by_roi(
-    library_params,
+    refined_params,
     "time_to_peak",
     np.asarray(area_selected),
     order=present_areas,
     xlabel="Visual area",
-    ylabel="Time-to-peak of selected HRF (s)",
+    ylabel="Time-to-peak of estimated HRF (s)",
 )
 plt.show()
 ```
 
 ```{code-cell} ipython3
-library_params.assign(area=area_selected).groupby("area", observed=True)["time_to_peak"].agg(
+refined_params.assign(area=area_selected).groupby("area", observed=True)["time_to_peak"].agg(
     ["median", "mean", "std", "count"]
 )
 ```
@@ -275,56 +300,60 @@ We also plot the time-to-peak on the flat surface with {py:func}`prfmodel.plotti
 from prfmodel.plotting import plot_surface_stat_map
 
 time_to_peak_surface = np.full(response.shape[0], np.nan)
-time_to_peak_surface[vertex_index[is_selected]] = library_params["time_to_peak"].to_numpy()
+time_to_peak_surface[vertex_index[is_selected]] = refined_params["time_to_peak"].to_numpy()
 
 plot_surface_stat_map(
     mesh,
     time_to_peak_surface,
-    vmin=time_to_peak.min(),
-    vmax=time_to_peak.max(),
+    vmin=library_time_to_peak.min(),
+    vmax=library_time_to_peak.max(),
     cmap="Blues",
-    title="Time-to-peak of selected HRF (s)",
+    title="Time-to-peak of estimated HRF (s)",
 )
 plt.show()
 ```
 
 ## Comparing the fit with the Glover HRF
 
-We compare the R-squared of the model with the selected HRF with that of the Glover model on the same vertices with {py:func}`prfmodel.plotting.plot_r_squared_comparison`.
+We compare the R-squared of the model with the estimated HRF with that of the Glover model on the same vertices with {py:func}`prfmodel.plotting.plot_r_squared_comparison`.
 
 ```{code-cell} ipython3
 from prfmodel.plotting import plot_r_squared_comparison
 
 library_r_squared = calculate_r_squared(response_selected, hrf_library_model(stimulus, library_params))
+refined_r_squared = calculate_r_squared(response_selected, hrf_library_model(stimulus, refined_params))
 
 plot_r_squared_comparison(
     glover_r_squared[is_selected],
-    library_r_squared,
+    refined_r_squared,
     value_range=(0.0, 1.0),
     xlabel="R-squared (Glover HRF)",
-    ylabel="R-squared (selected HRF)",
+    ylabel="R-squared (estimated HRF)",
     figsize=(5, 5),
 )
 plt.show()
 ```
+
+The table shows the median R-squared in each area for the Glover model, for the library HRF selected by the grid search (Step 3), and for the refined HRF (Step 4).
 
 ```{code-cell} ipython3
 pd.DataFrame(
     {
         "area": area_selected,
         "r_squared_glover": glover_r_squared[is_selected],
-        "r_squared_selected_hrf": library_r_squared,
+        "r_squared_grid_selection": library_r_squared,
+        "r_squared_refined": refined_r_squared,
     },
 ).groupby("area", observed=True).median()
 ```
 
-Note that both R-squared values are computed on the data that the models were fitted to. Because the model with the HRF library can choose from 20 HRFs, it is expected to fit at least as well as the Glover model even if the hemodynamic response did not differ between vertices. To test whether the selected HRF generalizes, the models should be evaluated on independent data, for example on a separate run with the same stimulus.
+Note that all R-squared values are computed on the data that the models were fitted to. Because the model with the HRF library can choose from many HRFs, it is expected to fit at least as well as the Glover model even if the hemodynamic response did not differ between vertices. The refinement with SGD also adjusts the pRF parameters, so part of its gain comes from a better pRF rather than a better HRF. To test whether the estimated HRF generalizes, the models should be evaluated on independent data, for example on a separate run with the same stimulus.
 
 +++
 
 ## Conclusion
 
-This example showed how to select the best fitting HRF for each vertex from the library of 20 canonical HRFs from GLMsingle. We first fitted a pRF model with the Glover HRF and selected vertices that respond to the stimulus. For these vertices, we then estimated the pRF and the HRF jointly with a grid search over the pRF parameters and `hrf_shape`. Finally, we compared the selected HRFs between visual areas and compared the fit with that of the Glover model. The grid search estimates of `hrf_shape` can be refined between the library HRFs with stochastic gradient descent and a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` that keeps `hrf_shape` between 0 and 19.
+This example showed how to estimate the HRF for each vertex with the library of 20 canonical HRFs from GLMsingle. We first fitted a pRF model with the Glover HRF and selected vertices that respond to the stimulus. For these vertices, we then estimated the pRF and the HRF jointly: a grid search over the pRF parameters and `hrf_shape` selected the best fitting library HRF, and stochastic gradient descent refined `hrf_shape` between the library HRFs, with a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` that keeps it between 0 and 19. Finally, we compared the estimated HRFs between visual areas and compared the fit with that of the Glover model.
 
 +++
 
