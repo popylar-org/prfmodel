@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
   `(1, num_targets, num_frames)` and `y_pred` shape `(num_predictions, 1, num_frames)`, or a `ShapeError` is raised.
   `pairwise` is included in `get_config`.
+- Tutorial on the grid search over polar and arbitrary pRF centers (`grid_values_2d_prf_polar`, `polar_points`,
+  `grid_values_prf_points`, and tuple keys in `GridFitter.fit`).
 - Tutorial on fitting models with stochastic gradient descent and parameter adapters (`ParameterTransform`,
   `ParameterConstraint`, and `Adapter`).
 - `Adapter` accepts a single `ParameterTransform` or `ParameterConstraint` without wrapping it in a list, e.g.
