@@ -13,4 +13,5 @@ Here you can find a list of tutorials:
    div_norm_prf_simulated.md
    csf_simulated.md
    regressors.md
+   sgd_adapter.md
    custom_models.md
