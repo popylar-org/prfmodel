@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `HRFLibraryImpulse` impulse model based on the 20 canonical hemodynamic response functions from GLMsingle (Prince
+  et al., 2022). Its parameter `hrf_shape` is a continuous position in the library from 0 to 19: whole numbers
+  select a library HRF, values in between interpolate between neighbouring HRFs with a Catmull-Rom spline. The best
+  fitting library HRF can be found with a grid search together with the pRF parameters (`"hrf_shape":
+  np.arange(20)`) and refined with stochastic gradient descent. During this refinement, `hrf_shape` is kept inside
+  the library with `ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)`. The HRF library is bundled with the
+  package under its BSD-3-Clause license.
+- `ParameterConstraint` accepts a lower and an upper bound at the same time, instead of raising
+  `NotImplementedError`. With both bounds, it maps the parameter onto the unbounded scale with a scaled logit and
+  back with a scaled logistic function. Both bounds can be numbers or other parameters (dynamic bounds). The new
+  argument `margin` moves starting values on or close to a bound (e.g., grid search estimates at the edge of the
+  grid) inside, by a fraction of the distance between the bounds (default 0.001). Constraints with a single bound
+  are unchanged.
+- Tutorial showing how the HRF from the library affects the predicted response.
+- Example using the HRF library to estimate the HRF for each vertex in fMRI data: a grid search selects the best
+  fitting library HRF, and stochastic gradient descent refines it between the library HRFs.
+
+### Fixed
+
+- Figures in the documentation notebooks are rendered when the environment sets a headless matplotlib backend (e.g.,
+  `MPLBACKEND=Agg`).
 - `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
   prediction with every target as a matrix product, which gives the same losses as the default without an
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape

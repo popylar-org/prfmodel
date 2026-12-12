@@ -159,7 +159,7 @@ class ParameterTransform:
 
 class ParameterConstraint(ParameterTransform):
     r"""
-    Constrain parameters to lower or upper bounds.
+    Constrain parameters to a lower bound, an upper bound, or both.
 
     Maps a bounded parameter onto an unbounded scale that a gradient-based optimizer can explore freely, and maps it
     back onto the bounded scale to make model predictions. :meth:`transform` takes a value on the natural (bounded)
@@ -179,18 +179,26 @@ class ParameterConstraint(ParameterTransform):
         Upper bound of parameter constraint. If the argument has type `str`, it will use another parameter as the
         dynamic upper bound. An argument of type `float` will be used as a static upper bound.
     bound_fun : Callable, optional
-        Function to apply to the lower or upper bound before applying the constraint.
+        Function to apply to the lower and upper bound before applying the constraint.
+    margin : float, optional
+        Only for a constraint with both a lower and an upper bound. Starting values closer to a bound than `margin`
+        times the distance between the bounds (including values exactly on a bound) are moved to that distance
+        inside, for example, grid search estimates at the edge of the grid. Must be at least 0 and less than 0.5.
+        If `None` (the default), uses 0.001. With 0, values must lie strictly between the bounds. See Notes.
 
     Raises
     ------
-    NotImplementedError
-        When both a lower and upper bound are specified.
+    ValueError
+        If neither a lower nor an upper bound is given, if both bounds are numbers and the lower bound is not less
+        than the upper bound, if `margin` is outside of its range, or if `margin` is given with only one bound.
 
     Notes
     -----
     Instances of this class can be used inside an :class:`~prfmodel.fitters.adapter.Adapter` object to constrain
-    specific parameters during model fitting using an exponential transformation. With a lower bound :math:`L`, the
-    two directions are:
+    specific parameters during model fitting.
+
+    **One bound.** The constraint uses an exponential transformation. With a lower bound :math:`L`, the two
+    directions are:
 
     .. math::
 
@@ -206,8 +214,23 @@ class ParameterConstraint(ParameterTransform):
     :class:`ValueError` otherwise, because a value sitting exactly on the bound has no finite counterpart on the
     unbounded scale. Initial values must therefore be chosen strictly inside the bound, not on it.
 
-    :meth:`inverse` is total: every finite input maps to a value satisfying the bound, which is what lets an
-    optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
+    **Both bounds.** The constraint uses a scaled logit transformation, whose inverse is a scaled logistic function
+    (sigmoid). The logistic function maps any number into the range from 0 to 1, which is stretched and shifted to
+    the range from :math:`L` to :math:`U`:
+
+    .. math::
+
+        \mathrm{transform}(x) = \log\frac{x - L}{U - x}, \qquad
+        \mathrm{inverse}(u) = L + \frac{U - L}{1 + e^{-u}}
+
+    For example, with :math:`L = 0` and :math:`U = 2`, the value 0.5 lies a quarter of the way between the bounds
+    and corresponds to :math:`u = \log(0.5 / 1.5) = -1.1` on the unbounded scale. The bounds themselves have no
+    finite counterpart on the unbounded scale, and close to them the logistic function is so flat that the gradient
+    almost vanishes. :meth:`transform` therefore moves starting values that lie within the `margin` of a bound
+    slightly inside, and raises a :class:`ValueError` for values beyond a bound.
+
+    :meth:`inverse` accepts any finite value on the unbounded scale and maps it to a value that satisfies the bounds.
+    This lets an optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
     exponential eventually underflows relative to the bound, so a value far enough out rounds onto the bound exactly
     rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in `float32`). The bound is
     never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly ``0.0`` on a
@@ -259,7 +282,21 @@ class ParameterConstraint(ParameterTransform):
     >>> params_inverse = constraint.inverse(params_transformed)
     >>> assert np.allclose(params_inverse["x"], params["x"])
 
+    Constrain a parameter to lie between two fixed values. Values inside the bounds are unchanged after a round
+    trip, and values on a bound are moved inside by the margin (here 0.01 of the distance between the bounds).
+
+    >>> params = pd.DataFrame({"n": np.array([0.0, 0.5, 2.0])})
+    >>> constraint = ParameterConstraint(parameter_names=["n"], lower=0.0, upper=2.0, margin=0.01)
+    >>> params_inverse = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
+    >>> print(params_inverse.round(2))  # doctest: +NORMALIZE_WHITESPACE
+          n
+    0  0.02
+    1  0.50
+    2  1.98
+
     """
+
+    _DEFAULT_MARGIN = 0.001
 
     def __init__(
         self,
@@ -267,6 +304,7 @@ class ParameterConstraint(ParameterTransform):
         lower: str | float | None = None,
         upper: str | float | None = None,
         bound_fun: Callable | None = None,
+        margin: float | None = None,
     ):
         # 'transform' maps the natural (bounded) scale onto the unbounded scale the optimizer works on,
         # 'inverse' maps back onto the natural scale that model predictions are made with
@@ -275,16 +313,31 @@ class ParameterConstraint(ParameterTransform):
 
         super().__init__(parameter_names, transform_fun, inverse_fun)
 
-        if lower is not None and upper is not None:
-            msg = "Lower and upper bound must not be provided at the same time"
-            raise NotImplementedError(msg)
-
         if lower is None and upper is None:
             msg = "Either a lower or an upper bound must be provided"
             raise ValueError(msg)
 
+        is_two_sided = lower is not None and upper is not None
+
+        # Only static (numeric) bounds can be checked here; dynamic bounds are checked in 'transform'
+        if isinstance(lower, (int, float)) and isinstance(upper, (int, float)) and not lower < upper:
+            msg = f"The lower bound {lower!r} must be less than the upper bound {upper!r}"
+            raise ValueError(msg)
+
+        if margin is not None and not is_two_sided:
+            msg = "Argument 'margin' only applies to a constraint with both a lower and an upper bound"
+            raise ValueError(msg)
+
+        if margin is None:
+            margin = self._DEFAULT_MARGIN
+
+        if is_two_sided and not 0.0 <= margin < 0.5:  # noqa: PLR2004 (half the distance between the bounds)
+            msg = f"Argument 'margin' must be at least 0 and less than 0.5, but is {margin}"
+            raise ValueError(msg)
+
         self.lower = lower
         self.upper = upper
+        self.margin = margin if is_two_sided else None
 
         if bound_fun is None:
 
@@ -372,6 +425,91 @@ class ParameterConstraint(ParameterTransform):
 
         return parameters
 
+    @staticmethod
+    def _describe_bound(bound: str | float | None) -> str:
+        """Describe a bound for an error message: a number as is, a dynamic bound by its parameter name."""
+        return f"'{bound}'" if isinstance(bound, str) else f"{bound:g}"
+
+    def _get_both_bounds(self, parameters: TensorFrame) -> tuple[Tensor | float, Tensor | float]:
+        """Return the lower and upper bound after `bound_fun`."""
+        self._check_bound_name(self.lower, parameters)
+        self._check_bound_name(self.upper, parameters)
+
+        lower = parameters[self.lower] if isinstance(self.lower, str) else self.lower
+        upper = parameters[self.upper] if isinstance(self.upper, str) else self.upper
+        # Both bounds are guaranteed here: this method only runs for a constraint with two bounds
+        lower = cast("Tensor | float", self.bound_fun(lower))
+        upper = cast("Tensor | float", self.bound_fun(upper))
+
+        return lower, upper
+
+    def _transform_both(self, parameters: TensorFrame) -> TensorFrame:
+        lower, upper = self._get_both_bounds(parameters)
+
+        # Static bounds are checked in '__init__', but dynamic bounds (or 'bound_fun') can still be in the wrong
+        # order. This is checked here and not in 'inverse', which runs inside the compiled fitting step, where a
+        # check that depends on tensor values is not possible.
+        if not ops.all(ops.convert_to_tensor(upper - lower) > 0.0):
+            msg = (
+                f"The lower bound {self._describe_bound(self.lower)} must be less than the upper bound "
+                f"{self._describe_bound(self.upper)} for every unit"
+            )
+            raise ValueError(msg)
+
+        parameters = parameters.copy()
+        # Cast for the type checker: margin is set for every constraint with two bounds
+        offset = cast("float", self.margin) * (upper - lower)
+
+        for param in self.parameter_names:
+            values = parameters[param]
+
+            # Values beyond a bound are an error rather than being moved inside like values close to a bound
+            if not ops.all((values >= lower) & (values <= upper)):
+                msg = (
+                    f"Parameter '{param}' must be between {self._describe_bound(self.lower)} and "
+                    f"{self._describe_bound(self.upper)}, but at least one value lies beyond a bound"
+                )
+                raise ValueError(msg)
+
+            # Move values close to a bound (including values on it) inside by the margin
+            values = ops.minimum(ops.maximum(values, lower + offset), upper - offset)
+
+            # Can only fail with a margin of 0, because then values on a bound stay where they are
+            if not ops.all(ops.minimum(values - lower, upper - values) > 0.0):
+                msg = (
+                    f"Parameter '{param}' must lie strictly between {self._describe_bound(self.lower)} and "
+                    f"{self._describe_bound(self.upper)}, but at least one value lies on a bound. The bounds are "
+                    f"open, so choose starting values strictly inside them or set 'margin' above 0."
+                )
+                raise ValueError(msg)
+
+            parameters[param] = self.transform_fun((values - lower) / (upper - values))
+
+        return parameters
+
+    def _inverse_both(self, parameters: TensorFrame) -> TensorFrame:
+        lower, upper = self._get_both_bounds(parameters)
+        parameters = parameters.copy()
+
+        for param in self.parameter_names:
+            parameters[param] = lower + (upper - lower) * ops.sigmoid(parameters[param])
+
+        return parameters
+
+    def _transform_tensor_frame(self, parameters: TensorFrame) -> TensorFrame:
+        if self.lower is not None and self.upper is not None:
+            return self._transform_both(parameters)
+        if self.lower is not None:
+            return self._transform_lower(parameters)
+        return self._transform_upper(parameters)
+
+    def _inverse_tensor_frame(self, parameters: TensorFrame) -> TensorFrame:
+        if self.lower is not None and self.upper is not None:
+            return self._inverse_both(parameters)
+        if self.lower is not None:
+            return self._inverse_lower(parameters)
+        return self._inverse_upper(parameters)
+
     @doc
     def transform(self, parameters: P, dtype: str | None = None) -> P:
         """
@@ -395,8 +533,10 @@ class ParameterConstraint(ParameterTransform):
         Raises
         ------
         ValueError
-            If a dynamic bound is not a column in `parameters`, or if any value in `parameter_names` lies on or
-            beyond its bound. The bound is open, so starting values must be strictly inside it.
+            If a dynamic bound is not a column in `parameters`, if a dynamic lower bound is not less than its upper
+            bound, or if any value in `parameter_names` lies beyond its bound. With one bound, values on the bound
+            raise as well, because the bound is open. With two bounds, values within the margin of a bound are moved
+            inside instead (see :class:`ParameterConstraint`).
 
         """
         if isinstance(parameters, pd.DataFrame):
@@ -404,9 +544,7 @@ class ParameterConstraint(ParameterTransform):
         else:
             tensor_frame = parameters
 
-        tensor_frame = (
-            self._transform_lower(tensor_frame) if self.lower is not None else self._transform_upper(tensor_frame)
-        )
+        tensor_frame = self._transform_tensor_frame(tensor_frame)
 
         if isinstance(parameters, pd.DataFrame):
             return tensor_frame.to_dataframe()
@@ -445,9 +583,7 @@ class ParameterConstraint(ParameterTransform):
         else:
             tensor_frame = parameters
 
-        tensor_frame = (
-            self._inverse_lower(tensor_frame) if self.lower is not None else self._inverse_upper(tensor_frame)
-        )
+        tensor_frame = self._inverse_tensor_frame(tensor_frame)
 
         if isinstance(parameters, pd.DataFrame):
             return tensor_frame.to_dataframe()
