@@ -1,12 +1,14 @@
 """Tests for grid search values derived from the stimulus."""
 
 import warnings
+from collections.abc import Callable
 import numpy as np
 import pytest
 from keras import ops
 from prfmodel.fitters import GridAlignmentWarning
 from prfmodel.fitters import grid_values_1d_prf
 from prfmodel.fitters import grid_values_2d_prf
+from prfmodel.fitters import grid_values_2d_prf_polar
 from prfmodel.fitters import grid_values_prf_points
 from prfmodel.fitters import polar_points
 from prfmodel.stimuli import PRFStimulus
@@ -392,3 +394,43 @@ def test_polar_points_extent_below_smallest_ring(stimulus_centered: PRFStimulus)
     # mu_extent=0.2 puts the outer ring at 0.2 * 4.0 = 0.8
     with pytest.raises(ValueError, match="smallest eccentricity"):
         polar_points(stimulus_centered, mu_extent=0.2)
+
+
+def test_grid_values_2d_prf_polar_matches_two_steps(stimulus_centered: PRFStimulus):
+    """Test that the shortcut gives the same values as polar_points followed by grid_values_prf_points."""
+    polar_kwargs = {"num_eccentricity": 6, "mu_extent": 1.5, "num_polar_angle": 12}
+    sigma_kwargs = {"num_sigma": 7, "sigma_range": (0.1, 2.0), "log_sigma": False}
+
+    values = grid_values_2d_prf_polar(stimulus_centered, **polar_kwargs, **sigma_kwargs)
+    points = polar_points(stimulus_centered, **polar_kwargs)
+    expected = grid_values_prf_points(stimulus_centered, points, **sigma_kwargs)
+
+    assert list(values) == [("mu_x", "mu_y"), "sigma"]
+    np.testing.assert_array_equal(values[("mu_x", "mu_y")], expected[("mu_x", "mu_y")])
+    np.testing.assert_array_equal(values["sigma"], expected["sigma"])
+
+
+def test_grid_values_2d_prf_polar_eccentricity_range(stimulus_centered: PRFStimulus):
+    """Test that the eccentricity range is passed on to the points."""
+    values = grid_values_2d_prf_polar(stimulus_centered, eccentricity_range=(0.5, 3.0))
+    radii = np.hypot(values[("mu_x", "mu_y")][:, 0], values[("mu_x", "mu_y")][:, 1])
+    np.testing.assert_allclose([radii.min(), radii.max()], [0.5, 3.0])
+
+
+@pytest.mark.parametrize("function", [polar_points, grid_values_2d_prf_polar])
+def test_polar_warnings_point_to_caller(stimulus_2d: PRFStimulus, function: Callable):
+    """Test that the warnings of the polar functions point to the line that calls them, not into prfmodel."""
+    with pytest.warns(GridAlignmentWarning) as record:
+        function(stimulus_2d, num_polar_angle=6)
+    assert len(record) == 2  # noqa: PLR2004 (off center, and num_polar_angle not a multiple of four)
+    assert all(warning.filename == __file__ for warning in record)
+
+
+def test_grid_values_2d_prf_polar_invalid(stimulus_centered: PRFStimulus):
+    """Test that invalid arguments raise errors."""
+    with pytest.raises(ValueError, match="2-dimensional"):
+        grid_values_2d_prf_polar(_stimulus_1d(np.arange(3.0)))
+    with pytest.raises(ValueError, match="num_eccentricity"):
+        grid_values_2d_prf_polar(stimulus_centered, num_eccentricity=1)
+    with pytest.raises(ValueError, match="sigma_range"):
+        grid_values_2d_prf_polar(stimulus_centered, sigma_range=(0.0, 1.0))

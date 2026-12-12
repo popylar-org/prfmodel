@@ -17,7 +17,8 @@ By default, :class:`~prfmodel.fitters.GridFitter` tries every combination of the
 can also vary together: with a tuple of names as key, such as ``("mu_x", "mu_y")``, each row of the values is one
 candidate. The function :func:`~prfmodel.fitters.grid_values_prf_points` creates such values for pRF centers at any
 given points, and :func:`~prfmodel.fitters.polar_points` creates points on rings around the origin of the stimulus
-that are dense near it and sparse in the periphery.
+that are dense near it and sparse in the periphery. The function :func:`~prfmodel.fitters.grid_values_2d_prf_polar`
+combines both in one call.
 
 The :mod:`~prfmodel.fitters.adapter` submodule contains functionality to transform parameters during model fitting
 (e.g., to optimize a parameter on the log scale). Currently, this is only implemented for SGD.
@@ -33,6 +34,7 @@ from ._grid import GridHistory
 from ._grid_values import GridAlignmentWarning
 from ._grid_values import grid_values_1d_prf
 from ._grid_values import grid_values_2d_prf
+from ._grid_values import grid_values_2d_prf_polar
 from ._grid_values import grid_values_prf_points
 from ._grid_values import polar_points
 from ._least_squares import LeastSquaresFitter
@@ -50,6 +52,7 @@ __all__ = [
     "SGDHistory",
     "grid_values_1d_prf",
     "grid_values_2d_prf",
+    "grid_values_2d_prf_polar",
     "grid_values_prf_points",
     "polar_points",
 ]

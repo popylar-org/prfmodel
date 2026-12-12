@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sigma`, for stimuli with any number of dimensions.
 - `polar_points` creates pRF centers on log-spaced rings around (0, 0) of a 2D stimulus: dense near fixation and
   sparse in the periphery. Pass them to `grid_values_prf_points`.
+- `grid_values_2d_prf_polar` combines `polar_points` and `grid_values_prf_points` in one call.
 - `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
   prediction with every target as a matrix product, which gives the same losses as the default without an
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape

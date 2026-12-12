@@ -159,6 +159,9 @@ def grid_values_2d_prf(  # noqa: PLR0913
 
     See Also
     --------
+    grid_values_2d_prf_polar : Grid search values for two-dimensional pRFs with centers on rings around the origin.
+    grid_values_prf_points : Grid search values for a pRF with its center at given points.
+    polar_points : pRF centers on rings around the origin of a two-dimensional stimulus.
     grid_values_1d_prf : Grid search values for one-dimensional pRFs.
 
     Examples
@@ -315,6 +318,8 @@ def grid_values_prf_points(  # noqa: PLR0913
 
     See Also
     --------
+    polar_points : pRF centers on rings around the origin of a two-dimensional stimulus.
+    grid_values_2d_prf_polar : Shortcut for `polar_points` followed by this function.
     grid_values_2d_prf : Grid search values for two-dimensional pRFs on a regular grid.
     grid_values_1d_prf : Grid search values for one-dimensional pRFs on a regular grid.
 
@@ -391,7 +396,8 @@ def polar_points(
     stimulus (normally the fixation point). The radii of the rings (the eccentricities) are log-spaced, so that the
     rings are dense near the origin, where pRFs tend to be small, and sparse in the periphery, where they tend to be
     large. Each ring has the same number of points, evenly spaced around the full circle. Pass the points to
-    :func:`grid_values_prf_points` to create values for :meth:`prfmodel.fitters.GridFitter.fit`.
+    :func:`grid_values_prf_points` to create values for :meth:`prfmodel.fitters.GridFitter.fit`, or use
+    :func:`grid_values_2d_prf_polar` to do both in one call.
 
     Parameters
     ----------
@@ -435,6 +441,7 @@ def polar_points(
 
     See Also
     --------
+    grid_values_2d_prf_polar : Shortcut for `polar_points` followed by `grid_values_prf_points`.
     grid_values_prf_points : Grid search values for a pRF with its center at given points.
     grid_values_2d_prf : Grid search values for two-dimensional pRFs on a regular grid.
     prfmodel.utils.calculate_eccentricity : Eccentricity of two-dimensional pRF centers.
@@ -470,6 +477,20 @@ def polar_points(
     >>> parameter_values = values | {"baseline": [0.0], "amplitude": [1.0]}
 
     """
+    return _polar_points(stimulus, num_eccentricity, mu_extent, eccentricity_range, num_polar_angle)
+
+
+def _polar_points(
+    stimulus: PRFStimulus,
+    num_eccentricity: int,
+    mu_extent: float,
+    eccentricity_range: tuple[float, float] | None,
+    num_polar_angle: int | None,
+) -> np.ndarray:
+    """Create the points for `polar_points`.
+
+    Must be called directly from a public function, so that warnings (with `stacklevel=3`) point to the user's code.
+    """
     _check_dimensions(stimulus, 2)
 
     # Log spacing needs at least two rings to define the ratio between them
@@ -501,7 +522,7 @@ def polar_points(
             f"The midpoint of the stimulus (x={midpoint_x:.3g}, y={midpoint_y:.3g}) is not at (0, 0), "
             "where the rings of the polar points are centered"
         )
-        warnings.warn(msg, category=GridAlignmentWarning, stacklevel=2)
+        warnings.warn(msg, category=GridAlignmentWarning, stacklevel=3)
 
     if eccentricity_range is None:
         eccentricity_max = mu_extent * half_extent
@@ -527,7 +548,7 @@ def polar_points(
         msg = f"Not all meridians have points; use 'num_polar_angle={suggestion}' to align them"
         if num_polar_angle % 2 != 0:
             msg += " (an odd number also makes the points asymmetric left and right)"
-        warnings.warn(msg, category=GridAlignmentWarning, stacklevel=2)
+        warnings.warn(msg, category=GridAlignmentWarning, stacklevel=3)
 
     angle = np.linspace(-np.pi, np.pi, num_polar_angle, endpoint=False)
 
@@ -542,3 +563,92 @@ def polar_points(
     y = np.outer(eccentricity, sin_angle).ravel()
 
     return np.stack([x, y], axis=1)
+
+
+@doc
+def grid_values_2d_prf_polar(  # noqa: PLR0913
+    stimulus: PRFStimulus,
+    num_eccentricity: int = 16,
+    mu_extent: float = 2.0,
+    eccentricity_range: tuple[float, float] | None = None,
+    num_polar_angle: int | None = None,
+    num_sigma: int = 20,
+    sigma_range: tuple[float, float] | None = None,
+    log_sigma: bool = True,
+) -> dict[str | tuple[str, ...], np.ndarray]:
+    """Create grid search values for a two-dimensional pRF with its center on rings around the origin.
+
+    A shortcut for :func:`polar_points` followed by :func:`grid_values_prf_points`: the pRF centers lie on log-spaced
+    rings around the point (0, 0) of the stimulus, dense near it and sparse in the periphery, and each center is tried
+    with every value of the pRF size `sigma`. Use the two functions separately to modify the points before the grid
+    search.
+
+    Parameters
+    ----------
+    %(stimulus_prf)s
+    num_eccentricity : int, optional
+        Number of rings. Must be at least two.
+    mu_extent : float, optional
+        Radius of the outer ring relative to half the largest extent of the stimulus (in `x` or `y`). Ignored if
+        `eccentricity_range` is given. See :func:`polar_points`.
+    eccentricity_range : tuple[float, float] or None, optional
+        Radii of the smallest and the largest ring. If `None`, the largest radius is set by `mu_extent` and the
+        smallest radius is two stimulus grid spacings.
+    num_polar_angle : int or None, optional
+        Number of points on each ring. If `None`, it is chosen so that the grid cells are roughly square, rounded to a
+        multiple of four. See :func:`polar_points`.
+    num_sigma : int, optional
+        Number of values for `sigma`.
+    sigma_range : tuple[float, float] or None, optional
+        Smallest and largest value for `sigma`. If `None`, the smallest value is the spacing of the stimulus grid and
+        the largest value is the largest extent of the stimulus (in `x` or `y`).
+    log_sigma : bool, optional
+        Whether the values for `sigma` are log-spaced (the default) or linearly spaced.
+
+    Returns
+    -------
+    dict
+        Values that can be passed to :meth:`prfmodel.fitters.GridFitter.fit`: the pRF centers under the key
+        ``("mu_x", "mu_y")``, so that their coordinates vary together, and the values for `sigma` under the key
+        ``"sigma"``. Values for the other model parameters (e.g., `baseline` and `amplitude`) must be added, for
+        example, with the `|` operator.
+
+    Raises
+    ------
+    ValueError
+        If the stimulus is not 2-dimensional, `num_eccentricity` is smaller than two, `mu_extent` is not positive,
+        `num_polar_angle` is smaller than one, the smallest radius is not positive or not smaller than the largest, or
+        the lower limit of `sigma_range` is not positive when `log_sigma=True`.
+
+    Warns
+    -----
+    GridAlignmentWarning
+        If the midpoint of the stimulus is not at (0, 0), or a given `num_polar_angle` is not a multiple of four.
+
+    See Also
+    --------
+    polar_points : pRF centers on rings around the origin of a two-dimensional stimulus.
+    grid_values_prf_points : Grid search values for a pRF with its center at given points.
+    grid_values_2d_prf : Grid search values for two-dimensional pRFs on a regular grid.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from prfmodel.examples import load_2d_prf_bar_stimulus
+    >>> stimulus = load_2d_prf_bar_stimulus()  # Spans about -4 to 4 degrees in x and y
+    >>> values = grid_values_2d_prf_polar(stimulus, num_eccentricity=5, mu_extent=1.0, num_sigma=5)
+    >>> list(values)
+    [('mu_x', 'mu_y'), 'sigma']
+    >>> values[("mu_x", "mu_y")].shape  # 5 rings with 8 points each
+    (40, 2)
+    >>> parameter_values = values | {"baseline": [0.0], "amplitude": [1.0]}
+
+    """
+    points = _polar_points(stimulus, num_eccentricity, mu_extent, eccentricity_range, num_polar_angle)
+    return grid_values_prf_points(
+        stimulus,
+        points,
+        num_sigma=num_sigma,
+        sigma_range=sigma_range,
+        log_sigma=log_sigma,
+    )
