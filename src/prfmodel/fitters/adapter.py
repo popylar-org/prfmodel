@@ -229,8 +229,8 @@ class ParameterConstraint(ParameterTransform):
     almost vanishes. :meth:`transform` therefore moves starting values that lie within the `margin` of a bound
     slightly inside, and raises a :class:`ValueError` for values beyond a bound.
 
-    :meth:`inverse` is total: every finite input maps to a value satisfying the bounds, which is what lets an
-    optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
+    :meth:`inverse` accepts any finite value on the unbounded scale and maps it to a value that satisfies the bounds.
+    This lets an optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
     exponential eventually underflows relative to the bound, so a value far enough out rounds onto the bound exactly
     rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in `float32`). The bound is
     never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly ``0.0`` on a
