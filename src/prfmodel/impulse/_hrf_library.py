@@ -123,7 +123,8 @@ class HRFLibraryImpulse(BaseImpulse):
     invalid value. A :class:`~prfmodel.fitters.adapter.ParameterConstraint` with `lower=0.0` and `upper=19.0` in the
     adapter of the :class:`~prfmodel.fitters.SGDFitter` prevents this: the optimizer works on an unbounded scale, and
     every value on that scale maps to a position strictly inside the library. Grid search estimates at the ends of
-    the library (0 or 19) are moved slightly inside. See the example below.
+    the library (0 or 19) lie on a bound, so also set `margin` (e.g., 0.001) to move them slightly inside. See the
+    example below.
 
     The library is sampled every 0.1 seconds from 0 to 50 seconds. The model resamples it at its time frames by
     linear interpolation. The response is zero at frames outside of this range.
@@ -172,7 +173,7 @@ class HRFLibraryImpulse(BaseImpulse):
 
     >>> from prfmodel.fitters import SGDFitter
     >>> from prfmodel.fitters.adapter import Adapter, ParameterConstraint
-    >>> hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+    >>> hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0, margin=0.001)
     >>> sgd_fitter = SGDFitter(model=model, stimulus=stimulus, adapter=Adapter([hrf_shape_constraint]))
 
     """

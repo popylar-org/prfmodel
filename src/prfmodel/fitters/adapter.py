@@ -181,10 +181,11 @@ class ParameterConstraint(ParameterTransform):
     bound_fun : Callable, optional
         Function to apply to the lower and upper bound before applying the constraint.
     margin : float, optional
-        Only for a constraint with both a lower and an upper bound. Starting values closer to a bound than `margin`
-        times the distance between the bounds (including values exactly on a bound) are moved to that distance
-        inside, for example, grid search estimates at the edge of the grid. Must be at least 0 and less than 0.5.
-        If `None` (the default), uses 0.001. With 0, values must lie strictly between the bounds. See Notes.
+        Only for a constraint with both a lower and an upper bound. If given, starting values closer to a bound than
+        `margin` times the distance between the bounds (including values exactly on a bound) are moved to that
+        distance inside, for example, grid search estimates at the edge of the grid. Must be greater than 0 and less
+        than 0.5; 0.001 is a good choice in most cases. If `None` (the default), starting values must lie strictly
+        between the bounds, as with a single bound. See Notes.
 
     Raises
     ------
@@ -212,7 +213,7 @@ class ParameterConstraint(ParameterTransform):
 
     The bound is **open**: :meth:`transform` requires values that strictly satisfy the constraint and raises a
     :class:`ValueError` otherwise, because a value sitting exactly on the bound has no finite counterpart on the
-    unbounded scale. Initial values must therefore be chosen strictly inside the bound, not on it.
+    unbounded scale. Starting values must therefore be chosen strictly inside the bound, not on it.
 
     **Both bounds.** The constraint uses a scaled logit transformation, whose inverse is a scaled logistic function
     (sigmoid). The logistic function maps any number into the range from 0 to 1, which is stretched and shifted to
@@ -224,17 +225,22 @@ class ParameterConstraint(ParameterTransform):
         \mathrm{inverse}(u) = L + \frac{U - L}{1 + e^{-u}}
 
     For example, with :math:`L = 0` and :math:`U = 2`, the value 0.5 lies a quarter of the way between the bounds
-    and corresponds to :math:`u = \log(0.5 / 1.5) = -1.1` on the unbounded scale. The bounds themselves have no
-    finite counterpart on the unbounded scale, and close to them the logistic function is so flat that the gradient
-    almost vanishes. :meth:`transform` therefore moves starting values that lie within the `margin` of a bound
-    slightly inside, and raises a :class:`ValueError` for values beyond a bound.
+    and corresponds to :math:`u = \log(0.5 / 1.5) = -1.1` on the unbounded scale. As with a single bound, the bounds
+    are **open**: they have no finite counterpart on the unbounded scale, so by default :meth:`transform` raises a
+    :class:`ValueError` for starting values on or beyond a bound.
+
+    Starting values on a bound are common after a grid search whose grid includes the bounds. Instead of moving
+    them inside by hand, set `margin`: :meth:`transform` then moves starting values that lie within the margin of a
+    bound slightly inside. This is a numerical fix, not a change of the bounds: close to a bound, the logistic
+    function is so flat that the gradient almost vanishes, so the margin should be small but not tiny. Values
+    beyond a bound still raise.
 
     :meth:`inverse` accepts any finite value on the unbounded scale and maps it to a value that satisfies the bounds.
-    This lets an optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
-    exponential eventually underflows relative to the bound, so a value far enough out rounds onto the bound exactly
-    rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in `float32`). The bound is
-    never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly ``0.0`` on a
-    parameter that is divided by, such as a Gaussian width, is better set to a small positive value.
+    This lets an optimizer explore freely without ever handing the model an invalid parameter. Note that in finite
+    precision the exponential eventually underflows relative to the bound, so a value far enough out rounds onto the
+    bound exactly rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in `float32`). The
+    bound is never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly ``0.0``
+    on a parameter that is divided by, such as a Gaussian width, is better set to a small positive value.
 
     Examples
     --------
@@ -282,10 +288,18 @@ class ParameterConstraint(ParameterTransform):
     >>> params_inverse = constraint.inverse(params_transformed)
     >>> assert np.allclose(params_inverse["x"], params["x"])
 
-    Constrain a parameter to lie between two fixed values. Values inside the bounds are unchanged after a round
-    trip, and values on a bound are moved inside by the margin (here 0.01 of the distance between the bounds).
+    Constrain a parameter to lie between two fixed values. By default, starting values on a bound raise an error.
 
     >>> params = pd.DataFrame({"n": np.array([0.0, 0.5, 2.0])})
+    >>> constraint = ParameterConstraint(parameter_names=["n"], lower=0.0, upper=2.0)
+    >>> constraint.transform(params)  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+        ...
+    ValueError: Parameter 'n' must lie strictly between 0 and 2, ...
+
+    With a margin, values inside the bounds are unchanged after a round trip, and values on a bound are moved
+    inside by the margin (here 0.01 of the distance between the bounds).
+
     >>> constraint = ParameterConstraint(parameter_names=["n"], lower=0.0, upper=2.0, margin=0.01)
     >>> params_inverse = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
     >>> print(params_inverse.round(2))  # doctest: +NORMALIZE_WHITESPACE
@@ -295,8 +309,6 @@ class ParameterConstraint(ParameterTransform):
     2  1.98
 
     """
-
-    _DEFAULT_MARGIN = 0.001
 
     def __init__(
         self,
@@ -324,20 +336,18 @@ class ParameterConstraint(ParameterTransform):
             msg = f"The lower bound {lower!r} must be less than the upper bound {upper!r}"
             raise ValueError(msg)
 
-        if margin is not None and not is_two_sided:
-            msg = "Argument 'margin' only applies to a constraint with both a lower and an upper bound"
-            raise ValueError(msg)
+        if margin is not None:
+            if not is_two_sided:
+                msg = "Argument 'margin' only applies to a constraint with both a lower and an upper bound"
+                raise ValueError(msg)
 
-        if margin is None:
-            margin = self._DEFAULT_MARGIN
-
-        if is_two_sided and not 0.0 <= margin < 0.5:  # noqa: PLR2004 (half the distance between the bounds)
-            msg = f"Argument 'margin' must be at least 0 and less than 0.5, but is {margin}"
-            raise ValueError(msg)
+            if not 0.0 < margin < 0.5:  # noqa: PLR2004 (half the distance between the bounds)
+                msg = f"Argument 'margin' must be greater than 0 and less than 0.5, but is {margin}"
+                raise ValueError(msg)
 
         self.lower = lower
         self.upper = upper
-        self.margin = margin if is_two_sided else None
+        self.margin = margin
 
         if bound_fun is None:
 
@@ -457,8 +467,6 @@ class ParameterConstraint(ParameterTransform):
             raise ValueError(msg)
 
         parameters = parameters.copy()
-        # Cast for the type checker: margin is set for every constraint with two bounds
-        offset = cast("float", self.margin) * (upper - lower)
 
         for param in self.parameter_names:
             values = parameters[param]
@@ -471,15 +479,17 @@ class ParameterConstraint(ParameterTransform):
                 )
                 raise ValueError(msg)
 
-            # Move values close to a bound (including values on it) inside by the margin
-            values = ops.minimum(ops.maximum(values, lower + offset), upper - offset)
+            # Only on request: move values close to a bound (including values on it) inside by the margin
+            if self.margin is not None:
+                offset = self.margin * (upper - lower)
+                values = ops.minimum(ops.maximum(values, lower + offset), upper - offset)
 
-            # Can only fail with a margin of 0, because then values on a bound stay where they are
+            # Without a margin, values on a bound stay where they are and have no finite counterpart
             if not ops.all(ops.minimum(values - lower, upper - values) > 0.0):
                 msg = (
                     f"Parameter '{param}' must lie strictly between {self._describe_bound(self.lower)} and "
                     f"{self._describe_bound(self.upper)}, but at least one value lies on a bound. The bounds are "
-                    f"open, so choose starting values strictly inside them or set 'margin' above 0."
+                    f"open, so choose starting values strictly inside them or set 'margin' to move them inside."
                 )
                 raise ValueError(msg)
 
@@ -534,9 +544,9 @@ class ParameterConstraint(ParameterTransform):
         ------
         ValueError
             If a dynamic bound is not a column in `parameters`, if a dynamic lower bound is not less than its upper
-            bound, or if any value in `parameter_names` lies beyond its bound. With one bound, values on the bound
-            raise as well, because the bound is open. With two bounds, values within the margin of a bound are moved
-            inside instead (see :class:`ParameterConstraint`).
+            bound, or if any value in `parameter_names` lies on or beyond its bound, because the bounds are open.
+            With two bounds and a `margin`, values on or close to a bound are moved inside instead (see
+            :class:`ParameterConstraint`).
 
         """
         if isinstance(parameters, pd.DataFrame):

@@ -308,8 +308,15 @@ _, sgd_params_constrained = sgd_fitter.fit(
 sgd_params_constrained
 ```
 
-`ParameterConstraint` also accepts an `upper` bound, but not both a lower and an upper bound at the same time (see
-{ref}`custom-transformation` for a parameter with two bounds).
+`ParameterConstraint` also accepts an `upper` bound, or both a `lower` and an `upper` bound at the same time. With
+both bounds, the optimizer works on the logit scale, and a scaled logistic function maps every value back to a value
+between the bounds. The bounds are open: starting values on a bound raise an error. If your starting values can lie
+on a bound, for example, because they come from a grid search whose grid includes the bounds, set `margin` to move
+them slightly inside, by a fraction of the distance between the bounds:
+
+```python
+ParameterConstraint(["p"], lower=0.0, upper=1.0, margin=0.001)
+```
 
 +++
 
@@ -432,7 +439,8 @@ raise an error. As with the transformation functions, use `keras.ops` for anythi
 
 `ParameterTransform` accepts any pair of functions that are each other's inverse. For example, a parameter that must
 lie between 0 and 1 can be optimized on the logit scale and mapped back with the sigmoid function, which maps any
-real number into $(0, 1)$.
+real number into $(0, 1)$. (`ParameterConstraint(["p"], lower=0.0, upper=1.0)` does the same; here we write the pair
+of functions ourselves to show how a custom transformation works.)
 
 ```{code-cell} ipython3
 def logit(x):
@@ -459,8 +467,9 @@ unit_interval_adapter.inverse(p_params_optimizer_scale)
 In this tutorial, we showed how to use adapters to fit pRF models with SGD while keeping parameters in a valid range:
 
 - A {py:class}`~prfmodel.fitters.adapter.ParameterTransform` with `ops.log` and `ops.exp` keeps a parameter positive.
-- A {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` keeps a parameter above or below a fixed value or
-  another parameter, optionally transformed with `bound_fun`. Starting values must lie strictly inside the bound.
+- A {py:class}`~prfmodel.fitters.adapter.ParameterConstraint` keeps a parameter above, below or between fixed values
+  or other parameters, optionally transformed with `bound_fun`. Starting values must lie strictly inside the bounds;
+  with two bounds, `margin` moves starting values on a bound slightly inside.
 - An {py:class}`~prfmodel.fitters.adapter.Adapter` combines several transformations. When a constraint is bounded by
   another parameter, place it before any transformation of that parameter.
 - Transformation functions should come from `keras.ops` so that gradients can be tracked.

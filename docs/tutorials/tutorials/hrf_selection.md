@@ -268,7 +268,8 @@ where $u$ is the value on the unbounded scale. Its reverse, the scaled logit $u 
 ```{code-cell} ipython3
 from prfmodel.fitters.adapter import ParameterConstraint
 
-hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+# The grid search includes the ends of the library, so we move starting values on them slightly inside
+hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0, margin=0.001)
 
 hrf_shapes = pd.DataFrame({"hrf_shape": [0.0, 1.0, 7.0, 18.0, 19.0]})
 on_unbounded_scale = hrf_shape_constraint.transform(hrf_shapes, dtype="float64")
@@ -283,7 +284,7 @@ pd.DataFrame(
 )
 ```
 
-Values inside the library come back unchanged. The ends of the library, 0 and 19, have no counterpart on the unbounded scale: the logit of 0 is minus infinity. This matters, because a grid search often selects the first or last library HRF. The constraint therefore moves starting values on (or very close to) a bound slightly inside, by a `margin` of 0.001 times the distance between the bounds, here by 0.019. This changes the HRF by a negligible amount.
+Values inside the library come back unchanged. The ends of the library, 0 and 19, have no counterpart on the unbounded scale: the logit of 0 is minus infinity. By default, the constraint therefore raises an error for starting values on a bound. This matters, because a grid search often selects the first or last library HRF. With the `margin` argument, the constraint instead moves starting values on (or very close to) a bound slightly inside, by the margin times the distance between the bounds, here by 0.001 × 19 = 0.019. This changes the HRF by a negligible amount.
 
 In the other direction, every value on the unbounded scale lands inside the library, however far SGD moves it:
 

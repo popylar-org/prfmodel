@@ -209,7 +209,7 @@ The selected HRF is stored in the `hrf_shape` column, like any other parameter. 
 
 `hrf_shape` is continuous: values between whole numbers interpolate smoothly between neighbouring library HRFs. We therefore refine the grid search estimates of `hrf_shape` together with the pRF parameters with the {py:class}`~prfmodel.fitters.SGDFitter`, starting from the selected library HRF. With simulated data, the tutorial found that this refinement improves the HRF estimates only slightly at a noise level that is typical for fMRI data; here we see how it behaves on real data.
 
-Two parameters need an adapter. We log-transform `sigma` to keep it positive, and we constrain `hrf_shape` to lie between 0 and 19 with a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint`, so that it stays inside the library during the optimization. The tutorial {doc}`How the hemodynamic response function shapes the predicted response </tutorials/tutorials/hrf_selection>` explains why this constraint is needed and how it works.
+Two parameters need an adapter. We log-transform `sigma` to keep it positive, and we constrain `hrf_shape` to lie between 0 and 19 with a {py:class}`~prfmodel.fitters.adapter.ParameterConstraint`, so that it stays inside the library during the optimization. Because the grid search can select the first or last library HRF, which lie on the bounds, we set a `margin` that moves these starting values slightly inside. The tutorial {doc}`How the hemodynamic response function shapes the predicted response </tutorials/tutorials/hrf_selection>` explains why this constraint is needed and how it works.
 
 ```{code-cell} ipython3
 from keras import ops
@@ -218,7 +218,7 @@ from prfmodel.fitters import SGDFitter
 from prfmodel.fitters.adapter import Adapter, ParameterConstraint, ParameterTransform
 
 sigma_transform = ParameterTransform(["sigma"], ops.log, ops.exp)
-hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0)
+hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0, margin=0.001)
 
 _, refined_params = SGDFitter(
     model=hrf_library_model,

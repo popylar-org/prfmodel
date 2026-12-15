@@ -239,7 +239,9 @@ class TestHRFLibrarySGD(PRFStimulusSetup):
         fitter = SGDFitter(
             model=model,
             stimulus=stimulus,
-            adapter=Adapter([ParameterConstraint(["hrf_shape"], lower=0.0, upper=HRF_LIBRARY_SIZE - 1.0)]),
+            adapter=Adapter(
+                [ParameterConstraint(["hrf_shape"], lower=0.0, upper=HRF_LIBRARY_SIZE - 1.0, margin=0.001)],
+            ),
             optimizer=keras.optimizers.Adam(learning_rate=0.01),
             dtype="float64",
         )
@@ -254,9 +256,10 @@ class TestHRFLibrarySGD(PRFStimulusSetup):
         value on the unbounded scale must map to an 'hrf_shape' that the impulse model accepts.
 
         """
-        constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=HRF_LIBRARY_SIZE - 1.0)
+        constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=HRF_LIBRARY_SIZE - 1.0, margin=0.001)
 
-        # The ends of the library are moved inside, so that they have a finite value on the unbounded scale
+        # With the margin, the ends of the library are moved inside, so that they have a finite value on the
+        # unbounded scale
         grid_estimates = pd.DataFrame({"hrf_shape": [0.0, 7.0, HRF_LIBRARY_SIZE - 1.0]})
         unbounded = constraint.transform(grid_estimates, dtype="float64")
         assert np.all(np.isfinite(unbounded["hrf_shape"]))

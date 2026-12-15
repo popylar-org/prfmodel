@@ -380,13 +380,25 @@ def test_parameter_constraint_both_moves_values_on_bounds_inside():
     np.testing.assert_allclose(result["x"], [1.1, 2.0, 2.9])
 
 
-def test_parameter_constraint_both_zero_margin_rejects_values_on_bounds():
-    """Test that without a margin, values on a bound raise because the bounds are open."""
-    params = pd.DataFrame({"x": [1.0, 2.0]})
-    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0, margin=0.0)
+@parameterize_params_wrapper
+@pytest.mark.parametrize("value", [1.0, 3.0])
+def test_parameter_constraint_both_rejects_values_on_bounds_by_default(params_wrapper: type, value: float):
+    """Test that without a margin, values on a bound raise because the bounds are open, as with a single bound."""
+    params = params_wrapper({"x": np.array([2.0, value])})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0)
 
     with pytest.raises(ValueError, match="strictly between"):
         _ = constraint.transform(params)
+
+
+def test_parameter_constraint_both_without_margin_keeps_values_close_to_bounds():
+    """Test that without a margin, values close to (but not on) a bound are not moved."""
+    params = pd.DataFrame({"x": [1.0001, 2.9999]})
+    constraint = ParameterConstraint(parameter_names=["x"], lower=1.0, upper=3.0)
+
+    result = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
+
+    np.testing.assert_allclose(result["x"], [1.0001, 2.9999])
 
 
 @parameterize_params_wrapper
@@ -422,9 +434,9 @@ def test_parameter_constraint_both_dynamic_bounds_in_wrong_order_error(params_wr
         _ = constraint.transform(params)
 
 
-@pytest.mark.parametrize("margin", [-0.1, 0.5, 1.0])
+@pytest.mark.parametrize("margin", [-0.1, 0.0, 0.5, 1.0])
 def test_parameter_constraint_both_invalid_margin_error(margin: float):
-    """Test that a margin that would not leave room between the bounds is rejected."""
+    """Test that a margin that would not move values or not leave room between the bounds is rejected."""
     with pytest.raises(ValueError, match="margin"):
         _ = ParameterConstraint(parameter_names=["x"], lower=0.0, upper=1.0, margin=margin)
 
