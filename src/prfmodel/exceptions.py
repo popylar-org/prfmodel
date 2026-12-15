@@ -71,3 +71,14 @@ class InvalidUnitsWarning(UserWarning):
     the warning.
 
     """
+
+
+class DiscreteParameterWarning(UserWarning):
+    """Warning for when a gradient-based fitter keeps discrete parameters at their starting values.
+
+    Discrete parameters (see :attr:`~prfmodel.protocols.ModelProtocol.discrete_parameter_names`) only take
+    whole-number values and have no gradient. :class:`~prfmodel.fitters.SGDFitter` therefore cannot optimize them,
+    keeps them at their starting values, and issues this warning. Pass them in `fixed_parameters` to avoid the
+    warning, and fit them with :class:`~prfmodel.fitters.GridFitter` instead.
+
+    """

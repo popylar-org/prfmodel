@@ -1,5 +1,6 @@
 """Stochastic gradient descent fitters."""
 
+import warnings
 from collections.abc import Callable
 from collections.abc import Sequence
 import keras
@@ -10,6 +11,7 @@ from prfmodel._backend._fitters import BackendSGDFitter
 from prfmodel._docstring import doc
 from prfmodel._repr import format_history_repr
 from prfmodel._repr import format_repr
+from prfmodel.exceptions import DiscreteParameterWarning
 from prfmodel.fitters._validation import _find_valid_units
 from prfmodel.fitters._validation import _merge_unit_estimates
 from prfmodel.fitters._validation import _validate_data_shape
@@ -207,6 +209,29 @@ class SGDFitter(BackendSGDFitter):
             if key in self.model.parameter_names + self.adapter.parameter_names
         }
 
+    def _add_discrete_parameters(self, init_parameters: pd.DataFrame, fixed_parameters: Sequence[str]) -> list[str]:
+        """Return `fixed_parameters` extended with the discrete parameters of the model.
+
+        Discrete parameters have no gradient, so the optimizer cannot change them. Holding them fixed makes that
+        explicit, and the warning tells the caller that they were not estimated.
+
+        """
+        added = [
+            name
+            for name in self.model.discrete_parameter_names
+            if name in init_parameters.columns and name not in fixed_parameters
+        ]
+
+        if added:
+            msg = (
+                f"Parameter(s) {added} are discrete and have no gradient, so they are kept at their starting "
+                "values. Fit them with 'GridFitter', or pass them in 'fixed_parameters' to avoid this warning."
+            )
+            # Level 3 points the warning at the caller of 'fit'
+            warnings.warn(msg, category=DiscreteParameterWarning, stacklevel=3)
+
+        return [*fixed_parameters, *added]
+
     def _delete_variables(self) -> None:
         del self._parameter_variables
 
@@ -234,6 +259,7 @@ class SGDFitter(BackendSGDFitter):
         fixed_parameters : str or Sequence of str, optional
             Name(s) of model parameters that are fixed to their starting values, i.e., their values are not
             optimized during the fitting. If `None` (the default), all parameters are optimized during fitting.
+            Discrete model parameters are always fixed, whether or not they are listed here (see Warns).
         num_steps : int, default=1000
             Number of optimization steps.
         batch_size : int, optional
@@ -262,6 +288,11 @@ class SGDFitter(BackendSGDFitter):
         Warns
         -----
         %(warns_invalid_units)s
+        DiscreteParameterWarning
+            If `init_parameters` contains a discrete model parameter (see
+            :attr:`~prfmodel.protocols.ModelProtocol.discrete_parameter_names`) that is not in `fixed_parameters`.
+            Discrete parameters have no gradient, so they are added to `fixed_parameters` and kept at their starting
+            values.
 
         """
         if fixed_parameters is None:
@@ -274,6 +305,9 @@ class SGDFitter(BackendSGDFitter):
             self.model.parameter_names + self.adapter.parameter_names,
             "fixed_parameters",
         )
+
+        # From here on, discrete parameters are treated exactly as if the caller had fixed them
+        fixed_parameters = self._add_discrete_parameters(init_parameters, fixed_parameters)
 
         data = ops.convert_to_tensor(data, dtype=self.dtype)
 

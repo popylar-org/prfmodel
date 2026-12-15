@@ -1,6 +1,7 @@
 """Gaussian connective field response models."""
 
 import math
+from typing import ClassVar
 import numpy as np
 import pandas as pd
 from keras import ops
@@ -28,9 +29,10 @@ class GaussianCFTuning(BaseTuning[CFStimulus, CFStimulusTensors]):
 
     Notes
     -----
-    Parameter `center_index` is a discrete integer parameter that is used as an index for the distrance matrix. It must
-    be non-negative and below the number of rows in the distance matrix. It must not be optimized with stochastic
-    gradient descent, use a grid search instead.
+    Parameter `center_index` is a discrete integer parameter that is used as an index for the distance matrix. It must
+    be non-negative and below the number of rows in the distance matrix. It has no gradient, so
+    :class:`~prfmodel.fitters.SGDFitter` keeps it at its starting value and warns. Fit it with
+    :class:`~prfmodel.fitters.GridFitter` instead.
 
     This model predicts a proper Gaussian density that is normalized by its volume (so that it integrates to one).
     This differs from other Gaussian pRF model implementations. See :doc:`Important details </important_details>`.
@@ -61,6 +63,8 @@ class GaussianCFTuning(BaseTuning[CFStimulus, CFStimulusTensors]):
     (2, 10)
 
     """
+
+    _discrete_parameter_names: ClassVar[tuple[str, ...]] = ("center_index",)
 
     @property
     def parameter_names(self) -> list[str]:
