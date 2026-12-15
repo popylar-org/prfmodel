@@ -15,7 +15,7 @@ kernelspec:
 
 +++
 
-**Author**: TODO (name and email)
+**Author**: Blazej M. Baczkowski (b.baczkowski@esciencecenter.nl)
 
 **Difficulty**: Intermediate
 
