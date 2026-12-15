@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from keras import ops
+from prfmodel.exceptions import DiscreteParameterWarning
 from prfmodel.exceptions import InvalidUnitsWarning
 from prfmodel.exceptions import ShapeError
 from prfmodel.fitters import GridFitter
@@ -18,9 +19,11 @@ from prfmodel.fitters.adapter import ParameterTransform
 from prfmodel.impulse import DerivativeTwoGammaImpulse
 from prfmodel.impulse import ShiftedGammaImpulse
 from prfmodel.impulse import TwoGammaImpulse
+from prfmodel.models.cf import GaussianCFModel
 from prfmodel.models.prf import DivNormGaussian2DPRFModel
 from prfmodel.models.prf import DoG2DPRFModel
 from prfmodel.models.prf import Gaussian2DPRFModel
+from prfmodel.stimuli import CFStimulus
 from prfmodel.stimuli import PRFStimulus
 from prfmodel.utils import get_dtype
 from tests.conftest import PRFStimulusSetup
@@ -1056,3 +1059,77 @@ class TestSGDFitterParameterNames(TestSetup):
         )
 
         np.testing.assert_array_equal(fit_params["min_sigma"], init["min_sigma"].astype(get_dtype(None)))
+
+
+class TestSGDFitterDiscreteParameters:
+    """Tests that discrete parameters are kept at their starting values rather than silently 'optimized'."""
+
+    num_source: int = 5
+    num_frames: int = 20
+    num_steps: int = 2
+
+    @pytest.fixture
+    def stimulus(self) -> CFStimulus:
+        """Create a connective field stimulus with source units on a line."""
+        positions = np.arange(self.num_source, dtype=float)
+        return CFStimulus(
+            distance_matrix=np.abs(positions[:, None] - positions[None, :]),
+            source_response=np.random.default_rng(0).standard_normal((self.num_source, self.num_frames)),
+        )
+
+    @pytest.fixture
+    def model(self) -> GaussianCFModel:
+        """Create a connective field model with the discrete parameter `center_index`."""
+        return GaussianCFModel()
+
+    @pytest.fixture
+    def params(self) -> pd.DataFrame:
+        """Create starting parameters for three units."""
+        return pd.DataFrame(
+            {
+                "center_index": [0, 2, 4],
+                "sigma": [1.0, 1.5, 2.0],
+                "baseline": [0.0, 0.1, -0.1],
+                "amplitude": [1.0, 0.5, 2.0],
+            },
+        )
+
+    def test_discrete_parameter_kept_and_warns(
+        self,
+        stimulus: CFStimulus,
+        model: GaussianCFModel,
+        params: pd.DataFrame,
+    ):
+        """A discrete parameter that is not fixed by the caller is fixed by the fitter, with a warning."""
+        observed = ops.convert_to_numpy(model(stimulus, params.assign(sigma=params["sigma"] + 0.5)))
+
+        with pytest.warns(DiscreteParameterWarning, match=r"\['center_index'\] are discrete"):
+            _, fit_params = SGDFitter(model=model, stimulus=stimulus).fit(
+                observed,
+                params,
+                num_steps=self.num_steps,
+            )
+
+        np.testing.assert_array_equal(fit_params["center_index"], params["center_index"])
+        # The continuous parameters are still optimized
+        assert not np.allclose(fit_params["sigma"], params["sigma"])
+
+    def test_no_warning_when_fixed_explicitly(
+        self,
+        stimulus: CFStimulus,
+        model: GaussianCFModel,
+        params: pd.DataFrame,
+    ):
+        """Fixing a discrete parameter explicitly avoids the warning."""
+        observed = ops.convert_to_numpy(model(stimulus, params))
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DiscreteParameterWarning)
+            _, fit_params = SGDFitter(model=model, stimulus=stimulus).fit(
+                observed,
+                params,
+                fixed_parameters="center_index",
+                num_steps=self.num_steps,
+            )
+
+        np.testing.assert_array_equal(fit_params["center_index"], params["center_index"])

@@ -28,6 +28,10 @@ class TestGaussianCFTuning(CFSetup):
         # Order of parameter names does not matter
         assert set(response_model.parameter_names) & {"center_index", "sigma"}
 
+    def test_discrete_parameter_names(self, response_model: GaussianCFTuning):
+        """Test that `center_index` is declared as discrete."""
+        assert response_model.discrete_parameter_names == ["center_index"]
+
     @parametrize_dtype
     def test_predict(self, response_model: GaussianCFTuning, stimulus: CFStimulus, dtype: str):
         """Test that response prediction returns correct shape."""
@@ -124,6 +128,10 @@ class TestGaussianCFModel(TestGaussianCFTuning):
         param_names.extend(temporal_model.parameter_names)
 
         assert cf_model.parameter_names == list(dict.fromkeys(param_names))
+
+    def test_discrete_parameter_names_collected(self, cf_model: GaussianCFModel):
+        """Test that the composite model reports the discrete parameter of its tuning submodel."""
+        assert cf_model.discrete_parameter_names == ["center_index"]
 
     @pytest.mark.parametrize(
         "temporal_model",
