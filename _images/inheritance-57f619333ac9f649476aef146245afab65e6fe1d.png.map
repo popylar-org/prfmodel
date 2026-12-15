@@ -1,0 +1,10 @@
+<map id="inheritance939a8a3aff" name="inheritance939a8a3aff">
+<area shape="rect" id="node1" href="../autoapi/prfmodel/impulse/base/BaseImpulse.html#prfmodel.impulse.base.BaseImpulse" target="_top" title="Abstract base class for impulse models." alt="" coords="168,136,273,164"/>
+<area shape="rect" id="node3" title="Weighted difference of two derivative gamma distributions impulse model." alt="" coords="321,5,539,33"/>
+<area shape="rect" id="node4" title="Impulse model that selects or interpolates a hemodynamic response function (HRF) from a library of canonical HRFs." alt="" coords="358,57,503,85"/>
+<area shape="rect" id="node5" title="Shifted gamma distribution impulse model." alt="" coords="345,109,515,137"/>
+<area shape="rect" id="node6" title="Sustained temporal channel impulse model." alt="" coords="362,161,499,189"/>
+<area shape="rect" id="node7" title="Transient temporal channel impulse model." alt="" coords="364,213,496,241"/>
+<area shape="rect" id="node8" title="Weighted difference of two gamma distributions impulse model." alt="" coords="355,265,505,293"/>
+<area shape="rect" id="node2" href="../autoapi/prfmodel/protocols/ModelProtocol.html#prfmodel.protocols.ModelProtocol" target="_top" title="Protocol for model classes." alt="" coords="5,136,120,164"/>
+</map>

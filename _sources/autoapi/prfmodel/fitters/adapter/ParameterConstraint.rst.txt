@@ -1,11 +1,11 @@
 prfmodel.fitters.adapter.ParameterConstraint
 ============================================
 
-.. py:class:: prfmodel.fitters.adapter.ParameterConstraint(parameter_names: collections.abc.Sequence[str], lower: str | float | None = None, upper: str | float | None = None, bound_fun: collections.abc.Callable | None = None)
+.. py:class:: prfmodel.fitters.adapter.ParameterConstraint(parameter_names: collections.abc.Sequence[str], lower: str | float | None = None, upper: str | float | None = None, bound_fun: collections.abc.Callable | None = None, margin: float | None = None)
 
 
 
-   Constrain parameters to lower or upper bounds.
+   Constrain parameters to a lower bound, an upper bound, or both.
 
    Maps a bounded parameter onto an unbounded scale that a gradient-based optimizer can explore freely, and maps it
    back onto the bounded scale to make model predictions. :meth:`transform` takes a value on the natural (bounded)
@@ -22,16 +22,25 @@ prfmodel.fitters.adapter.ParameterConstraint
    :param upper: Upper bound of parameter constraint. If the argument has type `str`, it will use another parameter as the
                  dynamic upper bound. An argument of type `float` will be used as a static upper bound.
    :type upper: str or float, optional
-   :param bound_fun: Function to apply to the lower or upper bound before applying the constraint.
+   :param bound_fun: Function to apply to the lower and upper bound before applying the constraint.
    :type bound_fun: Callable, optional
+   :param margin: Only for a constraint with both a lower and an upper bound. If given, starting values closer to a bound than
+                  `margin` times the distance between the bounds (including values exactly on a bound) are moved to that
+                  distance inside, for example, grid search estimates at the edge of the grid. Must be greater than 0 and less
+                  than 0.5; 0.001 is a good choice in most cases. If `None` (the default), starting values must lie strictly
+                  between the bounds, as with a single bound. See Notes.
+   :type margin: float, optional
 
-   :raises NotImplementedError: When both a lower and upper bound are specified.
+   :raises ValueError: If neither a lower nor an upper bound is given, if both bounds are numbers and the lower bound is not less
+       than the upper bound, if `margin` is outside of its range, or if `margin` is given with only one bound.
 
    .. rubric:: Notes
 
    Instances of this class can be used inside an :class:`~prfmodel.fitters.adapter.Adapter` object to constrain
-   specific parameters during model fitting using an exponential transformation. With a lower bound :math:`L`, the
-   two directions are:
+   specific parameters during model fitting.
+
+   **One bound.** The constraint uses an exponential transformation. With a lower bound :math:`L`, the two
+   directions are:
 
    .. math::
 
@@ -45,14 +54,34 @@ prfmodel.fitters.adapter.ParameterConstraint
 
    The bound is **open**: :meth:`transform` requires values that strictly satisfy the constraint and raises a
    :class:`ValueError` otherwise, because a value sitting exactly on the bound has no finite counterpart on the
-   unbounded scale. Initial values must therefore be chosen strictly inside the bound, not on it.
+   unbounded scale. Starting values must therefore be chosen strictly inside the bound, not on it.
 
-   :meth:`inverse` is total: every finite input maps to a value satisfying the bound, which is what lets an
-   optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
-   exponential eventually underflows relative to the bound, so a value far enough out rounds onto the bound exactly
-   rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in `float32`). The bound is
-   never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly ``0.0`` on a
-   parameter that is divided by, such as a Gaussian width, is better set to a small positive value.
+   **Both bounds.** The constraint uses a scaled logit transformation, whose inverse is a scaled logistic function
+   (sigmoid). The logistic function maps any number into the range from 0 to 1, which is stretched and shifted to
+   the range from :math:`L` to :math:`U`:
+
+   .. math::
+
+       \mathrm{transform}(x) = \log\frac{x - L}{U - x}, \qquad
+       \mathrm{inverse}(u) = L + \frac{U - L}{1 + e^{-u}}
+
+   For example, with :math:`L = 0` and :math:`U = 2`, the value 0.5 lies a quarter of the way between the bounds
+   and corresponds to :math:`u = \log(0.5 / 1.5) = -1.1` on the unbounded scale. As with a single bound, the bounds
+   are **open**: they have no finite counterpart on the unbounded scale, so by default :meth:`transform` raises a
+   :class:`ValueError` for starting values on or beyond a bound.
+
+   Starting values on a bound are common after a grid search whose grid includes the bounds. Instead of moving
+   them inside by hand, set `margin`: :meth:`transform` then moves starting values that lie within the margin of a
+   bound slightly inside. This is a numerical fix, not a change of the bounds: close to a bound, the logistic
+   function is so flat that the gradient almost vanishes, so the margin should be small but not tiny. Values
+   beyond a bound still raise.
+
+   :meth:`inverse` accepts any finite value on the unbounded scale and maps it to a value that satisfies the bounds.
+   This lets an optimizer explore freely without ever handing the model an invalid parameter. Note that in finite
+   precision the exponential eventually underflows relative to the bound, so a value far enough out rounds onto the
+   bound exactly rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in `float32`). The
+   bound is never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly ``0.0``
+   on a parameter that is divided by, such as a Gaussian width, is better set to a small positive value.
 
    .. rubric:: Examples
 
@@ -100,6 +129,26 @@ prfmodel.fitters.adapter.ParameterConstraint
    >>> params_inverse = constraint.inverse(params_transformed)
    >>> assert np.allclose(params_inverse["x"], params["x"])
 
+   Constrain a parameter to lie between two fixed values. By default, starting values on a bound raise an error.
+
+   >>> params = pd.DataFrame({"n": np.array([0.0, 0.5, 2.0])})
+   >>> constraint = ParameterConstraint(parameter_names=["n"], lower=0.0, upper=2.0)
+   >>> constraint.transform(params)  # doctest: +ELLIPSIS
+   Traceback (most recent call last):
+       ...
+   ValueError: Parameter 'n' must lie strictly between 0 and 2, ...
+
+   With a margin, values inside the bounds are unchanged after a round trip, and values on a bound are moved
+   inside by the margin (here 0.01 of the distance between the bounds).
+
+   >>> constraint = ParameterConstraint(parameter_names=["n"], lower=0.0, upper=2.0, margin=0.01)
+   >>> params_inverse = constraint.inverse(constraint.transform(params, dtype="float64"), dtype="float64")
+   >>> print(params_inverse.round(2))  # doctest: +NORMALIZE_WHITESPACE
+         n
+   0  0.02
+   1  0.50
+   2  1.98
+
 
    .. py:method:: inverse(parameters: P, dtype: str | None = None) -> P
 
@@ -144,7 +193,9 @@ prfmodel.fitters.adapter.ParameterConstraint
       :returns: Dataframe with the parameters in `parameter_names` mapped onto the unbounded scale.
       :rtype: pd.DataFrame
 
-      :raises ValueError: If a dynamic bound is not a column in `parameters`, or if any value in `parameter_names` lies on or
-          beyond its bound. The bound is open, so starting values must be strictly inside it.
+      :raises ValueError: If a dynamic bound is not a column in `parameters`, if a dynamic lower bound is not less than its upper
+          bound, or if any value in `parameter_names` lies on or beyond its bound, because the bounds are open.
+          With two bounds and a `margin`, values on or close to a bound are moved inside instead (see
+          :class:`ParameterConstraint`).
 
 

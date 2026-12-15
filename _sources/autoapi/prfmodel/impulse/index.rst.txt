@@ -43,6 +43,7 @@ Classes
    :hidden:
 
    DerivativeTwoGammaImpulse </autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse>
+   HRFLibraryImpulse </autoapi/prfmodel/impulse/HRFLibraryImpulse>
    ShiftedGammaImpulse </autoapi/prfmodel/impulse/ShiftedGammaImpulse>
    SustainedImpulse </autoapi/prfmodel/impulse/SustainedImpulse>
    TransientImpulse </autoapi/prfmodel/impulse/TransientImpulse>
@@ -51,6 +52,7 @@ Classes
 .. autoapisummary::
 
    prfmodel.impulse.DerivativeTwoGammaImpulse
+   prfmodel.impulse.HRFLibraryImpulse
    prfmodel.impulse.ShiftedGammaImpulse
    prfmodel.impulse.SustainedImpulse
    prfmodel.impulse.TransientImpulse

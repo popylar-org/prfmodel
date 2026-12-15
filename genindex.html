@@ -2,7 +2,7 @@
 <html class="no-js" lang="en" data-content_root="./">
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="color-scheme" content="light dark"><link rel="author" title="About these documents" href="about.html"><link rel="index" title="Index" href="#"><link rel="search" title="Search" href="search.html">
+    <meta name="color-scheme" content="light dark"><link rel="author" title="About these documents" href="about.html"><link rel="index" title="Index" href="#"><link rel="search" title="Search" href="search.html"><link rel="copyright" title="Copyright" href="copyright.html">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 --><title>Index - prfmodel 0.2.0 documentation</title>
 <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
@@ -205,6 +205,7 @@
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/diff_gaussians_prf_simulated.html">How to fit a Difference of Gaussians population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/div_norm_prf_simulated.html">How to fit a Divisive Normalization population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/csf_simulated.html">How to fit a contrast sensitivity model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/hrf_selection.html">How the hemodynamic response function shapes the predicted response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/regressors.html">Adding regressors to a model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/sgd_adapter.html">How to fit models with stochastic gradient descent and parameter adapters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/custom_models.html">Creating a custom model</a></li>
@@ -212,6 +213,7 @@
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="tutorials/examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_2d_fmri_visual.html">Fitting a 2D population receptive field model to fMRI data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_2d_fmri_hrf_selection.html">Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_1d_fmri_numerosity.html">Fitting a 1D population receptive field model to fMRI data from a numerosity experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_2d_ecog_visual.html">Comparing 2D population receptive field models on ECoG data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/cf_fmri_visual.html">Fitting a connective field model to fMRI data from a visual experiment</a></li>
@@ -224,6 +226,7 @@
 <li class="toctree-l2"><a class="reference internal" href="development/backends.html">Backends</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="copyright.html">Copyright</a></li>
 <li class="toctree-l1"><a class="reference internal" href="about.html">About us</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="autoapi/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="autoapi/prfmodel/density/index.html">prfmodel.density</a><input aria-label="Toggle navigation of prfmodel.density" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -285,6 +288,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html">DerivativeTwoGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html">HRFLibraryImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html">ShiftedGammaImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/SustainedImpulse.html">SustainedImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/TransientImpulse.html">TransientImpulse</a></li>
@@ -474,6 +478,8 @@
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.__call__">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
 </li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.__call__">(prfmodel.impulse.HRFLibraryImpulse method)</a>
+</li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.__call__">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse.__call__">(prfmodel.impulse.SustainedImpulse method)</a>
@@ -597,6 +603,8 @@
 
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.at_resolution">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
+</li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.at_resolution">(prfmodel.impulse.HRFLibraryImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.at_resolution">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
@@ -727,6 +735,8 @@
 </li>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.call">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
 </li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.call">(prfmodel.impulse.HRFLibraryImpulse method)</a>
+</li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.call">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse.call">(prfmodel.impulse.SustainedImpulse method)</a>
@@ -812,6 +822,8 @@
 
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.check_parameter_names">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
+</li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.check_parameter_names">(prfmodel.impulse.HRFLibraryImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.check_parameter_names">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
@@ -904,6 +916,8 @@
 
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.check_parameter_values">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
+</li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.check_parameter_values">(prfmodel.impulse.HRFLibraryImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.check_parameter_values">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
@@ -1079,6 +1093,8 @@
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.duration">(prfmodel.impulse.DerivativeTwoGammaImpulse property)</a>
 </li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.duration">(prfmodel.impulse.HRFLibraryImpulse property)</a>
+</li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.duration">(prfmodel.impulse.ShiftedGammaImpulse property)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse.duration">(prfmodel.impulse.SustainedImpulse property)</a>
@@ -1118,6 +1134,8 @@
 
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.get_consumed_parameter_names">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
+</li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.get_consumed_parameter_names">(prfmodel.impulse.HRFLibraryImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.get_consumed_parameter_names">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
@@ -1211,6 +1229,8 @@
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.get_frames">(prfmodel.impulse.DerivativeTwoGammaImpulse method)</a>
 </li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.get_frames">(prfmodel.impulse.HRFLibraryImpulse method)</a>
+</li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.get_frames">(prfmodel.impulse.ShiftedGammaImpulse method)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse.get_frames">(prfmodel.impulse.SustainedImpulse method)</a>
@@ -1220,6 +1240,8 @@
           <li><a href="autoapi/prfmodel/impulse/TwoGammaImpulse.html#prfmodel.impulse.TwoGammaImpulse.get_frames">(prfmodel.impulse.TwoGammaImpulse method)</a>
 </li>
         </ul></li>
+        <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.get_library">get_library() (prfmodel.impulse.HRFLibraryImpulse method)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
@@ -1390,6 +1412,8 @@
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.num_frames">(prfmodel.impulse.DerivativeTwoGammaImpulse property)</a>
 </li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.num_frames">(prfmodel.impulse.HRFLibraryImpulse property)</a>
+</li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.num_frames">(prfmodel.impulse.ShiftedGammaImpulse property)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse.num_frames">(prfmodel.impulse.SustainedImpulse property)</a>
@@ -1411,6 +1435,8 @@
 
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.offset">(prfmodel.impulse.DerivativeTwoGammaImpulse property)</a>
+</li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.offset">(prfmodel.impulse.HRFLibraryImpulse property)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.offset">(prfmodel.impulse.ShiftedGammaImpulse property)</a>
 </li>
@@ -1441,6 +1467,8 @@
           <li><a href="autoapi/prfmodel/impulse/base/BaseImpulse.html#prfmodel.impulse.base.BaseImpulse.parameter_names">(prfmodel.impulse.base.BaseImpulse property)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.parameter_names">(prfmodel.impulse.DerivativeTwoGammaImpulse property)</a>
+</li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.parameter_names">(prfmodel.impulse.HRFLibraryImpulse property)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.parameter_names">(prfmodel.impulse.ShiftedGammaImpulse property)</a>
 </li>
@@ -1749,6 +1777,8 @@
         </ul></li>
         <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse">prfmodel.impulse.DerivativeTwoGammaImpulse (built-in class)</a>
 </li>
+        <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse">prfmodel.impulse.HRFLibraryImpulse (built-in class)</a>
+</li>
         <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse">prfmodel.impulse.ShiftedGammaImpulse (built-in class)</a>
 </li>
         <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse">prfmodel.impulse.SustainedImpulse (built-in class)</a>
@@ -1791,10 +1821,10 @@
           <li><a href="autoapi/prfmodel/models/cf/canonical/index.html#module-prfmodel.models.cf.canonical">module</a>
 </li>
         </ul></li>
-        <li><a href="autoapi/prfmodel/models/cf/canonical/CanonicalCFModel.html#prfmodel.models.cf.canonical.CanonicalCFModel">prfmodel.models.cf.canonical.CanonicalCFModel (built-in class)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="autoapi/prfmodel/models/cf/canonical/CanonicalCFModel.html#prfmodel.models.cf.canonical.CanonicalCFModel">prfmodel.models.cf.canonical.CanonicalCFModel (built-in class)</a>
+</li>
         <li><a href="autoapi/prfmodel/models/cf/CFStimulusEncoder.html#prfmodel.models.cf.CFStimulusEncoder">prfmodel.models.cf.CFStimulusEncoder (built-in class)</a>
 </li>
         <li><a href="autoapi/prfmodel/models/cf/GaussianCFModel.html#prfmodel.models.cf.GaussianCFModel">prfmodel.models.cf.GaussianCFModel (built-in class)</a>
@@ -2223,6 +2253,8 @@
         <ul>
           <li><a href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html#prfmodel.impulse.DerivativeTwoGammaImpulse.resolution">(prfmodel.impulse.DerivativeTwoGammaImpulse property)</a>
 </li>
+          <li><a href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse.resolution">(prfmodel.impulse.HRFLibraryImpulse property)</a>
+</li>
           <li><a href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html#prfmodel.impulse.ShiftedGammaImpulse.resolution">(prfmodel.impulse.ShiftedGammaImpulse property)</a>
 </li>
           <li><a href="autoapi/prfmodel/impulse/SustainedImpulse.html#prfmodel.impulse.SustainedImpulse.resolution">(prfmodel.impulse.SustainedImpulse property)</a>
@@ -2302,7 +2334,7 @@
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
+                <a href="copyright.html">Copyright</a> &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             

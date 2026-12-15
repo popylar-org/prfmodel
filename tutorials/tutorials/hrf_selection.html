@@ -1,0 +1,1260 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="author" title="About these documents" href="../../about.html"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="copyright" title="Copyright" href="../../copyright.html"><link rel="next" title="Adding regressors to a model" href="regressors.html"><link rel="prev" title="How to fit a contrast sensitivity model to simulated data" href="csf_simulated.html">
+
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+        <title>How the hemodynamic response function shapes the predicted response - prfmodel 0.2.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=45dbb535" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">prfmodel 0.2.0 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  <span class="sidebar-brand-text">prfmodel 0.2.0 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../introduction.html">Introduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../getting_started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../important_details.html">Important details</a></li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="../index.html">Tutorials &amp; Examples</a><input aria-label="Toggle navigation of Tutorials &amp; Examples" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2 current has-children"><a class="reference internal" href="index.html">Tutorials</a><input aria-label="Toggle navigation of Tutorials" checked="" class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" role="switch" type="checkbox"/><label for="toctree-checkbox-2"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="css_prf_simulated.html">How to fit a compressive spatial summation population receptive field model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="diff_gaussians_prf_simulated.html">How to fit a Difference of Gaussians population receptive field model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="div_norm_prf_simulated.html">How to fit a Divisive Normalization population receptive field model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="csf_simulated.html">How to fit a contrast sensitivity model to simulated data</a></li>
+<li class="toctree-l3 current current-page"><a class="current reference internal" href="#">How the hemodynamic response function shapes the predicted response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="regressors.html">Adding regressors to a model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sgd_adapter.html">How to fit models with stochastic gradient descent and parameter adapters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="custom_models.html">Creating a custom model</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../examples/prf_2d_fmri_visual.html">Fitting a 2D population receptive field model to fMRI data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/prf_2d_fmri_hrf_selection.html">Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/prf_1d_fmri_numerosity.html">Fitting a 1D population receptive field model to fMRI data from a numerosity experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/prf_2d_ecog_visual.html">Comparing 2D population receptive field models on ECoG data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/cf_fmri_visual.html">Fitting a connective field model to fMRI data from a visual experiment</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../development/index.html">Development</a><input aria-label="Toggle navigation of Development" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../development/architecture.html">Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../development/backends.html">Backends</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../copyright.html">Copyright</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../about.html">About us</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../autoapi/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/density/index.html">prfmodel.density</a><input aria-label="Toggle navigation of prfmodel.density" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/density/derivative_gamma_density.html">derivative_gamma_density</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/density/gamma_density.html">gamma_density</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/density/normal_density.html">normal_density</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/density/shifted_gamma_density.html">shifted_gamma_density</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/examples/index.html">prfmodel.examples</a><input aria-label="Toggle navigation of prfmodel.examples" class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" role="switch" type="checkbox"/><label for="toctree-checkbox-7"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/ChecksumError.html">ChecksumError</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/Dataset.html">Dataset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/describe_dataset.html">describe_dataset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/get_data_dir.html">get_data_dir</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/list_datasets.html">list_datasets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/load_1d_prf_lognumerosity_stimulus.html">load_1d_prf_lognumerosity_stimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/load_2d_prf_bar_stimulus.html">load_2d_prf_bar_stimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/load_dataset.html">load_dataset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/examples/read_matlab_tables.html">read_matlab_tables</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/exceptions/index.html">prfmodel.exceptions</a><input aria-label="Toggle navigation of prfmodel.exceptions" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/exceptions/InvalidUnitsWarning.html">InvalidUnitsWarning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/exceptions/ResolutionMismatchWarning.html">ResolutionMismatchWarning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/exceptions/ShapeError.html">ShapeError</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/exceptions/ShapeMismatchError.html">ShapeMismatchError</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/fitters/index.html">prfmodel.fitters</a><input aria-label="Toggle navigation of prfmodel.fitters" class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" role="switch" type="checkbox"/><label for="toctree-checkbox-9"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/fitters/adapter/index.html">prfmodel.fitters.adapter</a><input aria-label="Toggle navigation of prfmodel.fitters.adapter" class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" role="switch" type="checkbox"/><label for="toctree-checkbox-10"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/fitters/adapter/Adapter.html">Adapter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/fitters/adapter/ParameterConstraint.html">ParameterConstraint</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/fitters/adapter/ParameterTransform.html">ParameterTransform</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/fitters/losses/index.html">prfmodel.fitters.losses</a><input aria-label="Toggle navigation of prfmodel.fitters.losses" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/fitters/losses/CorrelationLoss.html">CorrelationLoss</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/GridAlignmentWarning.html">GridAlignmentWarning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/GridFitter.html">GridFitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/GridHistory.html">GridHistory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/LeastSquaresFitter.html">LeastSquaresFitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/LeastSquaresHistory.html">LeastSquaresHistory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/SGDFitter.html">SGDFitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/SGDHistory.html">SGDHistory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/grid_values_1d_prf.html">grid_values_1d_prf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/fitters/grid_values_2d_prf.html">grid_values_2d_prf</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/impulse/index.html">prfmodel.impulse</a><input aria-label="Toggle navigation of prfmodel.impulse" class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/impulse/base/index.html">prfmodel.impulse.base</a><input aria-label="Toggle navigation of prfmodel.impulse.base" class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" role="switch" type="checkbox"/><label for="toctree-checkbox-13"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/impulse/base/BaseImpulse.html">BaseImpulse</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/impulse/defaults/index.html">prfmodel.impulse.defaults</a><input aria-label="Toggle navigation of prfmodel.impulse.defaults" class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" role="switch" type="checkbox"/><label for="toctree-checkbox-14"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/impulse/defaults/default_two_gamma_impulse_glover_hrf.html">default_two_gamma_impulse_glover_hrf</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/impulse/defaults/default_two_gamma_impulse_spm_hrf.html">default_two_gamma_impulse_spm_hrf</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html">DerivativeTwoGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/HRFLibraryImpulse.html">HRFLibraryImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/ShiftedGammaImpulse.html">ShiftedGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/SustainedImpulse.html">SustainedImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/TransientImpulse.html">TransientImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/TwoGammaImpulse.html">TwoGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/impulse/convolve_prf_impulse_response.html">convolve_prf_impulse_response</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/index.html">prfmodel.models</a><input aria-label="Toggle navigation of prfmodel.models" class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" role="switch" type="checkbox"/><label for="toctree-checkbox-15"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/base/index.html">prfmodel.models.base</a><input aria-label="Toggle navigation of prfmodel.models.base" class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" role="switch" type="checkbox"/><label for="toctree-checkbox-16"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/base/BaseCanonical.html">BaseCanonical</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/base/BaseStimulusEncoder.html">BaseStimulusEncoder</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/base/BaseTuning.html">BaseTuning</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/cf/index.html">prfmodel.models.cf</a><input aria-label="Toggle navigation of prfmodel.models.cf" class="toctree-checkbox" id="toctree-checkbox-17" name="toctree-checkbox-17" role="switch" type="checkbox"/><label for="toctree-checkbox-17"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/cf/canonical/index.html">prfmodel.models.cf.canonical</a><input aria-label="Toggle navigation of prfmodel.models.cf.canonical" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/cf/canonical/CanonicalCFModel.html">CanonicalCFModel</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/cf/CFStimulusEncoder.html">CFStimulusEncoder</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/cf/GaussianCFModel.html">GaussianCFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/cf/GaussianCFTuning.html">GaussianCFTuning</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/compression/index.html">prfmodel.models.compression</a><input aria-label="Toggle navigation of prfmodel.models.compression" class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" role="switch" type="checkbox"/><label for="toctree-checkbox-19"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/compression/CompressiveEncoder.html">CompressiveEncoder</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/index.html">prfmodel.models.csf</a><input aria-label="Toggle navigation of prfmodel.models.csf" class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" role="switch" type="checkbox"/><label for="toctree-checkbox-20"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/canonical/index.html">prfmodel.models.csf.canonical</a><input aria-label="Toggle navigation of prfmodel.models.csf.canonical" class="toctree-checkbox" id="toctree-checkbox-21" name="toctree-checkbox-21" role="switch" type="checkbox"/><label for="toctree-checkbox-21"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/canonical/CanonicalCSFModel.html">CanonicalCSFModel</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/CSFModel.html">CSFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/CSFTuning.html">CSFTuning</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/predict_contrast_response.html">predict_contrast_response</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/csf/predict_contrast_sensitivity.html">predict_contrast_sensitivity</a></li>
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/index.html">prfmodel.models.prf</a><input aria-label="Toggle navigation of prfmodel.models.prf" class="toctree-checkbox" id="toctree-checkbox-22" name="toctree-checkbox-22" role="switch" type="checkbox"/><label for="toctree-checkbox-22"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/canonical/index.html">prfmodel.models.prf.canonical</a><input aria-label="Toggle navigation of prfmodel.models.prf.canonical" class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" role="switch" type="checkbox"/><label for="toctree-checkbox-23"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/canonical/CSTPRFModel.html">CSTPRFModel</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/canonical/CanonicalPRFModel.html">CanonicalPRFModel</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/canonical/CenterSurroundPRFModel.html">CenterSurroundPRFModel</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/canonical/DelayedNormPRFModel.html">DelayedNormPRFModel</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/canonical/DivNormPRFModel.html">DivNormPRFModel</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/CSTPRFModel.html">CSTPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/DelayedNormGaussian2DPRFModel.html">DelayedNormGaussian2DPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/DelayedNormPRFModel.html">DelayedNormPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/DivNormGaussian2DPRFModel.html">DivNormGaussian2DPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/DivNormPRFModel.html">DivNormPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/DoG2DPRFModel.html">DoG2DPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/Gaussian1DPRFModel.html">Gaussian1DPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/Gaussian1DPRFTuning.html">Gaussian1DPRFTuning</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/Gaussian2DCSSPRFModel.html">Gaussian2DCSSPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/Gaussian2DCSTPRFModel.html">Gaussian2DCSTPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/Gaussian2DPRFModel.html">Gaussian2DPRFModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/Gaussian2DPRFTuning.html">Gaussian2DPRFTuning</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/PRFStimulusEncoder.html">PRFStimulusEncoder</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/encode_prf_response.html">encode_prf_response</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/init_css_from_gaussian.html">init_css_from_gaussian</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/init_cst_from_gaussian.html">init_cst_from_gaussian</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/init_delayed_norm_from_gaussian.html">init_delayed_norm_from_gaussian</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/init_div_norm_from_dog_css.html">init_div_norm_from_dog_css</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/init_dog_from_gaussian.html">init_dog_from_gaussian</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/models/prf/predict_gaussian_response.html">predict_gaussian_response</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/plotting/index.html">prfmodel.plotting</a><input aria-label="Toggle navigation of prfmodel.plotting" class="toctree-checkbox" id="toctree-checkbox-24" name="toctree-checkbox-24" role="switch" type="checkbox"/><label for="toctree-checkbox-24"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/animate_2d_prf_stimulus.html">animate_2d_prf_stimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_1d_prf_stimulus.html">plot_1d_prf_stimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_2d_prf_centers.html">plot_2d_prf_centers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_2d_prf_stimulus.html">plot_2d_prf_stimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_csf_stimulus_curve.html">plot_csf_stimulus_curve</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_csf_stimulus_design.html">plot_csf_stimulus_design</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_grid_parameter_distribution.html">plot_grid_parameter_distribution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_observed_predicted.html">plot_observed_predicted</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_parameter_by_roi.html">plot_parameter_by_roi</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_r_squared_comparison.html">plot_r_squared_comparison</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_r_squared_hist.html">plot_r_squared_hist</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_response_heatmap.html">plot_response_heatmap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/plotting/plot_surface_stat_map.html">plot_surface_stat_map</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/protocols/index.html">prfmodel.protocols</a><input aria-label="Toggle navigation of prfmodel.protocols" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/protocols/CompositeModelProtocol.html">CompositeModelProtocol</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/protocols/ModelProtocol.html">ModelProtocol</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/regressors/index.html">prfmodel.regressors</a><input aria-label="Toggle navigation of prfmodel.regressors" class="toctree-checkbox" id="toctree-checkbox-26" name="toctree-checkbox-26" role="switch" type="checkbox"/><label for="toctree-checkbox-26"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/regressors/base/index.html">prfmodel.regressors.base</a><input aria-label="Toggle navigation of prfmodel.regressors.base" class="toctree-checkbox" id="toctree-checkbox-27" name="toctree-checkbox-27" role="switch" type="checkbox"/><label for="toctree-checkbox-27"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/regressors/base/BaseRegressors.html">BaseRegressors</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/regressors/AdditiveRegressors.html">AdditiveRegressors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/regressors/ConvolvedRegressors.html">ConvolvedRegressors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/regressors/RegressorsList.html">RegressorsList</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/scaling/index.html">prfmodel.scaling</a><input aria-label="Toggle navigation of prfmodel.scaling" class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" role="switch" type="checkbox"/><label for="toctree-checkbox-28"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/scaling/base/index.html">prfmodel.scaling.base</a><input aria-label="Toggle navigation of prfmodel.scaling.base" class="toctree-checkbox" id="toctree-checkbox-29" name="toctree-checkbox-29" role="switch" type="checkbox"/><label for="toctree-checkbox-29"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/scaling/base/BaseScaling.html">BaseScaling</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/scaling/Baseline.html">Baseline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/scaling/BaselineAmplitude.html">BaselineAmplitude</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/index.html">prfmodel.stimuli</a><input aria-label="Toggle navigation of prfmodel.stimuli" class="toctree-checkbox" id="toctree-checkbox-30" name="toctree-checkbox-30" role="switch" type="checkbox"/><label for="toctree-checkbox-30"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/base/index.html">prfmodel.stimuli.base</a><input aria-label="Toggle navigation of prfmodel.stimuli.base" class="toctree-checkbox" id="toctree-checkbox-31" name="toctree-checkbox-31" role="switch" type="checkbox"/><label for="toctree-checkbox-31"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/base/Stimulus.html">Stimulus</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/base/StimulusTensors.html">StimulusTensors</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/CFStimulus.html">CFStimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/CFStimulusTensors.html">CFStimulusTensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/CSFStimulus.html">CSFStimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/CSFStimulusTensors.html">CSFStimulusTensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/PRFStimulus.html">PRFStimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/PRFStimulusTensors.html">PRFStimulusTensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/Stimulus.html">Stimulus</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/stimuli/StimulusTensors.html">StimulusTensors</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../autoapi/prfmodel/typing/index.html">prfmodel.typing</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../autoapi/prfmodel/utils/index.html">prfmodel.utils</a><input aria-label="Toggle navigation of prfmodel.utils" class="toctree-checkbox" id="toctree-checkbox-32" name="toctree-checkbox-32" role="switch" type="checkbox"/><label for="toctree-checkbox-32"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/TensorFrame.html">TensorFrame</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/as_tensor_frame.html">as_tensor_frame</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/batched.html">batched</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/calculate_eccentricity.html">calculate_eccentricity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/calculate_polar_angle.html">calculate_polar_angle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/calculate_r_squared.html">calculate_r_squared</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/convert_parameters_to_tensor.html">convert_parameters_to_tensor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/get_dtype.html">get_dtype</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/prfmodel/utils/normalize_response.html">normalize_response</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../../_sources/tutorials/tutorials/hrf_selection.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="how-the-hemodynamic-response-function-shapes-the-predicted-response">
+<h1>How the hemodynamic response function shapes the predicted response<a class="headerlink" href="#how-the-hemodynamic-response-function-shapes-the-predicted-response" title="Link to this heading">¶</a></h1>
+<p><strong>Author</strong>: Blazej M. Baczkowski (b.baczkowski&#64;esciencecenter.nl)</p>
+<p><strong>Difficulty</strong>: Beginner</p>
+<p>This tutorial introduces the library of canonical hemodynamic response functions (HRFs) in prfmodel, and shows how the HRF changes the response that a population receptive field (pRF) model predicts.</p>
+<p>The shape of the HRF differs between brain regions and between individuals. A pRF model typically uses the same HRF (e.g., the Glover HRF) for all units. When the hemodynamic response of a unit peaks earlier or later than this HRF, the predicted response is shifted in time relative to the observed response, and the model fits that unit poorly. Instead of estimating the HRF parameters freely, we can describe the HRF by its position in a library of canonical HRFs. prfmodel ships the library of 20 canonical HRFs from GLMsingle (Prince et al., 2022), which spans the range of HRF shapes observed in the Natural Scenes Dataset (Allen et al., 2022). The <a class="reference internal" href="../../autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse" title="prfmodel.impulse.HRFLibraryImpulse"><code class="xref py py-class docutils literal notranslate"><span class="pre">HRFLibraryImpulse</span></code></a> impulse model has a single, continuous parameter <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>, a position in this library from 0 to 19. Whole numbers give an HRF from the library, so that the HRF can be searched in the same grid as the pRF parameters. Values in between give HRFs that are interpolated smoothly between neighbouring library HRFs, so that <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> can afterwards be refined with stochastic gradient descent. The model is therefore not limited to the 20 library HRFs.</p>
+<p>Because prfmodel uses Keras for model fitting, we need to make sure that a backend is installed before we begin.
+In this tutorial, we use the TensorFlow backend.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_spec</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Set keras backend to &#39;tensorflow&#39; (this is normally the default)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;KERAS_BACKEND&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;tensorflow&quot;</span>
+<span class="c1"># Print parameter DataFrames with three decimals</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">set_option</span><span class="p">(</span><span class="s2">&quot;display.precision&quot;</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">find_spec</span><span class="p">(</span><span class="s2">&quot;tensorflow&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="s1">&#39;Could not find the tensorflow package. Please install it with: pip install &quot;prfmodel[tensorflow]&quot;&#39;</span>
+    <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<section id="the-canonical-hrf-library">
+<h2>The canonical HRF library<a class="headerlink" href="#the-canonical-hrf-library" title="Link to this heading">¶</a></h2>
+<p>Let’s start by looking at the HRFs in the library. We create an <a class="reference internal" href="../../autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse" title="prfmodel.impulse.HRFLibraryImpulse"><code class="xref py py-class docutils literal notranslate"><span class="pre">HRFLibraryImpulse</span></code></a> model and predict the impulse response of all 20 HRFs. We sample them every 0.1 seconds (the native resolution of the library) and normalize them to a peak of one, so that their shapes are easy to compare.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.impulse</span><span class="w"> </span><span class="kn">import</span> <span class="n">HRFLibraryImpulse</span>
+
+<span class="n">library_model</span> <span class="o">=</span> <span class="n">HRFLibraryImpulse</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">norm</span><span class="o">=</span><span class="s2">&quot;max&quot;</span><span class="p">)</span>
+
+<span class="n">all_hrfs</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">20</span><span class="p">)})</span>
+<span class="n">hrfs</span> <span class="o">=</span> <span class="n">library_model</span><span class="p">(</span><span class="n">all_hrfs</span><span class="p">)</span>
+<span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">library_model</span><span class="o">.</span><span class="n">get_frames</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">hrfs</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># (num_hrfs, num_frames)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(20, 500)
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mpl</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="c1"># The HRFs are ordered, so a single sequential hue encodes `hrf_shape`; the lightest steps are skipped so that every</span>
+<span class="c1"># line stays visible against the white background</span>
+<span class="n">cmap</span> <span class="o">=</span> <span class="n">mpl</span><span class="o">.</span><span class="n">colors</span><span class="o">.</span><span class="n">ListedColormap</span><span class="p">(</span><span class="n">plt</span><span class="o">.</span><span class="n">cm</span><span class="o">.</span><span class="n">Blues</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">256</span><span class="p">)))</span>
+<span class="n">colors</span> <span class="o">=</span> <span class="n">cmap</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">hrfs</span><span class="p">)))</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">hrf</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">hrfs</span><span class="p">,</span> <span class="n">colors</span><span class="p">):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">hrf</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;0.7&quot;</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;Time (s)&quot;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;Response (peak = 1)&quot;</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">30</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">spines</span><span class="p">[[</span><span class="s2">&quot;top&quot;</span><span class="p">,</span> <span class="s2">&quot;right&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">mpl</span><span class="o">.</span><span class="n">cm</span><span class="o">.</span><span class="n">ScalarMappable</span><span class="p">(</span><span class="n">norm</span><span class="o">=</span><span class="n">mpl</span><span class="o">.</span><span class="n">colors</span><span class="o">.</span><span class="n">Normalize</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">19</span><span class="p">),</span> <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">),</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/dd48a7738880c5c8b56a4a8d81e99d4a80d8a428d8fc5412419403ced33a4a30.png" src="../../_images/dd48a7738880c5c8b56a4a8d81e99d4a80d8a428d8fc5412419403ced33a4a30.png" />
+</div>
+</div>
+<p>The HRFs are ordered from early to late time-to-peak. HRFs with a low <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> peak early and have a pronounced undershoot, while HRFs with a high <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> peak late and return slowly to zero. Because neighbouring HRFs are similar, <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> acts like a dial from fast to slow HRFs.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">time_to_peak</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">hrfs</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)],</span> <span class="n">index</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">))</span>
+<span class="n">time_to_peak</span><span class="o">.</span><span class="n">to_frame</span><span class="p">(</span><span class="s2">&quot;time_to_peak&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>hrf_shape</th>
+      <th>0</th>
+      <th>1</th>
+      <th>2</th>
+      <th>3</th>
+      <th>4</th>
+      <th>5</th>
+      <th>6</th>
+      <th>7</th>
+      <th>8</th>
+      <th>9</th>
+      <th>10</th>
+      <th>11</th>
+      <th>12</th>
+      <th>13</th>
+      <th>14</th>
+      <th>15</th>
+      <th>16</th>
+      <th>17</th>
+      <th>18</th>
+      <th>19</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>time_to_peak</th>
+      <td>2.7</td>
+      <td>2.8</td>
+      <td>3.0</td>
+      <td>3.0</td>
+      <td>3.1</td>
+      <td>3.3</td>
+      <td>3.4</td>
+      <td>3.6</td>
+      <td>3.9</td>
+      <td>4.1</td>
+      <td>4.3</td>
+      <td>4.5</td>
+      <td>4.7</td>
+      <td>4.9</td>
+      <td>5.1</td>
+      <td>5.3</td>
+      <td>5.4</td>
+      <td>5.6</td>
+      <td>5.6</td>
+      <td>5.7</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
+<section id="how-the-hrf-changes-the-predicted-response">
+<h2>How the HRF changes the predicted response<a class="headerlink" href="#how-the-hrf-changes-the-predicted-response" title="Link to this heading">¶</a></h2>
+<p>To see how much the HRF matters, we predict the response of a single pRF to a bar stimulus that moves through a two-dimensional visual field, once with several HRFs from the library and once with the Glover HRF.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.examples</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_2d_prf_bar_stimulus</span>
+
+<span class="n">stimulus</span> <span class="o">=</span> <span class="n">load_2d_prf_bar_stimulus</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">stimulus</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>PRFStimulus(design=array[170, 128, 128], grid=array[128, 128, 2], frame_duration=0.9, dimension_labels=[&#39;y&#39;, &#39;x&#39;])
+</pre></div>
+</div>
+</div>
+</div>
+<p>We create two Gaussian 2D pRF models that only differ in their impulse model. The first uses an <a class="reference internal" href="../../autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse" title="prfmodel.impulse.HRFLibraryImpulse"><code class="xref py py-class docutils literal notranslate"><span class="pre">HRFLibraryImpulse</span></code></a>, the second a <a class="reference internal" href="../../autoapi/prfmodel/impulse/TwoGammaImpulse.html#prfmodel.impulse.TwoGammaImpulse" title="prfmodel.impulse.TwoGammaImpulse"><code class="xref py py-class docutils literal notranslate"><span class="pre">TwoGammaImpulse</span></code></a> with its default parameters, the Glover HRF. Neither model sets the <code class="docutils literal notranslate"><span class="pre">resolution</span></code> of its impulse model, so both sample their HRF at the frame duration of the stimulus (0.9 seconds).</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.impulse</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwoGammaImpulse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.models.prf</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gaussian2DPRFModel</span>
+
+<span class="n">hrf_library_model</span> <span class="o">=</span> <span class="n">Gaussian2DPRFModel</span><span class="p">(</span><span class="n">impulse_model</span><span class="o">=</span><span class="n">HRFLibraryImpulse</span><span class="p">())</span>
+<span class="n">glover_model</span> <span class="o">=</span> <span class="n">Gaussian2DPRFModel</span><span class="p">(</span><span class="n">impulse_model</span><span class="o">=</span><span class="n">TwoGammaImpulse</span><span class="p">())</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">hrf_library_model</span><span class="o">.</span><span class="n">parameter_names</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">glover_model</span><span class="o">.</span><span class="n">parameter_names</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[&#39;mu_y&#39;, &#39;mu_x&#39;, &#39;sigma&#39;, &#39;hrf_shape&#39;, &#39;baseline&#39;, &#39;amplitude&#39;]
+[&#39;mu_y&#39;, &#39;mu_x&#39;, &#39;sigma&#39;, &#39;delay&#39;, &#39;dispersion&#39;, &#39;undershoot&#39;, &#39;u_dispersion&#39;, &#39;ratio&#39;, &#39;baseline&#39;, &#39;amplitude&#39;]
+</pre></div>
+</div>
+</div>
+</div>
+<p>Both models have the pRF center (<code class="docutils literal notranslate"><span class="pre">mu_x</span></code>, <code class="docutils literal notranslate"><span class="pre">mu_y</span></code>) and size (<code class="docutils literal notranslate"><span class="pre">sigma</span></code>) and the <code class="docutils literal notranslate"><span class="pre">baseline</span></code> and <code class="docutils literal notranslate"><span class="pre">amplitude</span></code> of the scaling model. The library model has the additional parameter <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>. The parameters of the Glover HRF are not listed because the <a class="reference internal" href="../../autoapi/prfmodel/impulse/TwoGammaImpulse.html#prfmodel.impulse.TwoGammaImpulse" title="prfmodel.impulse.TwoGammaImpulse"><code class="xref py py-class docutils literal notranslate"><span class="pre">TwoGammaImpulse</span></code></a> supplies them as default parameters.</p>
+<p>We choose one pRF and five HRFs from the library that cover the range from early to late time-to-peak.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">prf_params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;mu_x&quot;</span><span class="p">:</span> <span class="mf">1.6</span><span class="p">,</span> <span class="s2">&quot;mu_y&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mf">0.8</span><span class="p">,</span> <span class="s2">&quot;sigma&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;baseline&quot;</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">&quot;amplitude&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">}</span>
+<span class="n">hrf_indices</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">19</span><span class="p">]</span>
+
+<span class="n">library_params</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="o">**</span><span class="n">prf_params</span><span class="p">,</span> <span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="n">hrf_indices</span><span class="p">})</span>
+<span class="n">glover_params</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">prf_params</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+<span class="n">library_response</span> <span class="o">=</span> <span class="n">hrf_library_model</span><span class="p">(</span><span class="n">stimulus</span><span class="p">,</span> <span class="n">library_params</span><span class="p">)</span>
+<span class="n">glover_response</span> <span class="o">=</span> <span class="n">glover_model</span><span class="p">(</span><span class="n">stimulus</span><span class="p">,</span> <span class="n">glover_params</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">library_response</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">glover_response</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>  <span class="c1"># (num_units, num_frames)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(5, 170) (1, 170)
+</pre></div>
+</div>
+</div>
+</div>
+<p>We plot the predicted responses on top of each other.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">frame_times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">library_response</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">stimulus</span><span class="o">.</span><span class="n">frame_duration</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">hrf_shape</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">hrf_indices</span><span class="p">,</span> <span class="n">library_response</span><span class="p">):</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;hrf_shape = </span><span class="si">{</span><span class="n">hrf_shape</span><span class="si">}</span><span class="s2"> (peak at </span><span class="si">{</span><span class="n">time_to_peak</span><span class="p">[</span><span class="n">hrf_shape</span><span class="p">]</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s)&quot;</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">frame_times</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">cmap</span><span class="p">(</span><span class="n">hrf_shape</span> <span class="o">/</span> <span class="mi">19</span><span class="p">),</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">frame_times</span><span class="p">,</span> <span class="n">glover_response</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;black&quot;</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">&quot;--&quot;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;Glover HRF&quot;</span><span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;Time (s)&quot;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;Predicted response&quot;</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">spines</span><span class="p">[[</span><span class="s2">&quot;top&quot;</span><span class="p">,</span> <span class="s2">&quot;right&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="s2">&quot;small&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/f68ca7f2c3d7775a012ad3adeab26a7b949ccc3751d5124504ef4ca1cf5078f8.png" src="../../_images/f68ca7f2c3d7775a012ad3adeab26a7b949ccc3751d5124504ef4ca1cf5078f8.png" />
+</div>
+</div>
+<p>All predictions respond to the same bar sweeps, but the response peaks later and is smoother for HRFs with a higher <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>.</p>
+<p>To quantify the difference, we correlate each prediction with the prediction of the Glover HRF. This is the measure that the default <a class="reference internal" href="../../autoapi/prfmodel/fitters/losses/CorrelationLoss.html#prfmodel.fitters.losses.CorrelationLoss" title="prfmodel.fitters.losses.CorrelationLoss"><code class="xref py py-class docutils literal notranslate"><span class="pre">CorrelationLoss</span></code></a> of the <a class="reference internal" href="../../autoapi/prfmodel/fitters/GridFitter.html#prfmodel.fitters.GridFitter" title="prfmodel.fitters.GridFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridFitter</span></code></a> uses (with a flipped sign). A correlation below one means that, for this pRF, the Glover model cannot reproduce the response of a unit with this HRF exactly.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">correlation_with_glover</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">corrcoef</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="n">glover_response</span><span class="p">[</span><span class="mi">0</span><span class="p">])[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">response</span> <span class="ow">in</span> <span class="n">library_response</span><span class="p">]</span>
+
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;time_to_peak&quot;</span><span class="p">:</span> <span class="n">time_to_peak</span><span class="p">[</span><span class="n">hrf_indices</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span>
+        <span class="s2">&quot;correlation_with_glover&quot;</span><span class="p">:</span> <span class="n">correlation_with_glover</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="n">index</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="n">hrf_indices</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>time_to_peak</th>
+      <th>correlation_with_glover</th>
+    </tr>
+    <tr>
+      <th>hrf_shape</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>2.7</td>
+      <td>0.626</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>3.3</td>
+      <td>0.912</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>4.3</td>
+      <td>0.972</td>
+    </tr>
+    <tr>
+      <th>15</th>
+      <td>5.3</td>
+      <td>0.837</td>
+    </tr>
+    <tr>
+      <th>19</th>
+      <td>5.7</td>
+      <td>0.576</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>The correlation is highest for the library HRFs that peak at a similar time as the Glover HRF (about 5 seconds) and lower for HRFs that peak earlier.</p>
+</section>
+<section id="hrfs-between-the-library-hrfs">
+<h2>HRFs between the library HRFs<a class="headerlink" href="#hrfs-between-the-library-hrfs" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> does not have to be a whole number. Between whole numbers, the <a class="reference internal" href="../../autoapi/prfmodel/impulse/HRFLibraryImpulse.html#prfmodel.impulse.HRFLibraryImpulse" title="prfmodel.impulse.HRFLibraryImpulse"><code class="xref py py-class docutils literal notranslate"><span class="pre">HRFLibraryImpulse</span></code></a> interpolates between neighbouring library HRFs with a spline, so that the HRF changes smoothly from one library HRF to the next. We plot the HRFs between library HRFs 7 and 8.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">between_shapes</span> <span class="o">=</span> <span class="p">[</span><span class="mf">7.0</span><span class="p">,</span> <span class="mf">7.25</span><span class="p">,</span> <span class="mf">7.5</span><span class="p">,</span> <span class="mf">7.75</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
+<span class="n">between_hrfs</span> <span class="o">=</span> <span class="n">library_model</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="n">between_shapes</span><span class="p">}))</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">hrf_shape</span><span class="p">,</span> <span class="n">hrf</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">between_shapes</span><span class="p">,</span> <span class="n">between_hrfs</span><span class="p">):</span>
+    <span class="n">is_library_hrf</span> <span class="o">=</span> <span class="n">hrf_shape</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">hrf_shape</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+        <span class="n">times</span><span class="p">,</span>
+        <span class="n">hrf</span><span class="p">,</span>
+        <span class="n">color</span><span class="o">=</span><span class="n">cmap</span><span class="p">(</span><span class="n">hrf_shape</span> <span class="o">/</span> <span class="mi">19</span><span class="p">),</span>
+        <span class="n">linewidth</span><span class="o">=</span><span class="mf">2.0</span> <span class="k">if</span> <span class="n">is_library_hrf</span> <span class="k">else</span> <span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">linestyle</span><span class="o">=</span><span class="s2">&quot;-&quot;</span> <span class="k">if</span> <span class="n">is_library_hrf</span> <span class="k">else</span> <span class="s2">&quot;--&quot;</span><span class="p">,</span>
+        <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;hrf_shape = </span><span class="si">{</span><span class="n">hrf_shape</span><span class="si">}</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="p">(</span><span class="s2">&quot; (library)&quot;</span> <span class="k">if</span> <span class="n">is_library_hrf</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
+    <span class="p">)</span>
+
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;Time (s)&quot;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;Response (peak = 1)&quot;</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">spines</span><span class="p">[[</span><span class="s2">&quot;top&quot;</span><span class="p">,</span> <span class="s2">&quot;right&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="s2">&quot;small&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/52c714165b9e05b9ee432a415e37979967579251a6d257afbdc1e87929a4b447.png" src="../../_images/52c714165b9e05b9ee432a415e37979967579251a6d257afbdc1e87929a4b447.png" />
+</div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> is therefore a continuous parameter, like the pRF center and size: every value between 0 and 19 gives an HRF, and the 20 library HRFs are points on this continuum rather than the only choices. Because the response changes smoothly with <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>, <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> can be estimated with stochastic gradient descent (SGD), starting from the library HRF selected by a grid search.</p>
+</section>
+<section id="does-refining-the-hrf-with-sgd-improve-the-estimates">
+<h2>Does refining the HRF with SGD improve the estimates?<a class="headerlink" href="#does-refining-the-hrf-with-sgd-improve-the-estimates" title="Link to this heading">¶</a></h2>
+<p>A grid search over <code class="docutils literal notranslate"><span class="pre">&quot;hrf_shape&quot;:</span> <span class="pre">np.arange(20)</span></code> can only select one of the 20 library HRFs. To see whether refining <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> with SGD improves on this, we simulate units with a known HRF that lies between the library HRFs, fit them in three ways, and compare the estimates with the truth:</p>
+<ol class="arabic simple">
+<li><p><strong>Grid search:</strong> a grid search over the pRF parameters and the 20 library HRFs, followed by least squares for <code class="docutils literal notranslate"><span class="pre">baseline</span></code> and <code class="docutils literal notranslate"><span class="pre">amplitude</span></code>.</p></li>
+<li><p><strong>SGD, HRF fixed:</strong> SGD starting from the grid search estimates that refines the pRF parameters but keeps <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> at the selected library HRF.</p></li>
+<li><p><strong>SGD, HRF refined:</strong> the same SGD, but <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> is refined as well.</p></li>
+</ol>
+<p>Fits 2 and 3 only differ in whether <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> is refined, so comparing them shows the benefit of refining the HRF itself, separately from refining the pRF.</p>
+<p>We simulate 200 units with random pRF centers and sizes and an <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> drawn uniformly between 0 and 19, so that almost no unit has a library HRF. We add Gaussian noise with the same standard deviation as the response of each unit, which gives an R-squared of about 0.5 for the true model, similar to responsive vertices in fMRI data.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">2025</span><span class="p">)</span>
+<span class="n">num_units</span> <span class="o">=</span> <span class="mi">200</span>
+
+<span class="n">true_params</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;mu_x&quot;</span><span class="p">:</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mf">2.5</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span> <span class="n">num_units</span><span class="p">),</span>
+        <span class="s2">&quot;mu_y&quot;</span><span class="p">:</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mf">2.5</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span> <span class="n">num_units</span><span class="p">),</span>
+        <span class="s2">&quot;sigma&quot;</span><span class="p">:</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">num_units</span><span class="p">),</span>
+        <span class="s2">&quot;baseline&quot;</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="s2">&quot;amplitude&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span>
+        <span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">19.0</span><span class="p">,</span> <span class="n">num_units</span><span class="p">),</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+<span class="n">true_response</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">hrf_library_model</span><span class="p">(</span><span class="n">stimulus</span><span class="p">,</span> <span class="n">true_params</span><span class="p">))</span>
+<span class="n">noise_sd</span> <span class="o">=</span> <span class="n">true_response</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">simulated_response</span> <span class="o">=</span> <span class="n">true_response</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">true_response</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">*</span> <span class="n">noise_sd</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>First, the grid search over the pRF parameters and the library HRFs, followed by least squares.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.fitters</span><span class="w"> </span><span class="kn">import</span> <span class="n">GridFitter</span><span class="p">,</span> <span class="n">LeastSquaresFitter</span><span class="p">,</span> <span class="n">grid_values_2d_prf</span>
+
+<span class="n">grid_values</span> <span class="o">=</span> <span class="n">grid_values_2d_prf</span><span class="p">(</span><span class="n">stimulus</span><span class="p">,</span> <span class="n">num_mu</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span> <span class="n">mu_extent</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">num_sigma</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">sigma_range</span><span class="o">=</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">))</span> <span class="o">|</span> <span class="p">{</span>
+    <span class="s2">&quot;baseline&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">],</span>
+    <span class="s2">&quot;amplitude&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">],</span>
+    <span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">20</span><span class="p">),</span>
+<span class="p">}</span>
+
+<span class="n">_</span><span class="p">,</span> <span class="n">grid_params</span> <span class="o">=</span> <span class="n">GridFitter</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">hrf_library_model</span><span class="p">,</span> <span class="n">stimulus</span><span class="o">=</span><span class="n">stimulus</span><span class="p">,</span> <span class="n">compile_step</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">simulated_response</span><span class="p">,</span> <span class="n">parameter_values</span><span class="o">=</span><span class="n">grid_values</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">20</span>
+<span class="p">)</span>
+
+<span class="n">_</span><span class="p">,</span> <span class="n">grid_params</span> <span class="o">=</span> <span class="n">LeastSquaresFitter</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">hrf_library_model</span><span class="p">,</span> <span class="n">stimulus</span><span class="o">=</span><span class="n">stimulus</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">simulated_response</span><span class="p">,</span>
+    <span class="n">parameters</span><span class="o">=</span><span class="n">grid_params</span><span class="p">,</span>
+    <span class="n">slope_name</span><span class="o">=</span><span class="s2">&quot;amplitude&quot;</span><span class="p">,</span>
+    <span class="n">intercept_name</span><span class="o">=</span><span class="s2">&quot;baseline&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"version_major": 2, "version_minor": 0, "model_id": "75984d10969d4db28f5a753b1242015a"}</script><script type="application/vnd.jupyter.widget-view+json">{"version_major": 2, "version_minor": 0, "model_id": "7329e62efdcb4d3b9453bd27bc3ac275"}</script></div>
+</div>
+<section id="keeping-hrf-shape-inside-the-library">
+<h3>Keeping <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> inside the library<a class="headerlink" href="#keeping-hrf-shape-inside-the-library" title="Link to this heading">¶</a></h3>
+<p>Before we refine <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> with SGD, we need to make sure that it stays inside the library. SGD changes the parameters in small steps and knows nothing about their valid range, so a step can move <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> below 0 or above 19. There, the impulse model clips <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> to the nearest end of the library: the predicted response no longer changes with <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>, its gradient is zero, and the estimate gets stuck at an invalid value.</p>
+<p>To avoid this, we let SGD work on an unbounded scale instead and map every value on that scale back into the library. A <a class="reference internal" href="../../autoapi/prfmodel/fitters/adapter/ParameterConstraint.html#prfmodel.fitters.adapter.ParameterConstraint" title="prfmodel.fitters.adapter.ParameterConstraint"><code class="xref py py-class docutils literal notranslate"><span class="pre">ParameterConstraint</span></code></a> with a lower bound of 0 and an upper bound of 19 does this with a scaled logistic function (sigmoid), which maps any number to a value between the two bounds:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\mathtt{hrf\_shape} = \frac{19}{1 + e^{-u}},\]</div>
+</div>
+<p>where <span class="math notranslate nohighlight">\(u\)</span> is the value on the unbounded scale. Its reverse, the scaled logit <span class="math notranslate nohighlight">\(u = \log(\mathtt{hrf\_shape} / (19 - \mathtt{hrf\_shape}))\)</span>, turns the starting values into values on the unbounded scale.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.fitters.adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">ParameterConstraint</span>
+
+<span class="c1"># The grid search includes the ends of the library, so we move starting values on them slightly inside</span>
+<span class="n">hrf_shape_constraint</span> <span class="o">=</span> <span class="n">ParameterConstraint</span><span class="p">([</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span> <span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mf">19.0</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="mf">0.001</span><span class="p">)</span>
+
+<span class="n">hrf_shapes</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">,</span> <span class="mf">18.0</span><span class="p">,</span> <span class="mf">19.0</span><span class="p">]})</span>
+<span class="n">on_unbounded_scale</span> <span class="o">=</span> <span class="n">hrf_shape_constraint</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">hrf_shapes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">&quot;float64&quot;</span><span class="p">)</span>
+<span class="n">back_in_library</span> <span class="o">=</span> <span class="n">hrf_shape_constraint</span><span class="o">.</span><span class="n">inverse</span><span class="p">(</span><span class="n">on_unbounded_scale</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">&quot;float64&quot;</span><span class="p">)</span>
+
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="n">hrf_shapes</span><span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span>
+        <span class="s2">&quot;unbounded scale&quot;</span><span class="p">:</span> <span class="n">on_unbounded_scale</span><span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span>
+        <span class="s2">&quot;back in library&quot;</span><span class="p">:</span> <span class="n">back_in_library</span><span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>hrf_shape</th>
+      <th>unbounded scale</th>
+      <th>back in library</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>0.0</td>
+      <td>-6.907</td>
+      <td>0.019</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>1.0</td>
+      <td>-2.890</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>7.0</td>
+      <td>-0.539</td>
+      <td>7.000</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>18.0</td>
+      <td>2.890</td>
+      <td>18.000</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>19.0</td>
+      <td>6.907</td>
+      <td>18.981</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Values inside the library come back unchanged. The ends of the library, 0 and 19, have no counterpart on the unbounded scale: the logit of 0 is minus infinity. By default, the constraint therefore raises an error for starting values on a bound. This matters, because a grid search often selects the first or last library HRF. With the <code class="docutils literal notranslate"><span class="pre">margin</span></code> argument, the constraint instead moves starting values on (or very close to) a bound slightly inside, by the margin times the distance between the bounds, here by 0.001 × 19 = 0.019. This changes the HRF by a negligible amount.</p>
+<p>In the other direction, every value on the unbounded scale lands inside the library, however far SGD moves it:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">hrf_shape_constraint</span><span class="o">.</span><span class="n">inverse</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">-</span><span class="mf">20.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">]}),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">&quot;float64&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>hrf_shape</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>3.916e-08</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2.265e+00</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>9.500e+00</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>1.674e+01</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>1.900e+01</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Next, the two SGD fits. Both log-transform <code class="docutils literal notranslate"><span class="pre">sigma</span></code> to keep it positive. The fit that refines <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> also uses the constraint above, which keeps <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> between 0 and 19 during the optimization.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">keras</span><span class="w"> </span><span class="kn">import</span> <span class="n">ops</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">keras.optimizers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Adam</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.fitters</span><span class="w"> </span><span class="kn">import</span> <span class="n">SGDFitter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.fitters.adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">Adapter</span><span class="p">,</span> <span class="n">ParameterTransform</span>
+
+<span class="n">sigma_transform</span> <span class="o">=</span> <span class="n">ParameterTransform</span><span class="p">([</span><span class="s2">&quot;sigma&quot;</span><span class="p">],</span> <span class="n">ops</span><span class="o">.</span><span class="n">log</span><span class="p">,</span> <span class="n">ops</span><span class="o">.</span><span class="n">exp</span><span class="p">)</span>
+
+<span class="n">_</span><span class="p">,</span> <span class="n">sgd_fixed_params</span> <span class="o">=</span> <span class="n">SGDFitter</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">hrf_library_model</span><span class="p">,</span>
+    <span class="n">stimulus</span><span class="o">=</span><span class="n">stimulus</span><span class="p">,</span>
+    <span class="n">adapter</span><span class="o">=</span><span class="n">Adapter</span><span class="p">([</span><span class="n">sigma_transform</span><span class="p">]),</span>
+    <span class="n">optimizer</span><span class="o">=</span><span class="n">Adam</span><span class="p">(</span><span class="n">learning_rate</span><span class="o">=</span><span class="mf">0.01</span><span class="p">),</span>
+    <span class="n">compile_step</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">simulated_response</span><span class="p">,</span> <span class="n">init_parameters</span><span class="o">=</span><span class="n">grid_params</span><span class="p">,</span> <span class="n">fixed_parameters</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span> <span class="n">num_steps</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+
+<span class="n">_</span><span class="p">,</span> <span class="n">sgd_refined_params</span> <span class="o">=</span> <span class="n">SGDFitter</span><span class="p">(</span>
+    <span class="n">model</span><span class="o">=</span><span class="n">hrf_library_model</span><span class="p">,</span>
+    <span class="n">stimulus</span><span class="o">=</span><span class="n">stimulus</span><span class="p">,</span>
+    <span class="n">adapter</span><span class="o">=</span><span class="n">Adapter</span><span class="p">([</span><span class="n">sigma_transform</span><span class="p">,</span> <span class="n">hrf_shape_constraint</span><span class="p">]),</span>
+    <span class="n">optimizer</span><span class="o">=</span><span class="n">Adam</span><span class="p">(</span><span class="n">learning_rate</span><span class="o">=</span><span class="mf">0.01</span><span class="p">),</span>
+    <span class="n">compile_step</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">simulated_response</span><span class="p">,</span> <span class="n">init_parameters</span><span class="o">=</span><span class="n">grid_params</span><span class="p">,</span> <span class="n">num_steps</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<script type="application/vnd.jupyter.widget-view+json">{"version_major": 2, "version_minor": 0, "model_id": "19dd61b1edb74ad0bda799867d796d3e"}</script><script type="application/vnd.jupyter.widget-view+json">{"version_major": 2, "version_minor": 0, "model_id": "db3d13a1382a4ce6a1050f7226741f66"}</script><script type="application/vnd.jupyter.widget-view+json">{"version_major": 2, "version_minor": 0, "model_id": "b70088858b9c4dd9a517cbb293525d35"}</script><script type="application/vnd.jupyter.widget-view+json">{"version_major": 2, "version_minor": 0, "model_id": "fa1b06601c454c768a74221d0c652078"}</script></div>
+</div>
+<p>We plot the estimated against the true <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>. The grid search can only select whole numbers, so its estimates form a staircase around the diagonal. Refined estimates that lie closer to the diagonal than the staircase are an improvement.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">[</span><span class="n">grid_params</span><span class="p">,</span> <span class="n">sgd_refined_params</span><span class="p">],</span> <span class="p">[</span><span class="s2">&quot;Grid search&quot;</span><span class="p">,</span> <span class="s2">&quot;SGD, HRF refined&quot;</span><span class="p">]):</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">19</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">19</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;0.7&quot;</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">true_params</span><span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;#3b6ea8&quot;</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;True hrf_shape&quot;</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">&quot;equal&quot;</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">spines</span><span class="p">[[</span><span class="s2">&quot;top&quot;</span><span class="p">,</span> <span class="s2">&quot;right&quot;</span><span class="p">]]</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;Estimated hrf_shape&quot;</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/19d77ffb26ae36ac6fd5cf7fbeed953472694d092df6cda8267596570b585325.png" src="../../_images/19d77ffb26ae36ac6fd5cf7fbeed953472694d092df6cda8267596570b585325.png" />
+</div>
+</div>
+<p>To summarize the three fits, we compute for each unit the error of <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code>, the distance between the estimated and the true pRF center, and the R-squared of the predicted response. We compute the R-squared with respect to the true (noise-free) response rather than the simulated (noisy) response, so that a fit is not rewarded for fitting the noise.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">prfmodel.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">calculate_r_squared</span>
+
+<span class="n">fits</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Grid search&quot;</span><span class="p">:</span> <span class="n">grid_params</span><span class="p">,</span> <span class="s2">&quot;SGD, HRF fixed&quot;</span><span class="p">:</span> <span class="n">sgd_fixed_params</span><span class="p">,</span> <span class="s2">&quot;SGD, HRF refined&quot;</span><span class="p">:</span> <span class="n">sgd_refined_params</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">summarize</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Median errors of the estimates and median R-squared with respect to the true response.&quot;&quot;&quot;</span>
+    <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;hrf_shape&quot;</span><span class="p">,</span> <span class="s2">&quot;mu_x&quot;</span><span class="p">,</span> <span class="s2">&quot;mu_y&quot;</span><span class="p">]</span>
+    <span class="n">estimated</span><span class="p">,</span> <span class="n">true</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="n">columns</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">true_params</span><span class="p">[</span><span class="n">columns</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+    <span class="n">hrf_shape_error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">estimated</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">true</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span>
+    <span class="n">center_error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="n">estimated</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">true</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">estimated</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">true</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">])</span>
+    <span class="n">r_squared</span> <span class="o">=</span> <span class="n">calculate_r_squared</span><span class="p">(</span><span class="n">true_response</span><span class="p">,</span> <span class="n">hrf_library_model</span><span class="p">(</span><span class="n">stimulus</span><span class="p">,</span> <span class="n">params</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">&quot;hrf_shape_error&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">hrf_shape_error</span><span class="p">),</span>
+        <span class="s2">&quot;center_error&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">center_error</span><span class="p">),</span>
+        <span class="s2">&quot;r_squared_true_response&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">r_squared</span><span class="p">),</span>
+    <span class="p">}</span>
+
+
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="n">name</span><span class="p">:</span> <span class="n">summarize</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">params</span> <span class="ow">in</span> <span class="n">fits</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span><span class="o">.</span><span class="n">T</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>hrf_shape_error</th>
+      <th>center_error</th>
+      <th>r_squared_true_response</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Grid search</th>
+      <td>0.673</td>
+      <td>0.417</td>
+      <td>0.951</td>
+    </tr>
+    <tr>
+      <th>SGD, HRF fixed</th>
+      <td>0.673</td>
+      <td>0.263</td>
+      <td>0.966</td>
+    </tr>
+    <tr>
+      <th>SGD, HRF refined</th>
+      <td>0.650</td>
+      <td>0.262</td>
+      <td>0.967</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>The table shows the medians across units. The error of <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> is the same for the grid search and the SGD fit with the HRF fixed, because both use the selected library HRF.</p>
+<p>Refining the pRF parameters with SGD clearly improves on the grid search: the pRF centers move closer to the truth and the predicted response explains more of the true response. Refining <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> as well improves the estimates only slightly. The reason is visible in the median error of the grid search, which is larger than 0.5. If the grid search always selected the library HRF nearest to the true HRF, its error would never exceed 0.5. With this amount of noise, it often selects a library HRF further away, for example because a later HRF can partly be traded for a shifted pRF center. SGD refines the estimates locally around the grid search estimate and cannot correct such a choice. Compared to these errors, the step between neighbouring library HRFs is small.</p>
+<p>In other words, at a noise level that is typical for fMRI data, the grid search over the 20 library HRFs already comes close, and refining <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> between the library HRFs adds little. Refining <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> with SGD pays off more when the noise is low enough for the grid search to select a library HRF next to the true HRF. Try a lower <code class="docutils literal notranslate"><span class="pre">noise_sd</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">0.2</span> <span class="pre">*</span> <span class="pre">true_response.std(axis=1,</span> <span class="pre">keepdims=True)</span></code>) to see how the comparison changes for less noisy data.</p>
+</section>
+</section>
+<section id="conclusion">
+<h2>Conclusion<a class="headerlink" href="#conclusion" title="Link to this heading">¶</a></h2>
+<p>In this tutorial, we looked at the library of 20 canonical HRFs from GLMsingle and saw that the same pRF predicts a noticeably different response depending on the HRF. With simulated data, we compared selecting a library HRF with a grid search to refining <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> between the library HRFs with SGD. The example <a class="reference internal" href="../examples/prf_2d_fmri_hrf_selection.html"><span class="doc">Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment</span></a> shows how to select the best fitting library HRF for each vertex with a grid search, how to refine it between the library HRFs, and compares the estimated HRFs between visual areas.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<p>Allen, E. J., St-Yves, G., Wu, Y., Breedlove, J. L., Prince, J. S., Dowdle, L. T., Nau, M., Caron, B., Pestilli, F., Charest, I., Hutchinson, J. B., Naselaris, T., &amp; Kay, K. (2022). A massive 7T fMRI dataset to bridge cognitive neuroscience and artificial intelligence. <em>Nature Neuroscience, 25</em>(1), 116–126. https://doi.org/10.1038/s41593-021-00962-x</p>
+<p>Prince, J. S., Charest, I., Kurzawski, J. W., Pyles, J. A., Tarr, M. J., &amp; Kay, K. N. (2022). Improving the accuracy of single-trial fMRI response estimates using GLMsingle. <em>eLife, 11</em>, e77599. https://doi.org/10.7554/eLife.77599</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="regressors.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Adding regressors to a model</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="csf_simulated.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">How to fit a contrast sensitivity model to simulated data</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                <a href="../../copyright.html">Copyright</a> &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">How the hemodynamic response function shapes the predicted response</a><ul>
+<li><a class="reference internal" href="#the-canonical-hrf-library">The canonical HRF library</a></li>
+<li><a class="reference internal" href="#how-the-hrf-changes-the-predicted-response">How the HRF changes the predicted response</a></li>
+<li><a class="reference internal" href="#hrfs-between-the-library-hrfs">HRFs between the library HRFs</a></li>
+<li><a class="reference internal" href="#does-refining-the-hrf-with-sgd-improve-the-estimates">Does refining the HRF with SGD improve the estimates?</a><ul>
+<li><a class="reference internal" href="#keeping-hrf-shape-inside-the-library">Keeping <code class="docutils literal notranslate"><span class="pre">hrf_shape</span></code> inside the library</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#conclusion">Conclusion</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=938c9ccc"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script type="application/vnd.jupyter.widget-state+json">{"state": {"37aab87f69944c0f93ac849ebe473fff": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "cf1ffb3b491542389ed7bbf79540211a": {"model_name": "ProgressStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "ProgressStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "bar_color": null, "description_width": ""}}, "fbaef9b2174f468c965a3d156f065d0c": {"model_name": "FloatProgressModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "FloatProgressModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "ProgressView", "bar_style": "success", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_37aab87f69944c0f93ac849ebe473fff", "max": 968.0, "min": 0.0, "orientation": "horizontal", "style": "IPY_MODEL_cf1ffb3b491542389ed7bbf79540211a", "tabbable": null, "tooltip": null, "value": 968.0}}, "ed1a1a2605334db4ac7555cc7dd4bcfe": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "ad5d9ce7334e41d6b8bb721421b79de3": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "e91ed316293e40c392dfc08e618f09a5": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_ed1a1a2605334db4ac7555cc7dd4bcfe", "placeholder": "\u200b", "style": "IPY_MODEL_ad5d9ce7334e41d6b8bb721421b79de3", "tabbable": null, "tooltip": null, "value": "Processing\u2007parameter\u2007grid:\u2007100%"}}, "2d53010060454bbaa0af9d94a289f127": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "e2e21819c6df4ec196e2f2f830e321db": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "403893f541784e46b9afcb2b864dab46": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_2d53010060454bbaa0af9d94a289f127", "placeholder": "\u200b", "style": "IPY_MODEL_e2e21819c6df4ec196e2f2f830e321db", "tabbable": null, "tooltip": null, "value": "\u2007968/968\u2007[00:05&lt;00:00,\u2007204.60it/s,\u2007loss=-0.713]"}}, "8ea1ce86929b4931be49f011f42c8744": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "75984d10969d4db28f5a753b1242015a": {"model_name": "HBoxModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HBoxView", "box_style": "", "children": ["IPY_MODEL_e91ed316293e40c392dfc08e618f09a5", "IPY_MODEL_fbaef9b2174f468c965a3d156f065d0c", "IPY_MODEL_403893f541784e46b9afcb2b864dab46"], "layout": "IPY_MODEL_8ea1ce86929b4931be49f011f42c8744", "tabbable": null, "tooltip": null}}, "1928bb4d5d9d499fab9ff156e5a4b42b": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "f8b966f0f4f442f095b6089a1d9410ad": {"model_name": "ProgressStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "ProgressStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "bar_color": null, "description_width": ""}}, "166aee6e204f4e5cbd35500ddc31711f": {"model_name": "FloatProgressModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "FloatProgressModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "ProgressView", "bar_style": "success", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_1928bb4d5d9d499fab9ff156e5a4b42b", "max": 1.0, "min": 0.0, "orientation": "horizontal", "style": "IPY_MODEL_f8b966f0f4f442f095b6089a1d9410ad", "tabbable": null, "tooltip": null, "value": 1.0}}, "7fb9191227c646ef9c149ff48be0bb52": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "ca757bbd9f644fdaa3ff36e38ae9b7e0": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "76cbb655c56942b291da1853043c13fa": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_7fb9191227c646ef9c149ff48be0bb52", "placeholder": "\u200b", "style": "IPY_MODEL_ca757bbd9f644fdaa3ff36e38ae9b7e0", "tabbable": null, "tooltip": null, "value": "Processing\u2007data\u2007batches:\u2007100%"}}, "00125914922b4497b068cdb9a44f1246": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "f955f343516b46b0bcd14877db9e1a5a": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "1941bf62402841a9aaef47c83ab73b5a": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_00125914922b4497b068cdb9a44f1246", "placeholder": "\u200b", "style": "IPY_MODEL_f955f343516b46b0bcd14877db9e1a5a", "tabbable": null, "tooltip": null, "value": "\u20071/1\u2007[00:00&lt;00:00,\u200716.10it/s]"}}, "09be8e9963bb4c069c18ac2422d1f068": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "7329e62efdcb4d3b9453bd27bc3ac275": {"model_name": "HBoxModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HBoxView", "box_style": "", "children": ["IPY_MODEL_76cbb655c56942b291da1853043c13fa", "IPY_MODEL_166aee6e204f4e5cbd35500ddc31711f", "IPY_MODEL_1941bf62402841a9aaef47c83ab73b5a"], "layout": "IPY_MODEL_09be8e9963bb4c069c18ac2422d1f068", "tabbable": null, "tooltip": null}}, "58b1a4aa209b4ad5a7a0fd36b74e54a3": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "405236d29f3a48e19720e7c6d2daced8": {"model_name": "ProgressStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "ProgressStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "bar_color": null, "description_width": ""}}, "9b2ae9307ed44c5ebbf5e2867bc2cf46": {"model_name": "FloatProgressModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "FloatProgressModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "ProgressView", "bar_style": "success", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_58b1a4aa209b4ad5a7a0fd36b74e54a3", "max": 1.0, "min": 0.0, "orientation": "horizontal", "style": "IPY_MODEL_405236d29f3a48e19720e7c6d2daced8", "tabbable": null, "tooltip": null, "value": 1.0}}, "8323e4f2afc341f09152e882805b8af1": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "d7fc0bf5f748426cac32ed61f0aa871e": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "8634ce12ee3d437785dcce172e0ccb9b": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_8323e4f2afc341f09152e882805b8af1", "placeholder": "\u200b", "style": "IPY_MODEL_d7fc0bf5f748426cac32ed61f0aa871e", "tabbable": null, "tooltip": null, "value": "Processing\u2007data\u2007batches:\u2007100%"}}, "ec0927122be64c52a734febe48d7bc77": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "5aa7201f9536446badc5157be8dc5d7c": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "95c732d9a6d7441aa79578c0c7d52cf0": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_ec0927122be64c52a734febe48d7bc77", "placeholder": "\u200b", "style": "IPY_MODEL_5aa7201f9536446badc5157be8dc5d7c", "tabbable": null, "tooltip": null, "value": "\u20071/1\u2007[00:22&lt;00:00,\u200722.43s/it]"}}, "e25b74d6c58d42438a5b0d5343201bbc": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "19dd61b1edb74ad0bda799867d796d3e": {"model_name": "HBoxModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HBoxView", "box_style": "", "children": ["IPY_MODEL_8634ce12ee3d437785dcce172e0ccb9b", "IPY_MODEL_9b2ae9307ed44c5ebbf5e2867bc2cf46", "IPY_MODEL_95c732d9a6d7441aa79578c0c7d52cf0"], "layout": "IPY_MODEL_e25b74d6c58d42438a5b0d5343201bbc", "tabbable": null, "tooltip": null}}, "83ed2658235841a3b037bb567c650c9d": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "b35575e47395486d97b798e23fb1b21a": {"model_name": "ProgressStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "ProgressStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "bar_color": null, "description_width": ""}}, "c7d9b4dced644bf4ba8464122de75265": {"model_name": "FloatProgressModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "FloatProgressModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "ProgressView", "bar_style": "", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_83ed2658235841a3b037bb567c650c9d", "max": 500.0, "min": 0.0, "orientation": "horizontal", "style": "IPY_MODEL_b35575e47395486d97b798e23fb1b21a", "tabbable": null, "tooltip": null, "value": 500.0}}, "1e4170d705124b0593db793d40e70161": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "89ca6a673e304aaf971e30181ac8c5bd": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "066375ee1dd14136816f694e2ced8ed6": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_1e4170d705124b0593db793d40e70161", "placeholder": "\u200b", "style": "IPY_MODEL_89ca6a673e304aaf971e30181ac8c5bd", "tabbable": null, "tooltip": null, "value": "Optimizing\u2007batch:\u2007100%"}}, "b76aee9494004f8da7b8901a52f8ca0e": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "d38e88213c174d3b8059c2ece38a4f84": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "8d7873cd7176466485dd7c0ea1fcaa61": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_b76aee9494004f8da7b8901a52f8ca0e", "placeholder": "\u200b", "style": "IPY_MODEL_d38e88213c174d3b8059c2ece38a4f84", "tabbable": null, "tooltip": null, "value": "\u2007499/500\u2007[00:22&lt;00:00,\u200722.81it/s,\u2007loss=1.29e+3]"}}, "07b34bdcb1674d9e92200273d0d969bb": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": "hidden", "width": null}}, "db3d13a1382a4ce6a1050f7226741f66": {"model_name": "HBoxModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HBoxView", "box_style": "", "children": ["IPY_MODEL_066375ee1dd14136816f694e2ced8ed6", "IPY_MODEL_c7d9b4dced644bf4ba8464122de75265", "IPY_MODEL_8d7873cd7176466485dd7c0ea1fcaa61"], "layout": "IPY_MODEL_07b34bdcb1674d9e92200273d0d969bb", "tabbable": null, "tooltip": null}}, "4b24ab4fe64c4392aa5a6d738fd7e190": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "6e61c1268af0496abd05ef7af51ac1ab": {"model_name": "ProgressStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "ProgressStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "bar_color": null, "description_width": ""}}, "34e40d890fed4ea9a9239c47222fb15f": {"model_name": "FloatProgressModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "FloatProgressModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "ProgressView", "bar_style": "success", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_4b24ab4fe64c4392aa5a6d738fd7e190", "max": 1.0, "min": 0.0, "orientation": "horizontal", "style": "IPY_MODEL_6e61c1268af0496abd05ef7af51ac1ab", "tabbable": null, "tooltip": null, "value": 1.0}}, "19b82af23da742059948dd5a6b07025c": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "ebd339e4055241ab863b2970d89aa3b3": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "63a5b88a9f2846fead5a1180315e018e": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_19b82af23da742059948dd5a6b07025c", "placeholder": "\u200b", "style": "IPY_MODEL_ebd339e4055241ab863b2970d89aa3b3", "tabbable": null, "tooltip": null, "value": "Processing\u2007data\u2007batches:\u2007100%"}}, "f2ab45ee431344f0afdda77edf98c2e6": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "22dfc0471fd840c392e04809fab1c2e2": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "cdb5e82f7dd64a4f8de8202d93df6d6e": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_f2ab45ee431344f0afdda77edf98c2e6", "placeholder": "\u200b", "style": "IPY_MODEL_22dfc0471fd840c392e04809fab1c2e2", "tabbable": null, "tooltip": null, "value": "\u20071/1\u2007[00:22&lt;00:00,\u200722.76s/it]"}}, "928b61be92a34208a373cb24e900e9bb": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "b70088858b9c4dd9a517cbb293525d35": {"model_name": "HBoxModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HBoxView", "box_style": "", "children": ["IPY_MODEL_63a5b88a9f2846fead5a1180315e018e", "IPY_MODEL_34e40d890fed4ea9a9239c47222fb15f", "IPY_MODEL_cdb5e82f7dd64a4f8de8202d93df6d6e"], "layout": "IPY_MODEL_928b61be92a34208a373cb24e900e9bb", "tabbable": null, "tooltip": null}}, "b3fd4c99e13f48e4add60161c7de3c85": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "567b861e97574d72ae81342ed88946ee": {"model_name": "ProgressStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "ProgressStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "bar_color": null, "description_width": ""}}, "27a96c394dbe42759b298e207d52c615": {"model_name": "FloatProgressModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "FloatProgressModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "ProgressView", "bar_style": "", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_b3fd4c99e13f48e4add60161c7de3c85", "max": 500.0, "min": 0.0, "orientation": "horizontal", "style": "IPY_MODEL_567b861e97574d72ae81342ed88946ee", "tabbable": null, "tooltip": null, "value": 500.0}}, "701c56febb3747be8819c8392691296e": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "86bfac3f25474ada85b65b846b047101": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "8fa0169562eb4d618e054ed398ff3e82": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_701c56febb3747be8819c8392691296e", "placeholder": "\u200b", "style": "IPY_MODEL_86bfac3f25474ada85b65b846b047101", "tabbable": null, "tooltip": null, "value": "Optimizing\u2007batch:\u2007100%"}}, "81280c65ac2e4b098037afbf06b2b77e": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "c8e0a079f5a344edab9cb077e94d2948": {"model_name": "HTMLStyleModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "df6457375a784cd48571aafd191e07eb": {"model_name": "HTMLModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_81280c65ac2e4b098037afbf06b2b77e", "placeholder": "\u200b", "style": "IPY_MODEL_c8e0a079f5a344edab9cb077e94d2948", "tabbable": null, "tooltip": null, "value": "\u2007499/500\u2007[00:22&lt;00:00,\u200722.67it/s,\u2007loss=1.29e+3]"}}, "09bcfab1d6f144b6be1f4b8250ab8f71": {"model_name": "LayoutModel", "model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": "hidden", "width": null}}, "fa1b06601c454c768a74221d0c652078": {"model_name": "HBoxModel", "model_module": "@jupyter-widgets/controls", "model_module_version": "2.0.0", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/controls", "_model_module_version": "2.0.0", "_model_name": "HBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets/controls", "_view_module_version": "2.0.0", "_view_name": "HBoxView", "box_style": "", "children": ["IPY_MODEL_8fa0169562eb4d618e054ed398ff3e82", "IPY_MODEL_27a96c394dbe42759b298e207d52c615", "IPY_MODEL_df6457375a784cd48571aafd191e07eb"], "layout": "IPY_MODEL_09bcfab1d6f144b6be1f4b8250ab8f71", "tabbable": null, "tooltip": null}}}, "version_major": 2, "version_minor": 0}</script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script crossorigin="anonymous" data-jupyter-widgets-cdn="https://cdn.jsdelivr.net/npm/" src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@1.0.6/dist/embed-amd.js"></script>
+    </body>
+</html>

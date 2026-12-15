@@ -1,0 +1,294 @@
+prfmodel.impulse.HRFLibraryImpulse
+==================================
+
+.. py:class:: prfmodel.impulse.HRFLibraryImpulse(duration: float = 50.0, offset: float = 0.0, resolution: float | None = None, norm: str | None = 'sum', default_parameters: dict[str, float] | None = None)
+
+
+
+   Impulse model that selects or interpolates a hemodynamic response function (HRF) from a library of canonical HRFs.
+
+   The library contains 20 canonical HRFs from GLMsingle [1]_ that span the range of HRF shapes observed in the
+   Natural Scenes Dataset [2]_, ordered from early to late time-to-peak. The model has a single parameter:
+   `hrf_shape` is a continuous position in the library (from 0 to 19). Whole numbers select an HRF from the
+   library, values in between interpolate between neighbouring HRFs.
+
+   :param duration: The duration of the impulse response (in seconds). The default covers the full library, whose slowest HRFs
+                    have not fully returned to zero after 32 seconds.
+   :type duration: float, default=50.0
+   :param offset: The offset of the impulse response (in seconds).
+   :type offset: float, default=0.0
+   :param resolution: The time resolution of the impulse response (in seconds), that is the interval between two points at
+                      which the impulse response function is evaluated. If `None` (the default), a canonical model samples the
+                      impulse response at the frame duration of its stimulus, and the impulse response is sampled at
+                      :data:`~prfmodel.impulse.base.DEFAULT_RESOLUTION` (1 second) when the impulse model is used on its own.
+                      See :meth:`~prfmodel.impulse.base.BaseImpulse.at_resolution`.
+   :type resolution: float, optional
+   :param norm: The normalization of the response. Can be `"sum"` (default), `"mean"`, `"max"`, `"norm"`, or
+                `None`. If `None`, no normalization is performed. See :doc:`Important details </important_details>`.
+   :type norm: str, optional, default="sum"
+   :param default_parameters: Dictionary with scalar default parameter values or name of default parameter set.
+                              Dictionary keys must be valid parameter names. Default values are overridden by user-supplied parameters
+                              in the :meth:`__call__` method.
+   :type default_parameters: dict of float or str, optional
+
+   .. rubric:: Notes
+
+   Parameter `hrf_shape` must be between 0 and 19. Because neighbouring HRFs in the library are similar, it acts as
+   a continuous dial from fast to slow HRFs. Between whole numbers, the response is interpolated along the library
+   with a uniform Catmull-Rom spline [3]_:
+
+   - `hrf_shape` `s` lies in the segment from HRF `k = floor(s)` to HRF `k + 1`, at position `u = s - k`. For
+     example, `s = 7.3` lies 30% of the way from HRF 7 to HRF 8.
+   - The response is a weighted sum of the four HRFs around this segment, `k - 1`, `k`, `k + 1`, and `k + 2`.
+     For `s = 7.3`, this is `-0.074 * HRF_6 + 0.816 * HRF_7 + 0.290 * HRF_8 - 0.032 * HRF_9`.
+   - The weights depend only on `u`, so the same weights apply to every time frame. In other words, the spline
+     interpolates between HRFs, never along time.
+
+   At whole numbers, the weights select a single HRF, so the interpolation reproduces the library exactly. The
+   spline passes through the library HRFs smoothly (its derivative with respect to `hrf_shape` is continuous),
+   which makes `hrf_shape` estimable with stochastic gradient descent.
+
+   The first and the last segment lack one of their four HRFs: HRF -1 and HRF 20 do not exist. The model invents
+   them by continuing the trend at both ends of the library for one more step, `HRF_-1 = 2 * HRF_0 - HRF_1` and
+   `HRF_20 = 2 * HRF_19 - HRF_18`. They only shape the response between 0 and 1 and between 18 and 19, and never
+   contribute at whole numbers.
+
+   A typical workflow first finds the best fitting library HRF for each unit with a grid search, by adding
+   `"hrf_shape": np.arange(20)` to the parameter values of a :class:`~prfmodel.fitters.GridFitter`, and then
+   refines `hrf_shape` together with the other parameters with a :class:`~prfmodel.fitters.SGDFitter`.
+
+   During this refinement, `hrf_shape` should be constrained to the library. Stochastic gradient descent knows
+   nothing about the valid range of a parameter, so a step can move `hrf_shape` below 0 or above 19. There, the model
+   clips `hrf_shape` to the nearest end of the library, so the gradient is zero and the estimate gets stuck at an
+   invalid value. A :class:`~prfmodel.fitters.adapter.ParameterConstraint` with `lower=0.0` and `upper=19.0` in the
+   adapter of the :class:`~prfmodel.fitters.SGDFitter` prevents this: the optimizer works on an unbounded scale, and
+   every value on that scale maps to a position strictly inside the library. Grid search estimates at the ends of
+   the library (0 or 19) lie on a bound, so also set `margin` (e.g., 0.001) to move them slightly inside. See the
+   example below.
+
+   The library is sampled every 0.1 seconds from 0 to 50 seconds. The model resamples it at its time frames by
+   linear interpolation. The response is zero at frames outside of this range.
+
+   The library is distributed with GLMsingle under the BSD 3-Clause License, Copyright (c) 2021, Kendrick Kay. See
+   :doc:`Copyright </copyright>`.
+
+   .. rubric:: References
+
+   .. [1] Prince, J. S., Charest, I., Kurzawski, J. W., Pyles, J. A., Tarr, M. J., & Kay, K. N. (2022). Improving
+       the accuracy of single-trial fMRI response estimates using GLMsingle. *eLife*, 11, e77599.
+       https://doi.org/10.7554/eLife.77599
+   .. [2] Allen, E. J., St-Yves, G., Wu, Y., Breedlove, J. L., Prince, J. S., Dowdle, L. T., ... & Kay, K. N.
+       (2022). A massive 7T fMRI dataset to bridge cognitive neuroscience and artificial intelligence. *Nature
+       Neuroscience*, 25(1), 116-126. https://doi.org/10.1038/s41593-021-00962-x
+   .. [3] Catmull, E., & Rom, R. (1974). A class of local interpolating splines. In R. E. Barnhill & R. F.
+       Riesenfeld (Eds.), *Computer Aided Geometric Design* (pp. 317-326). Academic Press.
+
+   .. rubric:: Examples
+
+   Predict the impulse responses of the first and last HRF in the library.
+
+   >>> import pandas as pd
+   >>> impulse_model = HRFLibraryImpulse()
+   >>> params = pd.DataFrame({"hrf_shape": [0, 19]})
+   >>> resp = impulse_model(params)
+   >>> print(resp.shape)  # (num_units, num_frames)
+   (2, 50)
+
+   Find the best fitting HRF for each unit with a grid search.
+
+   >>> import numpy as np
+   >>> from prfmodel.examples import load_2d_prf_bar_stimulus
+   >>> from prfmodel.fitters import GridFitter
+   >>> from prfmodel.models.prf import Gaussian2DPRFModel
+   >>> stimulus = load_2d_prf_bar_stimulus()
+   >>> model = Gaussian2DPRFModel(impulse_model=HRFLibraryImpulse(), scaling_model=None)
+   >>> fitter = GridFitter(model=model, stimulus=stimulus)
+   >>> data = np.random.default_rng(0).standard_normal((1, stimulus.design.shape[0]))
+   >>> param_values = {"mu_y": [0.0], "mu_x": [0.0], "sigma": [1.0], "hrf_shape": np.arange(20)}
+   >>> history, params_grid = fitter.fit(data, param_values)
+   >>> print(list(params_grid.columns))
+   ['mu_y', 'mu_x', 'sigma', 'hrf_shape']
+
+   Keep `hrf_shape` inside the library when refining the grid search estimates with stochastic gradient descent.
+
+   >>> from prfmodel.fitters import SGDFitter
+   >>> from prfmodel.fitters.adapter import Adapter, ParameterConstraint
+   >>> hrf_shape_constraint = ParameterConstraint(["hrf_shape"], lower=0.0, upper=19.0, margin=0.001)
+   >>> sgd_fitter = SGDFitter(model=model, stimulus=stimulus, adapter=Adapter([hrf_shape_constraint]))
+
+
+   .. py:method:: __call__(parameters: pandas.DataFrame, dtype: str | None = None) -> numpy.ndarray
+
+      Compute the impulse response.
+
+      This is the public entry point. It merges :attr:`default_parameters` into `parameters`, validates the
+      result, converts it to tensors and delegates to :meth:`call`, then returns the result as a
+      :class:`numpy.ndarray`. Subclasses implement :meth:`call`. Use :meth:`call` when a backend tensor is
+      required.
+
+      :param parameters: Dataframe with columns containing different model parameters and rows containing parameter values
+                         for different units. Parameter values override default parameters.
+      :type parameters: pandas.DataFrame
+      :param dtype: The dtype of the prediction result. If `None` (the default), uses the dtype from
+                    :func:`prfmodel.utils.get_dtype`.
+      :type dtype: str, optional
+
+      :returns: The predicted model response with shape `(num_units, num_frames)` and dtype `dtype`.
+      :rtype: numpy.ndarray
+
+      :raises ValueError: If `parameters` is missing one or more of :attr:`parameter_names`.
+
+
+
+   .. py:method:: at_resolution(resolution: float) -> BaseImpulse
+
+      Get the impulse model sampled at a time resolution unless it has an explicit resolution.
+
+      Canonical models call this method with the frame duration of their stimulus, so that an impulse model
+      without an explicit :attr:`resolution` is sampled at the same rate as the stimulus.
+
+      :param resolution: The time resolution (in seconds) to sample the impulse response at if :attr:`resolution` is `None`.
+      :type resolution: float
+
+      :returns: The impulse model itself if :attr:`resolution` is set. Otherwise, a copy of the impulse model with
+                `resolution` as its time resolution. The copy is created once per resolution and reused afterwards.
+      :rtype: BaseImpulse
+
+      .. rubric:: Examples
+
+      >>> from prfmodel.impulse import TwoGammaImpulse
+      >>> impulse_model = TwoGammaImpulse()
+      >>> impulse_model.at_resolution(1.5).resolution
+      1.5
+      >>> impulse_model.resolution is None
+      True
+      >>> TwoGammaImpulse(resolution=0.5).at_resolution(1.5).resolution
+      0.5
+
+
+
+   .. py:method:: call(parameters: prfmodel.utils.TensorFrame) -> prfmodel.typing.Tensor
+
+      Predict the impulse response.
+
+      :param parameters: Model parameters as tensors, supporting the same column selection as a :class:`pandas.DataFrame`. :attr:`default_parameters` must already be merged in.
+      :type parameters: TensorFrame
+
+      :returns: The predicted impulse response with shape `(num_units, num_frames)`.
+      :rtype: :data:`prfmodel.typing.Tensor`
+
+
+
+   .. py:method:: check_parameter_names(parameters: pandas.DataFrame) -> None
+
+      Check that required parameter names are supplied.
+
+      If not already present, adds default parameter columns to ``parameters``.
+
+      :param parameters: Dataframe with columns containing different model parameters and rows containing parameter values
+                         for different units.
+      :type parameters: pandas.DataFrame
+
+      :raises ValueError: When a parameter name in the :attr:`parameters_names` attribute is not a column in ``parameters``.
+
+
+
+   .. py:method:: check_parameter_values(parameters: pandas.DataFrame) -> None
+
+      Check that the parameter values lie inside the domain the model is defined on.
+
+      If not already present, adds default parameter columns to ``parameters``.
+
+      :param parameters: Dataframe with columns containing different model parameters and rows containing parameter values
+                         for different units.
+      :type parameters: pandas.DataFrame
+
+      :raises ValueError: When `hrf_shape` is not between 0 and 19.
+
+
+
+   .. py:method:: get_consumed_parameter_names(parameters: pandas.DataFrame) -> list[str]
+
+      Return the parameter names the model reads from ``parameters``.
+
+      A name covered by :attr:`default_parameters` is only read when the caller supplies a column for it;
+      otherwise the default is merged in further down and the column would be absent here.
+
+      :param parameters: Dataframe with columns containing different model parameters and rows containing parameter values
+                         for different units.
+      :type parameters: pandas.DataFrame
+
+      :returns: Names of the parameters the model reads from ``parameters``.
+      :rtype: list of str
+
+
+
+   .. py:method:: get_frames(dtype: str | None = None) -> prfmodel.typing.Tensor
+
+      Build the time frames at which the impulse response function is evaluated.
+
+      :param dtype: The dtype of the prediction result. If `None` (the default), uses the dtype from
+                    :func:`prfmodel.utils.get_dtype`.
+      :type dtype: str, optional
+
+      :returns: Time frames of shape `(1, num_frames)` and dtype `dtype`. The first frame is at
+                `offset` and frames are spaced `resolution` apart (or :data:`DEFAULT_RESOLUTION` apart if
+                `resolution` is `None`).
+      :rtype: :data:`prfmodel.typing.Tensor`
+
+      .. rubric:: Notes
+
+      The time frames are cached as a `numpy.ndarray` rather than as a backend tensor, and converted on every
+      call.
+
+
+
+   .. py:method:: get_library(dtype: str | None = None) -> prfmodel.typing.Tensor
+
+      Get the HRF library resampled at the time frames of the model.
+
+      :param dtype: The dtype of the prediction result. If `None` (the default), uses the dtype from
+                    :func:`prfmodel.utils.get_dtype`.
+      :type dtype: str, optional
+
+      :returns: The unnormalized HRF library with shape `(20, num_frames)`.
+      :rtype: :data:`prfmodel.typing.Tensor`
+
+
+
+   .. py:property:: duration
+      :type: float
+
+
+      The duration of the impulse response (in seconds). Read-only.
+
+
+   .. py:property:: num_frames
+      :type: int
+
+
+      The total number of time frames at which the impulse response function is evaluated.
+
+
+   .. py:property:: offset
+      :type: float
+
+
+      The offset of the impulse response (in seconds). Read-only.
+
+
+   .. py:property:: parameter_names
+      :type: list[str]
+
+
+      `hrf_shape`.
+
+      :type: Parameter names are
+
+
+   .. py:property:: resolution
+      :type: float | None
+
+
+      The time resolution of the impulse response (in seconds) or `None` if it is not set. Read-only.
+

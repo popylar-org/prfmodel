@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="author" title="About these documents" href="../../../about.html"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="prfmodel.fitters.grid_values_1d_prf" href="grid_values_1d_prf.html"><link rel="prev" title="prfmodel.fitters.SGDFitter" href="SGDFitter.html">
+<link rel="author" title="About these documents" href="../../../about.html"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="copyright" title="Copyright" href="../../../copyright.html"><link rel="next" title="prfmodel.fitters.grid_values_1d_prf" href="grid_values_1d_prf.html"><link rel="prev" title="prfmodel.fitters.SGDFitter" href="SGDFitter.html">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>prfmodel.fitters.SGDHistory - prfmodel 0.2.0 documentation</title>
@@ -207,6 +207,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/diff_gaussians_prf_simulated.html">How to fit a Difference of Gaussians population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/div_norm_prf_simulated.html">How to fit a Divisive Normalization population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/csf_simulated.html">How to fit a contrast sensitivity model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/hrf_selection.html">How the hemodynamic response function shapes the predicted response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/regressors.html">Adding regressors to a model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/sgd_adapter.html">How to fit models with stochastic gradient descent and parameter adapters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/tutorials/custom_models.html">Creating a custom model</a></li>
@@ -214,6 +215,7 @@
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../tutorials/examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/examples/prf_2d_fmri_visual.html">Fitting a 2D population receptive field model to fMRI data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../tutorials/examples/prf_2d_fmri_hrf_selection.html">Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/examples/prf_1d_fmri_numerosity.html">Fitting a 1D population receptive field model to fMRI data from a numerosity experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/examples/prf_2d_ecog_visual.html">Comparing 2D population receptive field models on ECoG data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../tutorials/examples/cf_fmri_visual.html">Fitting a connective field model to fMRI data from a visual experiment</a></li>
@@ -226,6 +228,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../development/backends.html">Backends</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../../../copyright.html">Copyright</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../about.html">About us</a></li>
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../../index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" checked="" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2 has-children"><a class="reference internal" href="../density/index.html">prfmodel.density</a><input aria-label="Toggle navigation of prfmodel.density" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -287,6 +290,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../impulse/DerivativeTwoGammaImpulse.html">DerivativeTwoGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../impulse/HRFLibraryImpulse.html">HRFLibraryImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../impulse/ShiftedGammaImpulse.html">ShiftedGammaImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../impulse/SustainedImpulse.html">SustainedImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../impulse/TransientImpulse.html">TransientImpulse</a></li>
@@ -547,7 +551,7 @@ off, so <cite>step</cite> and <cite>history</cite> simply grow longer rather tha
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
+                <a href="../../../copyright.html">Copyright</a> &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             

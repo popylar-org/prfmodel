@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="author" title="About these documents" href="about.html"><link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Tutorials &amp; Examples" href="tutorials/index.html"><link rel="prev" title="Getting started" href="getting_started.html">
+<link rel="author" title="About these documents" href="about.html"><link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="copyright" title="Copyright" href="copyright.html"><link rel="next" title="Tutorials &amp; Examples" href="tutorials/index.html"><link rel="prev" title="Getting started" href="getting_started.html">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Important details - prfmodel 0.2.0 documentation</title>
@@ -207,6 +207,7 @@
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/diff_gaussians_prf_simulated.html">How to fit a Difference of Gaussians population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/div_norm_prf_simulated.html">How to fit a Divisive Normalization population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/csf_simulated.html">How to fit a contrast sensitivity model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/hrf_selection.html">How the hemodynamic response function shapes the predicted response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/regressors.html">Adding regressors to a model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/sgd_adapter.html">How to fit models with stochastic gradient descent and parameter adapters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/tutorials/custom_models.html">Creating a custom model</a></li>
@@ -214,6 +215,7 @@
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="tutorials/examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_2d_fmri_visual.html">Fitting a 2D population receptive field model to fMRI data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_2d_fmri_hrf_selection.html">Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_1d_fmri_numerosity.html">Fitting a 1D population receptive field model to fMRI data from a numerosity experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/prf_2d_ecog_visual.html">Comparing 2D population receptive field models on ECoG data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="tutorials/examples/cf_fmri_visual.html">Fitting a connective field model to fMRI data from a visual experiment</a></li>
@@ -226,6 +228,7 @@
 <li class="toctree-l2"><a class="reference internal" href="development/backends.html">Backends</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="copyright.html">Copyright</a></li>
 <li class="toctree-l1"><a class="reference internal" href="about.html">About us</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="autoapi/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="autoapi/prfmodel/density/index.html">prfmodel.density</a><input aria-label="Toggle navigation of prfmodel.density" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -287,6 +290,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/DerivativeTwoGammaImpulse.html">DerivativeTwoGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/HRFLibraryImpulse.html">HRFLibraryImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/ShiftedGammaImpulse.html">ShiftedGammaImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/SustainedImpulse.html">SustainedImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/impulse/TransientImpulse.html">TransientImpulse</a></li>
@@ -477,18 +481,18 @@ we describe the choices that affect <strong>users</strong> directly in this sect
 <h2>Gaussian models use proper probability densities<a class="headerlink" href="#gaussian-models-use-proper-probability-densities" title="Link to this heading">¶</a></h2>
 <p>Some software packages that implement Gaussian population receptive field (pRF) models use unnormalized Gaussian
 densities to predict tuning profiles. That is, they use the density:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-280b7d02-8d5b-4520-b5f5-cd30f7579183">
-<div class="amsmath math notranslate nohighlight" id="equation-280b7d02-8d5b-4520-b5f5-cd30f7579183">
-<span class="eqno">(1)<a class="headerlink" href="#equation-280b7d02-8d5b-4520-b5f5-cd30f7579183" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-adfe6875-bb7c-4b45-a97f-4985d758e282">
+<div class="amsmath math notranslate nohighlight" id="equation-adfe6875-bb7c-4b45-a97f-4985d758e282">
+<span class="eqno">(1)<a class="headerlink" href="#equation-adfe6875-bb7c-4b45-a97f-4985d758e282" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 f(x) = e^{-\frac{\lVert x - \mu \rVert^2}{2 \sigma^2}},
 \end{equation}\]</div>
 </div>
 <p>that has a peak amplitude of <span class="math notranslate nohighlight">\(\max(f(x)) = 1\)</span>. Although this parameterization has advantages in some situations,
 we decided that all Gaussian models in prfmodel use proper densities that are normalized by their
 volume (see <a class="reference internal" href="autoapi/prfmodel/density/normal_density.html#prfmodel.density.normal_density" title="prfmodel.density.normal_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">normal_density()</span></code></a>):</p>
-<div class="math-wrapper amsmath docutils container" id="equation-f87372df-bcf3-426c-9e6c-8c89385c45b3">
-<div class="amsmath math notranslate nohighlight" id="equation-f87372df-bcf3-426c-9e6c-8c89385c45b3">
-<span class="eqno">(2)<a class="headerlink" href="#equation-f87372df-bcf3-426c-9e6c-8c89385c45b3" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-00d16337-3675-43a3-839e-010561b43da1">
+<div class="amsmath math notranslate nohighlight" id="equation-00d16337-3675-43a3-839e-010561b43da1">
+<span class="eqno">(2)<a class="headerlink" href="#equation-00d16337-3675-43a3-839e-010561b43da1" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 f(x) = \frac{1}{V} e^{-\frac{\lVert x - \mu \rVert^2}{2 \sigma^2}},
 \end{equation}\]</div>
 </div>
@@ -505,9 +509,9 @@ for the Gaussian 1D and 2D pRF models but also for difference of Gaussian and Ga
 models as well as Gaussian connective field models.</p>
 <p>It is possible to convert the amplitudes estimated with the proper density into those estimated with unnormalized
 density by dividing by the volume:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-fc22aefa-b1ff-4993-af2e-af4ec27598fc">
-<div class="amsmath math notranslate nohighlight" id="equation-fc22aefa-b1ff-4993-af2e-af4ec27598fc">
-<span class="eqno">(3)<a class="headerlink" href="#equation-fc22aefa-b1ff-4993-af2e-af4ec27598fc" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-936e249f-3a61-402e-b131-b751f24e59af">
+<div class="amsmath math notranslate nohighlight" id="equation-936e249f-3a61-402e-b131-b751f24e59af">
+<span class="eqno">(3)<a class="headerlink" href="#equation-936e249f-3a61-402e-b131-b751f24e59af" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 \beta_\text{unnorm} = \frac{\beta_\text{norm}}{V}.
 \end{equation}\]</div>
 </div>
@@ -529,9 +533,9 @@ in most other Python packages, e.g., NumPy. For spatial 3D pRF models, the order
 <p>Some software packages normalize stimulus-encoded model responses of spatial models by the
 size of the cells in the spatial grid. For example, for the Gaussian 2D pRF model in visual space, the stimulus-encoded
 response can be normalized as follows:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-08b8b270-972c-44f3-a2df-c749732264f0">
-<div class="amsmath math notranslate nohighlight" id="equation-08b8b270-972c-44f3-a2df-c749732264f0">
-<span class="eqno">(4)<a class="headerlink" href="#equation-08b8b270-972c-44f3-a2df-c749732264f0" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-892ef57d-5948-480c-bea5-25c0c86459f4">
+<div class="amsmath math notranslate nohighlight" id="equation-892ef57d-5948-480c-bea5-25c0c86459f4">
+<span class="eqno">(4)<a class="headerlink" href="#equation-892ef57d-5948-480c-bea5-25c0c86459f4" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 r(t) = \sum_{xy} g(x, y) \cdot S(t, x, y) dA,
 \end{equation}\]</div>
 </div>
@@ -569,9 +573,9 @@ parameters. With sum-normalization, a sustained stimulus with encoded response <
 <span class="math notranslate nohighlight">\(\beta \times r\)</span> (unit DC gain), making the amplitude easier to interpret. It also makes the amplitude approximately
 invariant to the resolution of the impulse response (the approximation improves with finer resolution).</p>
 <p>It is possible to convert impulse-sum-normalized into impulse-unnormalized amplitudes:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-69d0dbeb-fc51-4351-8444-7331091a768d">
-<div class="amsmath math notranslate nohighlight" id="equation-69d0dbeb-fc51-4351-8444-7331091a768d">
-<span class="eqno">(5)<a class="headerlink" href="#equation-69d0dbeb-fc51-4351-8444-7331091a768d" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-ed93e7c1-c6fa-4fda-93de-f88bebf10506">
+<div class="amsmath math notranslate nohighlight" id="equation-ed93e7c1-c6fa-4fda-93de-f88bebf10506">
+<span class="eqno">(5)<a class="headerlink" href="#equation-ed93e7c1-c6fa-4fda-93de-f88bebf10506" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 \beta_\text{unnorm} = \beta_\text{norm} / \sum_t h_\text{unnorm}(t),
 \end{equation}\]</div>
 </div>
@@ -709,7 +713,7 @@ responses) but it also couples amplitudes to impulse model parameters because it
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
+                <a href="copyright.html">Copyright</a> &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             

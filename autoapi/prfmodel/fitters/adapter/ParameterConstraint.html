@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="author" title="About these documents" href="../../../../about.html"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="prfmodel.fitters.adapter.ParameterTransform" href="ParameterTransform.html"><link rel="prev" title="prfmodel.fitters.adapter.Adapter" href="Adapter.html">
+<link rel="author" title="About these documents" href="../../../../about.html"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="copyright" title="Copyright" href="../../../../copyright.html"><link rel="next" title="prfmodel.fitters.adapter.ParameterTransform" href="ParameterTransform.html"><link rel="prev" title="prfmodel.fitters.adapter.Adapter" href="Adapter.html">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>prfmodel.fitters.adapter.ParameterConstraint - prfmodel 0.2.0 documentation</title>
@@ -207,6 +207,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/diff_gaussians_prf_simulated.html">How to fit a Difference of Gaussians population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/div_norm_prf_simulated.html">How to fit a Divisive Normalization population receptive field model to simulated data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/csf_simulated.html">How to fit a contrast sensitivity model to simulated data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/hrf_selection.html">How the hemodynamic response function shapes the predicted response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/regressors.html">Adding regressors to a model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/sgd_adapter.html">How to fit models with stochastic gradient descent and parameter adapters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/tutorials/custom_models.html">Creating a custom model</a></li>
@@ -214,6 +215,7 @@
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../../tutorials/examples/index.html">Examples</a><input aria-label="Toggle navigation of Examples" class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" role="switch" type="checkbox"/><label for="toctree-checkbox-3"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/examples/prf_2d_fmri_visual.html">Fitting a 2D population receptive field model to fMRI data from a visual experiment</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/examples/prf_2d_fmri_hrf_selection.html">Estimating the hemodynamic response function for each vertex in fMRI data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/examples/prf_1d_fmri_numerosity.html">Fitting a 1D population receptive field model to fMRI data from a numerosity experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/examples/prf_2d_ecog_visual.html">Comparing 2D population receptive field models on ECoG data from a visual experiment</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../tutorials/examples/cf_fmri_visual.html">Fitting a connective field model to fMRI data from a visual experiment</a></li>
@@ -226,6 +228,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../../development/backends.html">Backends</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../copyright.html">Copyright</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../about.html">About us</a></li>
 <li class="toctree-l1 current has-children"><a class="reference internal" href="../../../index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" checked="" class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" role="switch" type="checkbox"/><label for="toctree-checkbox-5"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../density/index.html">prfmodel.density</a><input aria-label="Toggle navigation of prfmodel.density" class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" role="switch" type="checkbox"/><label for="toctree-checkbox-6"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -287,6 +290,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../impulse/DerivativeTwoGammaImpulse.html">DerivativeTwoGammaImpulse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../impulse/HRFLibraryImpulse.html">HRFLibraryImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../impulse/ShiftedGammaImpulse.html">ShiftedGammaImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../impulse/SustainedImpulse.html">SustainedImpulse</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../impulse/TransientImpulse.html">TransientImpulse</a></li>
@@ -472,8 +476,8 @@
 <h1>prfmodel.fitters.adapter.ParameterConstraint<a class="headerlink" href="#prfmodel-fitters-adapter-parameterconstraint" title="Link to this heading">¶</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="prfmodel.fitters.adapter.ParameterConstraint">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">prfmodel.fitters.adapter.</span></span><span class="sig-name descname"><span class="pre">ParameterConstraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter_names</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">collections.abc.Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bound_fun</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><span class="pre">collections.abc.Callable</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#prfmodel.fitters.adapter.ParameterConstraint" title="Link to this definition">¶</a></dt>
-<dd><p>Constrain parameters to lower or upper bounds.</p>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">prfmodel.fitters.adapter.</span></span><span class="sig-name descname"><span class="pre">ParameterConstraint</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter_names</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">collections.abc.Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bound_fun</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><span class="pre">collections.abc.Callable</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#prfmodel.fitters.adapter.ParameterConstraint" title="Link to this definition">¶</a></dt>
+<dd><p>Constrain parameters to a lower bound, an upper bound, or both.</p>
 <p>Maps a bounded parameter onto an unbounded scale that a gradient-based optimizer can explore freely, and maps it
 back onto the bounded scale to make model predictions. <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.transform" title="prfmodel.fitters.adapter.ParameterConstraint.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a> takes a value on the natural (bounded)
 scale and returns its unbounded counterpart; <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.inverse" title="prfmodel.fitters.adapter.ParameterConstraint.inverse"><code class="xref py py-meth docutils literal notranslate"><span class="pre">inverse()</span></code></a> does the reverse. This is the same direction
@@ -488,17 +492,24 @@ where the optimizer moves.</p>
 dynamic lower bound. An argument of type <cite>float</cite> will be used as a static lower bound.</p></li>
 <li><p><strong>upper</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Upper bound of parameter constraint. If the argument has type <cite>str</cite>, it will use another parameter as the
 dynamic upper bound. An argument of type <cite>float</cite> will be used as a static upper bound.</p></li>
-<li><p><strong>bound_fun</strong> (<em>Callable</em><em>, </em><em>optional</em>) – Function to apply to the lower or upper bound before applying the constraint.</p></li>
+<li><p><strong>bound_fun</strong> (<em>Callable</em><em>, </em><em>optional</em>) – Function to apply to the lower and upper bound before applying the constraint.</p></li>
+<li><p><strong>margin</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Only for a constraint with both a lower and an upper bound. If given, starting values closer to a bound than
+<cite>margin</cite> times the distance between the bounds (including values exactly on a bound) are moved to that
+distance inside, for example, grid search estimates at the edge of the grid. Must be greater than 0 and less
+than 0.5; 0.001 is a good choice in most cases. If <cite>None</cite> (the default), starting values must lie strictly
+between the bounds, as with a single bound. See Notes.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#NotImplementedError" title="(in Python v3.15)"><strong>NotImplementedError</strong></a> – When both a lower and upper bound are specified.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If neither a lower nor an upper bound is given, if both bounds are numbers and the lower bound is not less
+than the upper bound, if <cite>margin</cite> is outside of its range, or if <cite>margin</cite> is given with only one bound.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <p>Instances of this class can be used inside an <a class="reference internal" href="Adapter.html#prfmodel.fitters.adapter.Adapter" title="prfmodel.fitters.adapter.Adapter"><code class="xref py py-class docutils literal notranslate"><span class="pre">Adapter</span></code></a> object to constrain
-specific parameters during model fitting using an exponential transformation. With a lower bound <span class="math notranslate nohighlight">\(L\)</span>, the
-two directions are:</p>
+specific parameters during model fitting.</p>
+<p><strong>One bound.</strong> The constraint uses an exponential transformation. With a lower bound <span class="math notranslate nohighlight">\(L\)</span>, the two
+directions are:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\mathrm{transform}(x) = \log(x - L), \qquad \mathrm{inverse}(u) = e^{u} + L\]</div>
@@ -510,13 +521,30 @@ two directions are:</p>
 </div>
 <p>The bound is <strong>open</strong>: <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.transform" title="prfmodel.fitters.adapter.ParameterConstraint.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a> requires values that strictly satisfy the constraint and raises a
 <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a> otherwise, because a value sitting exactly on the bound has no finite counterpart on the
-unbounded scale. Initial values must therefore be chosen strictly inside the bound, not on it.</p>
-<p><a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.inverse" title="prfmodel.fitters.adapter.ParameterConstraint.inverse"><code class="xref py py-meth docutils literal notranslate"><span class="pre">inverse()</span></code></a> is total: every finite input maps to a value satisfying the bound, which is what lets an
-optimizer explore freely without ever handing the model an invalid parameter. Note that in finite precision the
-exponential eventually underflows relative to the bound, so a value far enough out rounds onto the bound exactly
-rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in <cite>float32</cite>). The bound is
-never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly <code class="docutils literal notranslate"><span class="pre">0.0</span></code> on a
-parameter that is divided by, such as a Gaussian width, is better set to a small positive value.</p>
+unbounded scale. Starting values must therefore be chosen strictly inside the bound, not on it.</p>
+<p><strong>Both bounds.</strong> The constraint uses a scaled logit transformation, whose inverse is a scaled logistic function
+(sigmoid). The logistic function maps any number into the range from 0 to 1, which is stretched and shifted to
+the range from <span class="math notranslate nohighlight">\(L\)</span> to <span class="math notranslate nohighlight">\(U\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\mathrm{transform}(x) = \log\frac{x - L}{U - x}, \qquad
+\mathrm{inverse}(u) = L + \frac{U - L}{1 + e^{-u}}\]</div>
+</div>
+<p>For example, with <span class="math notranslate nohighlight">\(L = 0\)</span> and <span class="math notranslate nohighlight">\(U = 2\)</span>, the value 0.5 lies a quarter of the way between the bounds
+and corresponds to <span class="math notranslate nohighlight">\(u = \log(0.5 / 1.5) = -1.1\)</span> on the unbounded scale. As with a single bound, the bounds
+are <strong>open</strong>: they have no finite counterpart on the unbounded scale, so by default <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.transform" title="prfmodel.fitters.adapter.ParameterConstraint.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a> raises a
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a> for starting values on or beyond a bound.</p>
+<p>Starting values on a bound are common after a grid search whose grid includes the bounds. Instead of moving
+them inside by hand, set <cite>margin</cite>: <a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.transform" title="prfmodel.fitters.adapter.ParameterConstraint.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a> then moves starting values that lie within the margin of a
+bound slightly inside. This is a numerical fix, not a change of the bounds: close to a bound, the logistic
+function is so flat that the gradient almost vanishes, so the margin should be small but not tiny. Values
+beyond a bound still raise.</p>
+<p><a class="reference internal" href="#prfmodel.fitters.adapter.ParameterConstraint.inverse" title="prfmodel.fitters.adapter.ParameterConstraint.inverse"><code class="xref py py-meth docutils literal notranslate"><span class="pre">inverse()</span></code></a> accepts any finite value on the unbounded scale and maps it to a value that satisfies the bounds.
+This lets an optimizer explore freely without ever handing the model an invalid parameter. Note that in finite
+precision the exponential eventually underflows relative to the bound, so a value far enough out rounds onto the
+bound exactly rather than merely approaching it (beyond roughly 15 units for a bound of order 1 in <cite>float32</cite>). The
+bound is never crossed, but a parameter can become numerically equal to it, so a lower bound of exactly <code class="docutils literal notranslate"><span class="pre">0.0</span></code>
+on a parameter that is divided by, such as a Gaussian width, is better set to a small positive value.</p>
 <p class="rubric">Examples</p>
 <p>Constrain a parameter to be greater than another parameter.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -560,6 +588,26 @@ an optimizer relies on: it can propose any real number and still yield a valid p
 <span class="gp">&gt;&gt;&gt; </span><span class="n">params_transformed</span> <span class="o">=</span> <span class="n">constraint</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">params_inverse</span> <span class="o">=</span> <span class="n">constraint</span><span class="o">.</span><span class="n">inverse</span><span class="p">(</span><span class="n">params_transformed</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">params_inverse</span><span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">],</span> <span class="n">params</span><span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Constrain a parameter to lie between two fixed values. By default, starting values on a bound raise an error.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">params</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;n&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">constraint</span> <span class="o">=</span> <span class="n">ParameterConstraint</span><span class="p">(</span><span class="n">parameter_names</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;n&quot;</span><span class="p">],</span> <span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">constraint</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">    </span><span class="o">...</span>
+<span class="gr">ValueError</span>: <span class="n">Parameter &#39;n&#39; must lie strictly between 0 and 2, ...</span>
+</pre></div>
+</div>
+<p>With a margin, values inside the bounds are unchanged after a round trip, and values on a bound are moved
+inside by the margin (here 0.01 of the distance between the bounds).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">constraint</span> <span class="o">=</span> <span class="n">ParameterConstraint</span><span class="p">(</span><span class="n">parameter_names</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;n&quot;</span><span class="p">],</span> <span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">upper</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="mf">0.01</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">params_inverse</span> <span class="o">=</span> <span class="n">constraint</span><span class="o">.</span><span class="n">inverse</span><span class="p">(</span><span class="n">constraint</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">&quot;float64&quot;</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">&quot;float64&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">params_inverse</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+<span class="go">      n</span>
+<span class="go">0  0.02</span>
+<span class="go">1  0.50</span>
+<span class="go">2  1.98</span>
 </pre></div>
 </div>
 <dl class="py method">
@@ -616,8 +664,10 @@ the caller computes in. Ignored for a <a class="reference internal" href="../../
 <dd class="field-odd"><p>pd.DataFrame</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a dynamic bound is not a column in <cite>parameters</cite>, or if any value in <cite>parameter_names</cite> lies on or
-beyond its bound. The bound is open, so starting values must be strictly inside it.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a dynamic bound is not a column in <cite>parameters</cite>, if a dynamic lower bound is not less than its upper
+bound, or if any value in <cite>parameter_names</cite> lies on or beyond its bound, because the bounds are open.
+With two bounds and a <cite>margin</cite>, values on or close to a bound are moved inside instead (see
+<code class="xref py py-class docutils literal notranslate"><span class="pre">ParameterConstraint</span></code>).</p>
 </dd>
 </dl>
 </dd></dl>
@@ -655,7 +705,7 @@ beyond its bound. The bound is open, so starting values must be strictly inside 
         <div class="bottom-of-page">
           <div class="left-details">
             <div class="copyright">
-                Copyright &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
+                <a href="../../../../copyright.html">Copyright</a> &#169; 2026, Netherlands eScience Center, Vrije Universiteit Amsterdam, Netherlands Institute for Neuroscience
             </div>
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
