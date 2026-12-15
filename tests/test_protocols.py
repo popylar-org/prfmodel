@@ -25,6 +25,14 @@ class _DummyModelWithDefault(ModelProtocol):
         return ["a", "b"]
 
 
+class _DummyDiscreteModel(ModelProtocol):
+    _discrete_parameter_names: tuple[str, ...] = ("index",)
+
+    @property
+    def parameter_names(self) -> list[str]:
+        return ["index", "width"]
+
+
 class _DummyCompositeModel(CompositeModelProtocol):
     def __init__(self, **models: dict[str, ModelProtocol]):
         self._models = models
@@ -87,6 +95,14 @@ class TestModelProtocol(ModelProtocolTestSetup):
         """Create a dummy model instance."""
         return _DummyModel()
 
+    def test_discrete_parameter_names_empty_by_default(self, model: ModelProtocol):
+        """Test that a model that declares no discrete parameters has none."""
+        assert model.discrete_parameter_names == []
+
+    def test_discrete_parameter_names(self):
+        """Test that a model returns the discrete parameters it declares."""
+        assert _DummyDiscreteModel().discrete_parameter_names == ["index"]
+
 
 class TestCompositeModelProtocol(ModelProtocolTestSetup):
     """Tests for CompositeModelProtocol class."""
@@ -106,6 +122,15 @@ class TestCompositeModelProtocol(ModelProtocolTestSetup):
         """Test that setter raise error when a model does not inherit from 'ModelProtocol'."""
         with pytest.raises(TypeError, match=r"inherit.*ModelProtocol"):
             model.models = {"dummy": object()}
+
+    def test_discrete_parameter_names_collected_from_submodels(self):
+        """Test that a composite model collects the discrete parameters of its submodels without duplicates."""
+        model = _DummyCompositeModel(
+            continuous=_DummyModel(),
+            discrete=_DummyDiscreteModel(),
+            discrete_again=_DummyDiscreteModel(),
+        )
+        assert model.discrete_parameter_names == ["index"]
 
     def test_get_consumed_parameter_names_omits_default(self):
         """Test that get_consumed_parameter_names omits default parameters."""
