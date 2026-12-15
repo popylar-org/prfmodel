@@ -3,13 +3,12 @@
 import math
 import warnings
 from collections.abc import Callable
-from itertools import product
+from itertools import chain
 from typing import cast
 import keras
 import numpy as np
 import pandas as pd
 from keras import ops
-from more_itertools import chunked
 from tqdm.auto import tqdm
 from prfmodel._backend import compile_fun
 from prfmodel._backend import full_precision_matmul
@@ -30,6 +29,65 @@ from prfmodel.utils import get_dtype
 
 class InfiniteLossWarning(UserWarning):
     """Warning for when infinite loss values are returned."""
+
+
+def _parameter_axes(
+    parameter_values: dict[str | tuple[str, ...], Tensor | np.ndarray],
+) -> tuple[list[str], list[np.ndarray]]:
+    """Split the parameter values into the axes of the grid.
+
+    Each key of `parameter_values` becomes one axis: a 2D array of shape `(num_values, num_names)`, whose rows are
+    the values that the names of the key take together. A string key is an axis with a single name. The grid is the
+    cartesian product of the axes.
+
+    Returns
+    -------
+    list[str]
+        Names of all parameters, in the order of the keys and, within a tuple key, of its names.
+    list[numpy.ndarray]
+        One array per key, whose columns are the parameters of that key, in the same order as the names.
+
+    """
+    parameter_names: list[str] = []
+    axes: list[np.ndarray] = []
+
+    for key, values in parameter_values.items():
+        array = ops.convert_to_numpy(values)
+
+        if isinstance(key, tuple):
+            if len(key) == 0 or array.ndim != 2 or array.shape[1] != len(key):  # noqa: PLR2004 (2D array)
+                msg = (
+                    f"Values for the parameters {key} must be a 2D array with one column per parameter "
+                    f"(shape (num_values, {len(key)})), but have shape {array.shape}"
+                )
+                raise ValueError(msg)
+            names = list(key)
+        else:
+            # A single value (e.g., 'baseline': 0.0) is a grid axis with one value
+            if array.ndim == 0:
+                array = array.reshape(1)
+            if array.ndim != 1:
+                msg = (
+                    f"Values for the parameter {key!r} must be one-dimensional, but have shape {array.shape}. "
+                    "Use a tuple of parameter names as key for values that vary together."
+                )
+                raise ValueError(msg)
+            names = [key]
+
+        if len(array) == 0:
+            msg = f"Values for {key!r} are empty"
+            raise ValueError(msg)
+
+        parameter_names.extend(names)
+        axes.append(array.reshape(len(array), len(names)))
+
+    duplicates = sorted({name for name in parameter_names if parameter_names.count(name) > 1})
+
+    if duplicates:
+        msg = f"Argument 'parameter_values' contains parameters in more than one key: {', '.join(duplicates)}"
+        raise ValueError(msg)
+
+    return parameter_names, axes
 
 
 class GridHistory:
@@ -156,7 +214,7 @@ class GridFitter:
     def fit(
         self,
         data: Tensor,
-        parameter_values: dict[str, Tensor | np.ndarray],
+        parameter_values: dict[str | tuple[str, ...], Tensor | np.ndarray],
         batch_size: int | None = None,
         regressors: pd.DataFrame | None = None,
     ) -> tuple[GridHistory, pd.DataFrame]:
@@ -171,6 +229,11 @@ class GridFitter:
         parameter_values : dict
             Dictionary with keys indicating model parameters and values indicating parameter values in the grid. The
             grid is constructed by taking all combinations of parameters values (i.e., the cartesian product).
+            A single value (e.g., ``{"baseline": 0.0}``) is the same as a list with one value.
+            A key can also be a tuple of parameter names, whose values vary together: its value is a 2D array of
+            shape `(num_values, num_names)` with one column per name, and each row is one candidate. For example,
+            ``{("mu_x", "mu_y"): points, "sigma": sigmas}`` evaluates every row of `points` with every value of
+            `sigmas`, instead of every combination of the `mu_x` and `mu_y` values.
         batch_size : int, optional
             Number of parameter combinations to evaluate at the same time. If `None` (the default), all combinations
             are evaluated at once.
@@ -192,7 +255,9 @@ class GridFitter:
             If `data` does not have two dimensions or if its number of columns does not match the number of frames
             in the model prediction.
         ValueError
-            If a key of `parameter_values` is not a parameter of the model.
+            If a key of `parameter_values` is not a parameter of the model, a parameter appears in more than one key,
+            the values of a key are empty, or they do not have one column per name of a tuple key (one dimension for
+            a string key).
 
         Warns
         -----
@@ -201,12 +266,11 @@ class GridFitter:
         """
         data = ops.convert_to_tensor(data, dtype=self.dtype)
 
-        parameter_names = list(parameter_values.keys())
-        arrays = [ops.convert_to_numpy(val) for val in parameter_values.values()]
-        total_grid_size = int(np.prod([len(x) for x in arrays]))
+        parameter_names, axes = _parameter_axes(parameter_values)
+        total_grid_size = math.prod(len(axis) for axis in axes)
 
         _validate_regressors_argument(self.model.models.get("regressors_model"), regressors)
-        grid = self._validate_grid(parameter_names, arrays)
+        grid = self._validate_grid(parameter_names, axes)
 
         # One prediction for a single grid combination before the loop, so that data with the wrong number of
         # frames is reported here rather than as a broadcasting error from inside the loss.
@@ -224,7 +288,7 @@ class GridFitter:
         if len(valid_units) > 0:
             best_params[:, valid_units], best_loss[valid_units] = self._search_grid(
                 ops.take(data, valid_units, axis=0),
-                arrays,
+                axes,
                 parameter_names,
                 batch_size,
                 regressors,
@@ -236,20 +300,21 @@ class GridFitter:
     def _search_grid(
         self,
         data: Tensor,
-        arrays: list[np.ndarray],
+        axes: list[np.ndarray],
         parameter_names: list[str],
         batch_size: int,
         regressors: pd.DataFrame | None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Find the best parameter combination in the grid for each unit in `data`."""
-        total_grid_size = int(np.prod([len(x) for x in arrays]))
+        grid_shape = tuple(len(axis) for axis in axes)
+        total_grid_size = math.prod(grid_shape)
 
         best_params = np.full((len(parameter_names), data.shape[0]), fill_value=np.nan, dtype=self.dtype)
         best_loss = np.full((data.shape[0],), fill_value=np.inf, dtype=self.dtype)
         data = ops.expand_dims(data, 0)
 
-        param_iter = chunked(product(*arrays), n=batch_size)
-        num_batches = math.ceil(total_grid_size / batch_size)
+        batch_starts = range(0, total_grid_size, batch_size)
+        num_batches = len(batch_starts)
 
         # Full float32 precision for every matrix product in the search, so that reduced TF32 precision on
         # recent GPUs cannot change which grid candidate wins. The evaluation function is built and first
@@ -261,9 +326,17 @@ class GridFitter:
             # argument: a 'pandas.DataFrame' is not a valid argument to a compiled function.
             evaluate = self._make_evaluate_fun(data, regressors)
 
-            with tqdm(param_iter, desc="Processing parameter grid", total=num_batches) as pbar:
-                for batch in pbar:
-                    self._evaluate_parameter_batch(evaluate, batch, parameter_names, best_params, best_loss)
+            with tqdm(batch_starts, desc="Processing parameter grid", total=num_batches) as pbar:
+                for start in pbar:
+                    # The flat indices of the combinations in the batch, split into one row index per axis. They
+                    # run in the same order as 'itertools.product' over the axes, the last axis changing fastest.
+                    flat_indices = np.arange(start, min(start + batch_size, total_grid_size))
+                    axis_indices = np.unravel_index(flat_indices, grid_shape)
+                    params = np.concatenate(
+                        [axis[indices] for axis, indices in zip(axes, axis_indices, strict=True)],
+                        axis=1,
+                    ).T
+                    self._evaluate_parameter_batch(evaluate, params, parameter_names, best_params, best_loss)
                     pbar.set_postfix({"loss": float(best_loss.mean())})
 
         if not all(ops.isfinite(best_loss)):
@@ -275,22 +348,23 @@ class GridFitter:
     def _validate_grid(
         self,
         parameter_names: list[str],
-        arrays: list[np.ndarray],
+        axes: list[np.ndarray],
     ) -> pd.DataFrame:
         # The batches are evaluated through 'call', which must stay traceable and so validates nothing. These
         # are the checks the public model facade would have run, before the loop. The grid is a
         # cartesian product and every domain check is elementwise on a single parameter, so checking each axis
         # once covers every combination the loop will evaluate. Each axis is tiled to a common length rather
-        # than expanded into the product, which keeps this proportional to the longest axis.
+        # than expanded into the product, which keeps this proportional to the longest axis. The rows of an axis
+        # are tiled whole, so that the values of a tuple key stay together.
         #
         # An extra name would multiply the size of the grid without changing any prediction, and a misspelled
         # name for a parameter with a default would pass the check for missing names, so both raise here.
         _validate_parameter_names(parameter_names, self.model.parameter_names, "parameter_values")
 
-        num_rows = max((len(array) for array in arrays), default=0)
-        grid = pd.DataFrame(
-            {name: np.resize(array, num_rows) for name, array in zip(parameter_names, arrays, strict=True)},
-        )
+        rows = np.arange(max((len(axis) for axis in axes), default=0))
+        # Column by column, so that each parameter keeps the dtype of its values
+        columns = chain.from_iterable(axis[rows % len(axis)].T for axis in axes)
+        grid = pd.DataFrame(dict(zip(parameter_names, columns, strict=True)))
 
         self.model.check_parameter_names(grid)
         self.model.check_parameter_values(grid)
@@ -314,13 +388,15 @@ class GridFitter:
     def _evaluate_parameter_batch(
         self,
         evaluate: Callable,
-        batch: list[tuple],
+        params: np.ndarray,
         parameter_names: list[str],
         best_params: np.ndarray,
         best_loss: np.ndarray,
     ) -> None:
-        """Evaluate a batch of parameter combinations and update best parameters if improved."""
-        params = np.stack(batch).T
+        """Evaluate a batch of parameter combinations and update best parameters if improved.
+
+        `params` has shape `(num_params, batch_size)`, with one row per name in `parameter_names`.
+        """
         param_tensors = {
             name: ops.convert_to_tensor(values, dtype=self.dtype)
             for name, values in zip(parameter_names, params, strict=True)

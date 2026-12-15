@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GridFitter.fit` accepts a tuple of parameter names as a key of `parameter_values`, e.g.
+  `{("mu_x", "mu_y"): points}`, with one row per candidate and one column per name. The parameters of a tuple key
+  vary together instead of being crossed with each other, so the grid search can try any set of points.
+- `GridFitter.fit` accepts a single value for a parameter, e.g. `{"baseline": 0.0}`.
+- `grid_values_prf_points` creates grid search values for pRF centers at given points, together with values for
+  `sigma`, for stimuli with any number of dimensions.
+- `polar_points` creates pRF centers on log-spaced rings around (0, 0) of a 2D stimulus: dense near fixation and
+  sparse in the periphery. Pass them to `grid_values_prf_points`.
+- `grid_values_2d_prf_polar` combines `polar_points` and `grid_values_prf_points` in one call.
 - `HRFLibraryImpulse` impulse model based on the 20 canonical hemodynamic response functions from GLMsingle (Prince
   et al., 2022). Its parameter `hrf_shape` is a continuous position in the library from 0 to 19: whole numbers
   select a library HRF, values in between interpolate between neighbouring HRFs with a Catmull-Rom spline. The best
@@ -47,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   floating-point rounding. If you pass a `CorrelationLoss` explicitly, set `pairwise=True` to get the same savings.
 - `GridFitter` evaluates the grid with matrix products in full float32 precision. On recent NVIDIA GPUs, JAX and
   TensorFlow use reduced TF32 precision by default, which could change which grid candidate wins.
+- `GridFitter.fit` raises a `ValueError` for empty parameter values and for values with more than one dimension
+  under a single parameter name. Before, they failed later with a less clear error.
 
 ### Fixed
 
