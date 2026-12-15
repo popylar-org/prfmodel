@@ -7,6 +7,8 @@ from keras import ops
 from tqdm.auto import tqdm
 from prfmodel._backend import svd
 from prfmodel._docstring import doc
+from prfmodel._repr import format_history_repr
+from prfmodel._repr import format_repr
 from prfmodel.fitters._validation import _find_valid_units
 from prfmodel.fitters._validation import _merge_unit_estimates
 from prfmodel.fitters._validation import _validate_data_shape
@@ -40,6 +42,10 @@ class LeastSquaresHistory:
 
     def __init__(self, history: dict | None):
         self.history = history
+
+    def __repr__(self) -> str:
+        """Create a string representation that shows the metric names and the shapes of their values."""
+        return format_history_repr(self, history=self.history)
 
 
 @doc
@@ -112,6 +118,10 @@ class LeastSquaresFitter:
 
         self.model.check_stimulus(self.stimulus)
         self.dtype = dtype
+
+    def __repr__(self) -> str:
+        """Create a string representation of the fitter that shows its constructor arguments."""
+        return format_repr(self)
 
     @property
     def dtype(self) -> str:

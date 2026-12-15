@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from keras import ops
 from prfmodel._docstring import doc
+from prfmodel._repr import format_repr
 from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 
@@ -99,6 +100,10 @@ class ParameterTransform:
         self.parameter_names = parameter_names
         self.transform_fun = transform_fun
         self.inverse_fun = inverse_fun
+
+    def __repr__(self) -> str:
+        """Create a string representation that shows the constructor arguments."""
+        return format_repr(self)
 
     @doc
     def transform(self, parameters: P, dtype: str | None = None) -> P:
@@ -349,6 +354,9 @@ class ParameterConstraint(ParameterTransform):
         self.upper = upper
         self.margin = margin
 
+        # Keep the argument for the string representation, which should not show the internal default function
+        self._bound_fun_arg = bound_fun
+
         if bound_fun is None:
 
             def identity(x: float | Tensor | None) -> float | Tensor | None:
@@ -357,6 +365,10 @@ class ParameterConstraint(ParameterTransform):
             bound_fun = identity
 
         self.bound_fun = bound_fun
+
+    def __repr__(self) -> str:
+        """Create a string representation that shows the constructor arguments."""
+        return format_repr(self, bound_fun=self._bound_fun_arg)
 
     def _check_bound_name(self, bound: str | float | None, parameters: TensorFrame) -> None:
         if isinstance(bound, str) and bound not in parameters.columns:
@@ -650,6 +662,10 @@ class Adapter:
             transforms = [transforms]
 
         self.transforms = list(transforms)
+
+    def __repr__(self) -> str:
+        """Create a string representation that shows the transformations."""
+        return format_repr(self)
 
     @property
     def parameter_names(self) -> list[str]:

@@ -4,6 +4,7 @@ from collections.abc import Generator
 from typing import cast
 import pandas as pd
 from prfmodel._docstring import doc
+from prfmodel._repr import format_repr
 from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from .base import BaseRegressors
@@ -69,6 +70,10 @@ class RegressorsList(BaseRegressors):
             beta_names.extend(name for name in regressor.parameter_names if name.startswith("beta_"))
 
         self.models = {f"regressor_{i}": model for i, model in enumerate(regressors)}
+
+    def __repr__(self) -> str:
+        """Create a string representation of the model that shows its constructor arguments."""
+        return format_repr(self, regressors=list(self.models.values()))
 
     def _iter_models(self) -> Generator["BaseRegressors"]:
         return cast("Generator[BaseRegressors]", super()._iter_models())

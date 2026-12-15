@@ -13,6 +13,8 @@ from tqdm.auto import tqdm
 from prfmodel._backend import compile_fun
 from prfmodel._backend import full_precision_matmul
 from prfmodel._docstring import doc
+from prfmodel._repr import format_history_repr
+from prfmodel._repr import format_repr
 from prfmodel.fitters._validation import _find_valid_units
 from prfmodel.fitters._validation import _validate_data_shape
 from prfmodel.fitters._validation import _validate_parameter_names
@@ -104,6 +106,10 @@ class GridHistory:
 
     def __init__(self, history: dict | None):
         self.history = history
+
+    def __repr__(self) -> str:
+        """Create a string representation that shows the metric names and the shapes of their values."""
+        return format_history_repr(self, history=self.history)
 
 
 @doc
@@ -200,6 +206,10 @@ class GridFitter:
         self.loss = loss
         self.compile_step = compile_step
         self.dtype = dtype
+
+    def __repr__(self) -> str:
+        """Create a string representation of the fitter that shows its constructor arguments."""
+        return format_repr(self)
 
     @property
     def dtype(self) -> str:
