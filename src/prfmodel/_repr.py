@@ -28,7 +28,8 @@ def _format_value(value: Any) -> str:  # noqa: ANN401 (values can be of any type
 
     # Show functions by their name instead of their memory address
     if inspect.isroutine(value):
-        return getattr(value, "__qualname__", None) or getattr(value, "__name__", repr(value))
+        name = getattr(value, "__qualname__", None) or getattr(value, "__name__", None)
+        return str(name) if name is not None else repr(value)
 
     return repr(value)
 
