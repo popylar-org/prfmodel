@@ -5,6 +5,7 @@ import pytest
 from keras import ops
 from prfmodel.exceptions import ShapeError
 from prfmodel.fitters.losses import CorrelationLoss
+from tests.conftest import xfail_torch_float64
 
 
 class TestCorrelationLoss:
@@ -102,8 +103,15 @@ class TestPairwiseCorrelationLoss:
         y_pred = rng.standard_normal((self.num_predictions, 1, self.num_frames))
         return y_true, y_pred
 
-    @pytest.mark.parametrize("dtype", ["float32", "float64"])
-    def test_matches_broadcasting(self, dtype: str):
+    @pytest.mark.parametrize(
+        ("dtype", "atol"),
+        [
+            ("float32", 1e-6),
+            # Agrees to ~1e-16 on JAX (measured), whereas float32 precision gives ~1e-7
+            pytest.param("float64", 1e-12, marks=xfail_torch_float64),
+        ],
+    )
+    def test_matches_broadcasting(self, dtype: str, atol: float):
         """Test that the matrix product gives the same losses as broadcasting the element-wise loss."""
         y_true, y_pred = self._inputs()
 
@@ -111,16 +119,24 @@ class TestPairwiseCorrelationLoss:
         broadcast = CorrelationLoss(reduction="none", dtype=dtype)(y_true, y_pred)
 
         assert pairwise.shape == (self.num_predictions, self.num_targets)
-        np.testing.assert_allclose(ops.convert_to_numpy(pairwise), ops.convert_to_numpy(broadcast), atol=1e-6)
+        np.testing.assert_allclose(ops.convert_to_numpy(pairwise), ops.convert_to_numpy(broadcast), atol=atol)
 
+    @pytest.mark.float64
+    @xfail_torch_float64
     def test_matches_pearson_correlation(self):
-        """Test that each entry is the negative Pearson correlation of one prediction and one target."""
+        """Test that each entry is the negative Pearson correlation of one prediction and one target.
+
+        The loss is computed in float64 and agrees with NumPy to ~1e-15 on JAX (measured), so the tolerance also
+        detects a loss of precision to float32 (~1e-7). Correlations lie between -1 and 1, so the tolerance is
+        absolute.
+
+        """
         y_true, y_pred = self._inputs()
 
         losses = ops.convert_to_numpy(CorrelationLoss(pairwise=True, reduction="none", dtype="float64")(y_true, y_pred))
 
         expected = -np.corrcoef(y_pred[:, 0], y_true[0])[: self.num_predictions, self.num_predictions :]
-        np.testing.assert_allclose(losses, expected, atol=1e-6)
+        np.testing.assert_allclose(losses, expected, atol=1e-12)
 
     def test_constant_time_courses_have_zero_loss(self):
         """Test that a constant target or a constant prediction gives a loss of zero, as without `pairwise`."""

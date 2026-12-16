@@ -16,6 +16,7 @@ from prfmodel.models.prf.canonical import ResolutionMismatchWarning
 from prfmodel.scaling import Baseline
 from prfmodel.stimuli import PRFStimulus
 from tests.conftest import PRFStimulusSetup
+from tests.conftest import xfail_torch_float64
 
 
 class TestGaussian2DCSTPRFModel(PRFStimulusSetup):
@@ -135,6 +136,7 @@ class TestGaussian2DCSTPRFModel(PRFStimulusSetup):
         assert np.all(resp >= 0.0)
 
     @pytest.mark.float64
+    @xfail_torch_float64
     def test_transient_channels_sum_to_the_absolute_channel_response(
         self,
         stimulus: PRFStimulus,
@@ -146,12 +148,11 @@ class TestGaussian2DCSTPRFModel(PRFStimulusSetup):
         model's prediction is its absolute value. This pins the wiring: an off-transient built from anything
         other than the negated on-transient, or a channel convolved with the wrong kernel, breaks it.
 
-        The tolerances are loose for two independent reasons. The rectifier floors at `min_response` rather
-        than zero, so the prediction is `abs(channel) + min_response` and exactly `2 * min_response` where the
-        channel response is zero, which the absolute tolerance absorbs. The relative tolerance is set for
-        cross-backend portability: the two paths run the same convolution but reach it differently, and the
-        torch backend does not preserve float64 through it, so agreement is only to roughly single precision.
-        Both are far tighter than the errors this test exists to catch, which are order-one.
+        The rectifier floors at `min_response` rather than zero, so the reference applies the same floor to both
+        halves. The two paths then compute the same values in float64 and must agree to float64 precision. The
+        tolerance is relative to the peak of each unit, because the prediction is close to zero where the channel
+        response changes sign. The torch backend computes the stimulus encoding in float32 (see
+        `xfail_torch_float64`), so this test is expected to fail there.
 
         """
         prf_model = Gaussian2DCSTPRFModel(impulse_model=None)
@@ -171,7 +172,11 @@ class TestGaussian2DCSTPRFModel(PRFStimulusSetup):
 
         observed = ops.convert_to_numpy(prf_model(stimulus, params, dtype="float64"))
 
-        np.testing.assert_allclose(observed, np.abs(ops.convert_to_numpy(channel)), rtol=1e-6, atol=1e-9)
+        channel = ops.convert_to_numpy(channel)
+        expected = np.maximum(channel, prf_model.min_response) + np.maximum(-channel, prf_model.min_response)
+        peak = np.max(np.abs(expected), axis=1, keepdims=True)
+
+        np.testing.assert_allclose(observed / peak, expected / peak, rtol=0.0, atol=1e-11)
 
     def test_exponent_compresses_the_response(
         self,
