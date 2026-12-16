@@ -15,6 +15,7 @@ from prfmodel.utils import batched
 from prfmodel.utils import calculate_eccentricity
 from prfmodel.utils import calculate_polar_angle
 from prfmodel.utils import calculate_r_squared
+from prfmodel.utils import get_dtype
 from prfmodel.utils import normalize_response
 from .conftest import TestSetup
 
@@ -36,6 +37,22 @@ def test_normalize_response(norm: str):
         response_norm_ref = response
 
     np.testing.assert_allclose(response_norm, response_norm_ref, rtol=1e-12)
+
+
+@pytest.mark.skipif(keras.backend.backend() != "jax", reason="JAX-specific 64-bit mode")
+def test_get_dtype_float64_without_jax_x64_raises():
+    """Test that float64 is rejected when JAX would silently compute in float32 instead."""
+    import jax  # noqa: PLC0415 (only installed with the JAX backend)
+
+    previous = jax.config.jax_enable_x64
+    jax.config.update("jax_enable_x64", False)
+    try:
+        with pytest.raises(ValueError, match="JAX_ENABLE_X64"):
+            get_dtype("float64")
+        # float32 is unaffected
+        assert get_dtype("float32") == "float32"
+    finally:
+        jax.config.update("jax_enable_x64", previous)
 
 
 @pytest.mark.float64
