@@ -88,6 +88,12 @@ Issues = "https://github.com/popylar-org/prfmodel/issues"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = [
+  # torch.compile cannot trace through the cache of Keras' dtype promotion and warns that this is a potential risk.
+  # Compiled and eager fits give the same dtypes, values, and parameter estimates on torch 2.15 and Keras 3.15,
+  # in float32 and float64. See https://github.com/popylar-org/prfmodel/issues/165
+  'ignore:Dynamo detected a call to a `functools.lru_cache`-wrapped function at .dtypes\.py:UserWarning',
+]
 
 
 [tool.coverage.run]
