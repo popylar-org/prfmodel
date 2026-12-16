@@ -80,6 +80,39 @@ weekly and can be started manually from the Actions tab, for example before a re
 
 prfmodel is validated against external packages ([braincoder](https://github.com/Gilles86/braincoder/tree/main), [prfpy](https://github.com/VU-Cog-Sci/prfpy)). These validation checks live in the [`validation/`](validation/) folder and are also run through GitHub action workflows.
 
+## Benchmarks
+
+The [`benchmarks/`](benchmarks/) folder contains scripts that measure how fast and how accurately prfmodel fits models.
+They import prfmodel from `src/` (or from the folder given with `--src`), hide GPUs, and share their helpers in
+[`benchmarks/_common.py`](benchmarks/_common.py). Run any of them with `--help` for its options.
+
+- [`pipeline.py`](benchmarks/pipeline.py) runs the default modelling pipeline of the getting started guide (grid
+  search, least squares and SGD with `Gaussian2DPRFModel`) on simulated pRFs. It reports the time of every stage,
+  the peak memory, and how well the known pRFs are recovered. `--size small` (the default) takes about half a minute
+  on a desktop computer; `--size full` is closer to a real dataset.
+- [`grid_loss.py`](benchmarks/grid_loss.py) compares the pairwise and the broadcasting correlation loss of the grid
+  search.
+- [`polar_points.py`](benchmarks/polar_points.py) compares polar and cartesian grids of pRF centers.
+
+```shell
+uv run python benchmarks/pipeline.py
+```
+
+The [`benchmark.yml`](.github/workflows/benchmark.yml) workflow runs the small pipeline benchmark on every pull
+request that changes the package. It runs the benchmark on the target branch and on the pull request, one after the
+other on the same runner, so that differences in the speed of runners do not matter, and compares both with
+[`compare.py`](benchmarks/compare.py). The comparison is shown in the summary of the workflow run. If the accuracy
+gets worse, the workflow fails; if the pipeline gets slower or uses more memory than the tolerance (25% by default),
+the workflow only shows a warning. The workflow can also be started manually from the Actions tab, with the `full`
+size. To compare two versions locally, check out the other version in a separate folder, e.g. with
+`git worktree add ../prfmodel-main main`, and run:
+
+```shell
+uv run python benchmarks/pipeline.py --src ../prfmodel-main/src --output base.json
+uv run python benchmarks/pipeline.py --output head.json
+uv run python benchmarks/compare.py base.json head.json
+```
+
 ## Documentation
 
 The general package documentation (e.g., installation guide, examples, tutorials) live in the [`docs/`](docs/) folder.
