@@ -8,7 +8,6 @@ from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import normalize_response
 from .base import BaseImpulse
-from .defaults import _fetch_default
 
 
 @doc
@@ -116,9 +115,6 @@ class DerivativeTwoGammaImpulse(BaseImpulse):
         norm: str | None = "sum",
         default_parameters: dict[str, float] | str | None = "glover_hrf",
     ):
-        if isinstance(default_parameters, str):
-            default_parameters = _fetch_default(default_parameters)
-
         super().__init__(duration, offset, resolution, norm, default_parameters)
 
     _positive_parameter_names: ClassVar[tuple[str, ...]] = ("delay", "dispersion", "undershoot", "u_dispersion")

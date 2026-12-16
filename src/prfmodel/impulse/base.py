@@ -36,12 +36,14 @@ import numpy as np
 import pandas as pd
 from keras import ops
 from prfmodel._docstring import doc
+from prfmodel._repr import format_repr
 from prfmodel.protocols import ModelProtocol
 from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import _get_norm_fun
 from prfmodel.utils import as_tensor_frame
 from prfmodel.utils import get_dtype
+from .defaults import _fetch_default
 
 P = TypeVar("P", pd.DataFrame, TensorFrame)
 """Either representation of a parameter table: the user-facing data frame or its tensor-holding counterpart."""
@@ -122,6 +124,12 @@ class BaseImpulse(ModelProtocol):
 
         self.norm = norm
 
+        # Keep the name of a set of default parameters (e.g., 'glover_hrf') for the string representation
+        self._default_parameters_name = default_parameters if isinstance(default_parameters, str) else None
+
+        if isinstance(default_parameters, str):
+            default_parameters = _fetch_default(default_parameters)
+
         if isinstance(default_parameters, dict):
             # Reads the subclass declaration directly, which is safe only because it is a literal:
             # 'self.default_parameters' is not assigned until below, and 'parameter_names' would read it.
@@ -137,6 +145,20 @@ class BaseImpulse(ModelProtocol):
 
         self._frames: dict[str, np.ndarray] = {}
         self._resolved: dict[float, BaseImpulse] = {}
+
+    def __repr__(self) -> str:
+        """Create a string representation of the model that shows its constructor arguments.
+
+        Default parameters that were given by name (e.g., ``default_parameters='glover_hrf'``) are shown by that name,
+        unless :attr:`default_parameters` was changed afterwards.
+
+        """
+        name = self._default_parameters_name
+
+        if name is not None and self.default_parameters == _fetch_default(name):
+            return format_repr(self, default_parameters=name)
+
+        return format_repr(self)
 
     @property
     def duration(self) -> float:

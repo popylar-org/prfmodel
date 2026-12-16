@@ -148,6 +148,22 @@ def test_repr_private_attributes():
     )
 
 
+@pytest.mark.parametrize("impulse_class", [TwoGammaImpulse, DerivativeTwoGammaImpulse])
+def test_repr_default_parameters_name(impulse_class: type):
+    """Test that default parameters given by name are shown by that name instead of their values."""
+    assert repr(impulse_class()).endswith("default_parameters='glover_hrf')")
+    assert repr(impulse_class(default_parameters="spm_hrf")).endswith("default_parameters='spm_hrf')")
+
+
+def test_repr_default_parameters_changed():
+    """Test that the values are shown when the default parameters were changed after construction."""
+    model = TwoGammaImpulse()
+    model.default_parameters = {**model.default_parameters, "delay": 5.0}
+
+    assert "default_parameters={" in repr(model)
+    assert "'delay': 5.0" in repr(model)
+
+
 def test_repr_regressors():
     """Test the representation of regressor models that store their arguments under other names."""
     model = RegressorsList([AdditiveRegressors(["a", "b"]), AdditiveRegressors(["c"])])
