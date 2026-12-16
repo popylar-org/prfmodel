@@ -124,7 +124,9 @@ class GridFitter:
         :class:`keras.losses.Loss` instance is used, the argument `reduction` must be set to `"none"` to enable
         loss computation for all data batches. When a function is used, it must return a loss value for every unit in
         `y_true` and `y_pred`. When passing a :class:`~prfmodel.fitters.losses.CorrelationLoss` explicitly, set
-        `pairwise=True` as well: the result is the same, but it needs much less memory.
+        `pairwise=True` as well: the result is the same, but it needs much less memory. The default loss computes in
+        `dtype`, whereas a :class:`keras.losses.Loss` instance computes in its own `dtype` (by default
+        :func:`keras.config.floatx`), so pass the same `dtype` to it to search with float64 precision.
     compile_step : bool, default=False
         Whether to compile the evaluation of each grid batch with the backend's native primitive: `jax.jit` on JAX,
         `tf.function` on TensorFlow and `torch.compile` on PyTorch. With `False` (the default) the evaluation
@@ -194,12 +196,15 @@ class GridFitter:
 
         self.model.check_stimulus(self.stimulus)
 
+        self.dtype = dtype
+
         if loss is None:
-            loss = CorrelationLoss(pairwise=True, reduction="none")
+            # Without a dtype, a Keras loss converts its inputs to `keras.config.floatx()`, which would compute the
+            # loss of a float64 search in float32
+            loss = CorrelationLoss(pairwise=True, reduction="none", dtype=self.dtype)
 
         self.loss = loss
         self.compile_step = compile_step
-        self.dtype = dtype
 
     @property
     def dtype(self) -> str:
