@@ -5,6 +5,7 @@ import math
 import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
+import keras
 import numpy as np
 import pandas as pd
 from keras import ops
@@ -86,13 +87,31 @@ def get_dtype(dtype: str | None) -> str:
     ValueError
         When `dtype` is not of the values defined in :const:`DTYPES`. Keras' ``bfloat16`` is currently not supported,
         so this also raises when `keras.config.floatx() == 'bfloat16'`.
+    ValueError
+        When `dtype` is ``float64`` with the JAX backend and JAX's 64-bit mode is not enabled. JAX would then
+        silently compute in ``float32``.
 
     """
     dtype = dtype or floatx()
     if dtype not in DTYPES:
         msg = f"The requested dtype must be one of {DTYPES}"
         raise ValueError(msg)
+    if dtype == "float64" and keras.backend.backend() == "jax":
+        _check_jax_float64()
     return dtype
+
+
+def _check_jax_float64() -> None:
+    import jax  # noqa: PLC0415 (only installed with the JAX backend)
+
+    # Without 64-bit mode, JAX canonicalizes float64 to float32 instead of raising an error
+    if jax.dtypes.canonicalize_dtype(np.float64) != np.float64:
+        msg = (
+            "dtype 'float64' was requested, but JAX computes in float32 unless 64-bit mode is enabled. Set the "
+            "environment variable JAX_ENABLE_X64=true before importing JAX, or call "
+            "jax.config.update('jax_enable_x64', True) at startup."
+        )
+        raise ValueError(msg)
 
 
 def batched(fn: Callable) -> Callable:
