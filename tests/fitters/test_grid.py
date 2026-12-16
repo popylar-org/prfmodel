@@ -20,6 +20,7 @@ from prfmodel.stimuli import PRFStimulus
 from prfmodel.typing import Tensor
 from tests.conftest import TestSetup
 from tests.conftest import parametrize_impulse_model
+from tests.conftest import xfail_torch_float64
 from tests.reference import _oracle
 from .conftest import INVALID_UNITS_MESSAGE
 from .conftest import insert_invalid_units
@@ -153,19 +154,32 @@ class TestGridFitter(TestSetup):
 
         assert fitter.loss.dtype == fitter.dtype
 
-    @parametrize_dtype
-    def test_pairwise_and_broadcast_searches_agree(
+    @pytest.mark.parametrize(
+        ("dtype", "atol"),
+        [
+            (None, 1e-5),
+            ("float32", 1e-5),
+            # A float32 loss gives errors of ~1e-7, so this tolerance detects a float64 search with a float32 loss
+            pytest.param("float64", 1e-12, marks=xfail_torch_float64),
+        ],
+    )
+    def test_pairwise_and_broadcast_searches_agree(  # noqa: PLR0913 (too many arguments in function definition)
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
         param_ranges: dict[str, np.ndarray],
-        dtype: str,
+        dtype: str | None,
+        atol: float,
     ):
         """Test that the matrix product and broadcasting find the same pRF with the same loss.
 
         Only the pRF parameters are compared. `baseline` and `amplitude` are not identifiable under the
         correlation loss, so which of their grid values wins is an arbitrary tie-break.
+
+        The explicit loss gets the same dtype as the fitter, because a Keras loss computes in
+        `keras.config.floatx()` otherwise. On the torch backend, the matrix product computes in float32
+        (see `xfail_torch_float64`), so the float64 search is expected to fail there.
 
         """
         observed = _oracle.predict(stimulus, params, frames=_oracle.impulse_frames())
@@ -178,13 +192,18 @@ class TestGridFitter(TestSetup):
         history_broadcast, params_broadcast = GridFitter(
             model=model,
             stimulus=stimulus,
-            loss=CorrelationLoss(reduction="none"),
+            loss=CorrelationLoss(reduction="none", dtype=dtype),
             dtype=dtype,
         ).fit(observed, param_ranges, batch_size=20)
 
         prf_params = ["mu_x", "mu_y", "sigma"]
         pd.testing.assert_frame_equal(params_pairwise[prf_params], params_broadcast[prf_params])
-        np.testing.assert_allclose(history_pairwise.history["loss"], history_broadcast.history["loss"], atol=1e-5)
+        np.testing.assert_allclose(
+            history_pairwise.history["loss"],
+            history_broadcast.history["loss"],
+            rtol=0.0,
+            atol=atol,
+        )
 
     def test_fit_infinite_loss_warning(
         self,
