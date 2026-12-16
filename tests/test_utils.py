@@ -23,7 +23,8 @@ from .conftest import TestSetup
 @pytest.mark.parametrize("norm", [None, "sum", "mean", "max", "norm"])
 def test_normalize_response(norm: str):
     """Test that normalize_response returns correct result."""
-    response = np.expand_dims(np.linspace(-5, 5, 100), 0)
+    # Not symmetric around zero, so that the sum and the mean are not zero (a zero normalization is tested below)
+    response = np.expand_dims(np.linspace(-4, 6, 100), 0)
     response_norm = ops.convert_to_numpy(normalize_response(response, norm=norm))
 
     assert response_norm.shape == response.shape
@@ -35,6 +36,16 @@ def test_normalize_response(norm: str):
         response_norm_ref = response
 
     np.testing.assert_allclose(response_norm, response_norm_ref, rtol=1e-12)
+
+
+@pytest.mark.float64
+def test_normalize_response_zero_normalization_is_not_finite():
+    """Test that a response whose normalization is zero gives a non-finite response, as documented."""
+    response = np.array([[-1.0, 0.0, 1.0]])
+
+    response_norm = ops.convert_to_numpy(normalize_response(response, norm="sum"))
+
+    assert not np.any(np.isfinite(response_norm))
 
 
 @pytest.mark.float64
