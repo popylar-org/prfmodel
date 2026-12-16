@@ -68,7 +68,7 @@ class TestGammaDensity(TestGammaDensitySetup):
 
         ref = self._calc_gamma_pdf(frames, shape, scale)
 
-        assert np.all(np.isclose(resp, ref))
+        np.testing.assert_allclose(resp, ref, rtol=1e-11, atol=1e-14)
 
     def test_gamma_density_scalar(self):
         """Test that gamma density is the same as `scipy.stats.gamma.pdf` for scalar inputs."""
@@ -236,7 +236,7 @@ class TestShiftedGammaDensity(TestGammaDensitySetup):
 
         ref = self._calc_gamma_pdf(frames, shape, scale, shift)
 
-        assert np.all(np.isclose(resp, ref))
+        np.testing.assert_allclose(resp, ref, rtol=1e-11, atol=1e-14)
 
     def test_shifted_gamma_density_scalar(self):
         """Test that shifted gamma density is the same as `scipy.stats.gamma.pdf` for scalar inputs."""

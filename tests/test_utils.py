@@ -34,7 +34,7 @@ def test_normalize_response(norm: str):
     else:
         response_norm_ref = response
 
-    assert np.allclose(response_norm, response_norm_ref)
+    np.testing.assert_allclose(response_norm, response_norm_ref, rtol=1e-12)
 
 
 @pytest.mark.float64
