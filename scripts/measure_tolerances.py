@@ -32,6 +32,8 @@ Columns of the CSV and the summary:
 import csv
 import os
 import sys
+from pathlib import Path
+import keras
 import numpy as np
 import pytest
 
@@ -57,7 +59,7 @@ def _to_numpy(x: object) -> np.ndarray:
     return np.asarray(x)
 
 
-def _record(kind: str, where: str, actual: object, desired: object, rtol: float, atol: float) -> None:
+def _record(kind: str, where: str, actual: object, desired: object, rtol: float, atol: float) -> None:  # noqa: PLR0913 (too many arguments in function definition)
     try:
         a = _to_numpy(actual)
         dtype = str(a.dtype)
@@ -88,12 +90,12 @@ def _record(kind: str, where: str, actual: object, desired: object, rtol: float,
                 else 0.0,
             },
         )
-    except Exception:  # noqa: BLE001 (never let measuring break a test)
+    except Exception:  # noqa: BLE001, S110 (never let measuring break a test)
         pass
 
 
 def _wrap(kind: str, original: callable, default_rtol: float, default_atol: float) -> callable:
-    def wrapper(actual, desired, rtol=default_rtol, atol=default_atol, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN202
+    def wrapper(actual, desired, rtol=default_rtol, atol=default_atol, *args, **kwargs):  # noqa: ANN001, ANN002, ANN202
         if not _state["active"]:
             where = _caller_in_tests(2)
             if where is not None:
@@ -109,6 +111,7 @@ def _wrap(kind: str, original: callable, default_rtol: float, default_atol: floa
 
 
 def pytest_configure(config: pytest.Config) -> None:  # noqa: ARG001
+    """Replace the NumPy comparison functions with wrappers that record the errors, before any test runs."""
     np.testing.assert_allclose = _wrap("assert_allclose", _orig_assert_allclose, 1e-7, 0.0)
     np.isclose = _wrap("isclose", _orig_isclose, 1e-5, 1e-8)
     np.allclose = _wrap("allclose", _orig_allclose, 1e-5, 1e-8)
@@ -116,24 +119,25 @@ def pytest_configure(config: pytest.Config) -> None:  # noqa: ARG001
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_call(item: pytest.Item):  # noqa: ANN201
+    """Remember which test is running, so that its records can be attributed to it."""
     _state["test"] = item.nodeid
     yield
     _state["test"] = None
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:  # noqa: ARG001
-    out = os.environ.get("MEASURE_OUT", "tolerance_errors.csv")
+    """Write all records to the CSV file given by `MEASURE_OUT`."""
+    out = Path(os.environ.get("MEASURE_OUT", "tolerance_errors.csv"))
     if not _records:
         return
-    with open(out, "w", newline="") as f:
+    with out.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(_records[0]))
         writer.writeheader()
         writer.writerows(_records)
 
 
 def pytest_terminal_summary(terminalreporter) -> None:  # noqa: ANN001
-    import keras
-
+    """Print the worst record of each assertion and dtype."""
     tr = terminalreporter
     tr.section(f"measured errors (backend={keras.backend.backend()}, keras={keras.__version__})")
     worst: dict[tuple[str, str], dict] = {}
