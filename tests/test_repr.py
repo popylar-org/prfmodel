@@ -1,9 +1,13 @@
 """Tests for the string representation of model, fitter, and related classes."""
 
+import importlib
 import inspect
+import pkgutil
+import sys
 import numpy as np
 import pytest
 from keras import ops
+import prfmodel
 from prfmodel.fitters import GridFitter
 from prfmodel.fitters import GridHistory
 from prfmodel.fitters import LeastSquaresFitter
@@ -127,6 +131,42 @@ def test_repr_round_trip(model: ModelProtocol):
 def test_str_equals_repr(model: ModelProtocol):
     """Test that printing a model shows its representation."""
     assert str(model) == repr(model)
+
+
+def _concrete_model_classes() -> set[type]:
+    """Find all public, non-abstract model classes in the package."""
+    # Import public modules so that all model classes are defined; private modules are imported by their packages,
+    # and some (e.g., backend-specific ones) cannot be imported with every backend
+    for module_info in pkgutil.walk_packages(prfmodel.__path__, prefix="prfmodel."):
+        if not any(part.startswith("_") for part in module_info.name.split(".")):
+            importlib.import_module(module_info.name)
+
+    classes = set()
+    stack = [ModelProtocol]
+
+    while stack:
+        cls = stack.pop()
+        for subclass in cls.__subclasses__():
+            stack.append(subclass)
+            # Classes that are not attributes of their module (e.g., defined in doctests) are not part of the package
+            module = sys.modules.get(subclass.__module__)
+            if (
+                subclass.__module__.startswith("prfmodel.")
+                and getattr(module, subclass.__name__, None) is subclass
+                and not subclass.__name__.startswith("_")
+                and not inspect.isabstract(subclass)
+                and subclass.__name__ != "CompositeModelProtocol"
+            ):
+                classes.add(subclass)
+
+    return classes
+
+
+def test_models_cover_all_model_classes():
+    """Test that each model class is in '_models', so that the tests above check its representation."""
+    missing = _concrete_model_classes() - {type(model) for model in _models()}
+
+    assert not missing, f"Add these model classes to '_models' in {__name__}: {sorted(c.__name__ for c in missing)}"
 
 
 def test_repr_without_arguments():
