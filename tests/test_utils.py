@@ -143,13 +143,24 @@ def test_calculate_center_shape(fn: Callable):
 
 @pytest.mark.float64
 def test_calculate_r_squared_matches_keras_metric():
-    """Test that the R-squared matches the per-unit score of the Keras R2Score metric."""
+    """Test that the R-squared matches the per-unit score of the Keras R2Score metric.
+
+    This checks that both follow the same conventions (e.g., which axis holds the units), not the precision of
+    `calculate_r_squared`, which is computed with NumPy in float64. The Keras metric agrees with it only to ~5e-8
+    relative, even with `dtype="float64"` and on every backend (measured on TensorFlow, torch, and JAX), which is
+    float32 precision. The tolerance therefore leaves room for float32 errors in the Keras metric.
+
+    """
     rng = np.random.default_rng(0)
     observed = rng.normal(size=(20, 50))
     predicted = observed + rng.normal(scale=0.5, size=(20, 50))
     # The Keras metric computes the score along the first axis, so units must be on the second axis
     expected = keras.metrics.R2Score(class_aggregation=None, dtype="float64")(observed.T, predicted.T)
-    np.testing.assert_allclose(calculate_r_squared(observed, predicted), keras.ops.convert_to_numpy(expected))
+    np.testing.assert_allclose(
+        calculate_r_squared(observed, predicted),
+        keras.ops.convert_to_numpy(expected),
+        rtol=1e-6,
+    )
 
 
 def test_calculate_r_squared_values():
