@@ -64,6 +64,17 @@ class _SGDGradientChecks:
             ), f"{param!r} did not change during SGD fitting; gradients may not be flowing to it."
 
 
+class TestSGDFitterDefaults(TestSetup):
+    """Tests for the defaults of SGDFitter that do not depend on fitting."""
+
+    @parametrize_dtype
+    def test_default_loss_uses_the_fitter_dtype(self, stimulus: PRFStimulus, model: Gaussian2DPRFModel, dtype: str):
+        """Test that the default loss computes in the dtype of the fitter, not in `keras.config.floatx()`."""
+        fitter = SGDFitter(model=model, stimulus=stimulus, dtype=dtype)
+
+        assert fitter.loss.dtype == fitter.dtype
+
+
 @skip_windows
 @skip_torch
 @parametrize_dtype

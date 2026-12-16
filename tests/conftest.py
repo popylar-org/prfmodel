@@ -15,6 +15,20 @@ from prfmodel.stimuli import PRFStimulus
 
 parametrize_impulse_model = pytest.mark.parametrize("model", [None, {"delay": 6.0, "dispersion": 0.9}], indirect=True)
 
+# Since version 3.12, the type promotion in Keras returns float32 for float64 inputs, except with the TensorFlow
+# backend. With the PyTorch backend, this makes some operations on float64 tensors compute in float32, for example
+# `ops.tensordot`, which encodes the stimulus. Use this marker for tests that compare float64 results at float64
+# precision and therefore fail for this reason. The condition checks the promotion instead of the Keras version,
+# because later versions can be configured to keep float64. The marker is strict, so a test that starts passing
+# (e.g., after a fix in Keras) fails and the marker can be removed.
+# See https://github.com/keras-team/keras/issues/23704
+xfail_torch_float64 = pytest.mark.xfail(
+    keras.backend.backend() == "torch" and keras.backend.result_type("float64", "float64") != "float64",
+    reason="Keras computes some operations on float64 tensors in float32 with the torch backend",
+    raises=AssertionError,
+    strict=True,
+)
+
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Add an option to the pytest command line parser."""

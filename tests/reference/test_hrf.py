@@ -61,9 +61,9 @@ class TestGammaScaleConvention:
         np.testing.assert_allclose(
             observed,
             expected,
-            # The density is evaluated in log space, which loses a little accuracy far out in the
-            # tail.
-            rtol=1e-5,
+            # In float64, the density agrees with scipy to ~1e-14 relative (measured on the torch and JAX
+            # backends), so this tolerance also detects a loss of precision to float32 (~1e-7).
+            rtol=1e-11,
             atol=1e-12,
             err_msg="'dispersion' is not being used as the gamma scale",
         )
@@ -112,10 +112,10 @@ class TestGammaScaleConvention:
         np.testing.assert_allclose(
             observed,
             expected,
-            # The density is evaluated in log space, which loses a little accuracy far out in the
-            # tail. This is still around five orders of magnitude tighter than the discrepancy a
-            # rate/scale mix-up produces, which is of order 1 in relative terms.
-            rtol=1e-5,
+            # In float64, the density agrees with scipy to ~1e-14 relative (measured on the torch and JAX
+            # backends), so this tolerance also detects a loss of precision to float32 (~1e-7). A
+            # rate/scale mix-up produces a discrepancy of order 1 in relative terms.
+            rtol=1e-11,
             atol=1e-12,
             err_msg="ShiftedGammaImpulse does not use 'dispersion' as the gamma scale",
         )

@@ -58,6 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   TensorFlow use reduced TF32 precision by default, which could change which grid candidate wins.
 - `GridFitter.fit` raises a `ValueError` for empty parameter values and for values with more than one dimension
   under a single parameter name. Before, they failed later with a less clear error.
+- Requesting `dtype="float64"` with the JAX backend raises a `ValueError` when JAX's 64-bit mode is not enabled.
+  Before, JAX silently computed in float32 and returned float32 results. To use float64, set the environment variable
+  `JAX_ENABLE_X64=true` before importing JAX, or call `jax.config.update("jax_enable_x64", True)` at startup.
 
 ### Fixed
 
@@ -77,6 +80,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (e.g., a narrow pRF just outside the stimulus aperture). The singular value decomposition on MPS (torch >= 2.14)
   failed to converge for such units (`linalg.svd: The algorithm failed to converge`), so it is now computed on the
   CPU when the tensors are on MPS.
+- `GridFitter` and `SGDFitter` compute their default loss in the `dtype` of the fitter. Before, the default loss
+  (`CorrelationLoss` and `MeanSquaredError`) had no dtype and computed in `keras.config.floatx()` (float32 by
+  default), so a fit with `dtype="float64"` compared predictions and data in float32. A loss passed explicitly keeps
+  its own dtype: create it with `dtype="float64"` for a float64 fit.
 
 ## [0.2.0] - 2026-11-03
 

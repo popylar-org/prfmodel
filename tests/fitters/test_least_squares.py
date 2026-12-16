@@ -21,7 +21,6 @@ from tests.reference import _oracle
 from .conftest import INVALID_UNITS_MESSAGE
 from .conftest import insert_invalid_parameters
 from .conftest import insert_invalid_units
-from .conftest import parametrize_dtype
 from .conftest import skip_torch
 from .conftest import skip_windows
 
@@ -63,16 +62,25 @@ class TestLeastSquaresFitter(TestSetup):
 
     @skip_windows
     @skip_torch
-    @parametrize_dtype
+    @pytest.mark.parametrize(
+        ("dtype", "atol"),
+        [
+            (None, _ATOL),
+            ("float32", _ATOL),
+            # Recovers the parameters to ~1e-13 on JAX (measured), whereas float32 gives errors of ~1e-4
+            ("float64", 1e-10),
+        ],
+    )
     @parametrize_impulse_model
     @pytest.mark.parametrize("intercept_name", [None, "baseline"])
-    def test_fit(
+    def test_fit(  # noqa: PLR0913 (too many arguments in function definition)
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
         intercept_name: str | None,
-        dtype: str,
+        dtype: str | None,
+        atol: float,
     ):
         """Test that the fitter recovers amplitude (and baseline) from independently generated data.
 
@@ -106,13 +114,15 @@ class TestLeastSquaresFitter(TestSetup):
         np.testing.assert_allclose(
             ls_params["amplitude"].to_numpy(),
             true_params["amplitude"].to_numpy(),
-            atol=_ATOL,
+            rtol=0.0,
+            atol=atol,
         )
         if intercept_name is not None:
             np.testing.assert_allclose(
                 ls_params[intercept_name].to_numpy(),
                 true_params[intercept_name].to_numpy(),
-                atol=_ATOL,
+                rtol=0.0,
+                atol=atol,
             )
 
     def test_batched_solve_matches_per_unit_numpy_lstsq(

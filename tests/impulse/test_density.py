@@ -68,19 +68,23 @@ class TestGammaDensity(TestGammaDensitySetup):
 
         ref = self._calc_gamma_pdf(frames, shape, scale)
 
-        assert np.all(np.isclose(resp, ref))
+        np.testing.assert_allclose(resp, ref, rtol=1e-11, atol=1e-14)
 
     def test_gamma_density_scalar(self):
         """Test that gamma density is the same as `scipy.stats.gamma.pdf` for scalar inputs."""
-        frames = 1.0
-        shape = 2.0
-        scale = 1.0
+        # Zero-dimensional float64 arrays, because Python floats are converted to `keras.config.floatx()` (float32).
+        # NumPy scalars (`np.float64`) are not enough: they subclass `float`, and the torch backend converts them
+        # to float32 as well.
+        frames = np.array(1.0)
+        shape = np.array(2.0)
+        scale = np.array(1.0)
 
         resp = ops.convert_to_numpy(gamma_density(frames, shape, scale))
 
         ref = self._calc_gamma_pdf(frames, shape, scale)
 
-        assert np.all(np.isclose(resp, ref))
+        assert resp.dtype == np.float64
+        np.testing.assert_allclose(resp, ref, rtol=1e-11, atol=1e-14)
 
     def test_gamma_density_integral(self):
         """Test that the integral of normalized density is 1."""
@@ -236,20 +240,24 @@ class TestShiftedGammaDensity(TestGammaDensitySetup):
 
         ref = self._calc_gamma_pdf(frames, shape, scale, shift)
 
-        assert np.all(np.isclose(resp, ref))
+        np.testing.assert_allclose(resp, ref, rtol=1e-11, atol=1e-14)
 
     def test_shifted_gamma_density_scalar(self):
         """Test that shifted gamma density is the same as `scipy.stats.gamma.pdf` for scalar inputs."""
-        frames = 1.0
-        shape = 2.0
-        scale = 1.0
-        shift = 2.0
+        # Zero-dimensional float64 arrays, because Python floats are converted to `keras.config.floatx()` (float32).
+        # NumPy scalars (`np.float64`) are not enough: they subclass `float`, and the torch backend converts them
+        # to float32 as well.
+        frames = np.array(1.0)
+        shape = np.array(2.0)
+        scale = np.array(1.0)
+        shift = np.array(2.0)
 
         resp = ops.convert_to_numpy(shifted_gamma_density(frames, shape, scale, shift))
 
         ref = self._calc_gamma_pdf(frames, shape, scale, shift)
 
-        assert np.all(np.isclose(resp, ref))
+        assert resp.dtype == np.float64
+        np.testing.assert_allclose(resp, ref, rtol=1e-11, atol=1e-14)
 
     def test_shift_shape_value_error(self, frames: np.ndarray):
         """Test that shift parameters with the wrong shape raise an error."""
