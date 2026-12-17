@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   TensorFlow use reduced TF32 precision by default, which could change which grid candidate wins.
 - `GridFitter.fit` raises a `ValueError` for empty parameter values and for values with more than one dimension
   under a single parameter name. Before, they failed later with a less clear error.
+- The CSS pRF tutorial creates its model with `Gaussian2DCSSPRFModel` instead of building it from
+  `CompressiveEncoder` and `Gaussian2DPRFModel`.
 
 ### Fixed
 
