@@ -134,9 +134,9 @@ class GaussianCFTuning(BaseTuning[CFStimulus, CFStimulusTensors]):
 @doc
 class GaussianCFModel(CanonicalCFModel):
     """
-    Gaussian connective field model.
+    Gaussian connective field (CF) model.
 
-    This is a generic class that combines a Gaussian connective field and scaling model response.
+    Combines a Gaussian CF tuning, encoding, scaling, and regressors model.
 
     Parameters
     ----------
@@ -148,12 +148,12 @@ class GaussianCFModel(CanonicalCFModel):
     -----
     %(gaussian_norm_note)s
 
-    The canonical model follows the following steps [1]_:
+    The model predicts a response in these steps [1]_:
 
-    1. The Gaussian connective field tuning model makes a prediction for the stimulus distance matrix.
-    2. The encoding model encodes the connective field tuning profile with the source response.
-    3. The scaling model modifies the encoded response.
-    4. The regressors model (optional) adds a linear combination of fixed regressors to the scaled response.
+    1. The Gaussian CF tuning model predicts a tuning profile for the stimulus distance matrix.
+    2. The encoding model encodes the tuning profile with the source response.
+    3. The scaling model scales the response (optional).
+    4. The regressors model adds a linear combination of regressors (optional).
 
     Using the default scaling model, the following columns are expected in the
     :class:`pandas.DataFrame` passed as the ``parameters`` argument to :meth:`__call__`:

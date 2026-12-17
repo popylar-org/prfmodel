@@ -310,7 +310,7 @@ class CSFTuning(BaseTuning[CSFStimulus, CSFStimulusTensors]):
 @doc
 class CSFModel(CanonicalCSFModel):
     """
-    Contrast sensitivity function model.
+    Contrast sensitivity function (CSF) model.
 
     Convenience wrapper around :class:`~prfmodel.models.csf.canonical.CanonicalCSFModel` with a
     :class:`CSFTuning` as the CSF model [1]_.
@@ -325,13 +325,12 @@ class CSFModel(CanonicalCSFModel):
 
     Notes
     -----
-    The model follows the following steps:
+    The model predicts a response in these steps:
 
     1. The CSF tuning model predicts the temporal tuning response from per-frame spatial frequency and contrast.
-    3. The impulse model generates an impulse response.
-    4. The CSF tuning response is convolved with the impulse response.
-    5. The scaling model modifies the convolved response.
-    6. The regressors model (optional) adds a linear combination of fixed regressors to the scaled response.
+    2. The tuning response is convolved with the impulse response (optional).
+    3. The scaling model scales the response (optional).
+    4. The regressors model adds a linear combination of regressors (optional).
 
     Using the default impulse and scaling models, the following columns are expected in the
     :class:`pandas.DataFrame` passed as the ``parameters`` argument to :meth:`__call__`:

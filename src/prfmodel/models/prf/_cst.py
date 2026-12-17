@@ -18,19 +18,22 @@ from .canonical import CSTPRFModel
 @doc
 class Gaussian2DCSTPRFModel(CSTPRFModel):
     r"""
-    Compressive spatiotemporal (CST) pRF model with a 2D isotropic Gaussian response.
+    Compressive spatiotemporal (CST) population receptive field (pRF) model with a 2D isotropic Gaussian tuning
+    model.
 
     Thin wrapper around :class:`CSTPRFModel` that hardcodes
-    :class:`~prfmodel.models.prf.Gaussian2DPRFTuning` as the pRF model.
+    :class:`~prfmodel.models.prf.Gaussian2DPRFTuning` as the pRF tuning model. See :class:`CSTPRFModel` for the
+    steps of the model.
 
     Parameters
     ----------
     %(model_encoding_prf)s
     sustained_model : BaseImpulse or type, default=SustainedImpulse
-        Temporal channel model producing the sustained response :math:`h_1`.
+        An impulse model class or instance for the sustained channel :math:`h_1`. Model classes will be
+        instantiated during initialization.
     transient_model : BaseImpulse or type, default=TransientImpulse
-        Temporal channel model producing the on-transient response :math:`h_2`. The off-transient :math:`h_3`
-        is its negation.
+        An impulse model class or instance for the on-transient channel :math:`h_2`. Model classes will be
+        instantiated during initialization. The off-transient channel is :math:`h_3 = -h_2`.
     %(model_impulse)s
     %(model_scaling_baseline)s
         The scaling model is applied after the channels are combined.
@@ -76,11 +79,11 @@ class Gaussian2DCSTPRFModel(CSTPRFModel):
        * - ``mu_x``
          - pRF
          - --
-         - x-coordinate of the Gaussian centre.
+         - x-coordinate of the Gaussian center.
        * - ``mu_y``
          - pRF
          - --
-         - y-coordinate of the Gaussian centre.
+         - y-coordinate of the Gaussian center.
        * - ``sigma``
          - pRF
          - s
