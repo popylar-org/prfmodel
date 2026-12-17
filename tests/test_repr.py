@@ -3,6 +3,7 @@
 import importlib
 import inspect
 import pkgutil
+import re
 import sys
 import numpy as np
 import pytest
@@ -314,6 +315,16 @@ def test_repr_correlation_loss():
 
     assert result.startswith("CorrelationLoss(pairwise=True, ")
     assert "reduction='none'" in result
+
+
+def test_repr_correlation_loss_arguments_once():
+    """Test that each argument of the correlation loss is included only once in its representation."""
+    loss = CorrelationLoss(pairwise=True, reduction="none")
+    result = repr(loss)
+
+    for key in loss.get_config():
+        matches = re.findall(rf"[(\s]{re.escape(key)}=", result)
+        assert len(matches) == 1, f"Argument '{key}' is not included exactly once in {result}"
 
 
 @pytest.mark.parametrize("history_class", [GridHistory, LeastSquaresHistory])
