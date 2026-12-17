@@ -78,7 +78,7 @@ class CanonicalCFModel(BaseCanonical[CFStimulus, CFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the model response to a stimulus.
+        Predict the connective field model response to a stimulus.
 
         Parameters
         ----------

@@ -76,7 +76,7 @@ class CanonicalCSFModel(BaseCanonical[CSFStimulus, CSFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the model response to a stimulus.
+        Predict the contrast sensitivity function model response to a stimulus.
 
         Parameters
         ----------

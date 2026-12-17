@@ -97,7 +97,7 @@ class CanonicalPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the model response to a stimulus.
+        Predict the pRF model response to a stimulus.
 
         Parameters
         ----------
@@ -263,7 +263,7 @@ class _BaseDualPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the model response to a stimulus.
+        Predict the combined dual pRF model response to a stimulus.
 
         Parameters
         ----------
@@ -528,7 +528,7 @@ class DelayedNormPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the model response to a stimulus.
+        Predict the delayed gain normalization model response to a stimulus.
 
         Parameters
         ----------
@@ -719,7 +719,7 @@ class CSTPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the model response to a stimulus.
+        Predict the compressive spatiotemporal model response to a stimulus.
 
         Parameters
         ----------
