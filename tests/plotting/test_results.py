@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.patches import Rectangle
+from matplotlib.patches import StepPatch
 from nilearn.surface import InMemoryMesh
 from nilearn.surface import PolyMesh
 from prfmodel.plotting import plot_1d_prf_stimulus
@@ -61,7 +63,9 @@ def test_plot_response_heatmap(rng: np.random.Generator):
     response = rng.normal(size=(20, 30))
     fig, ax = plot_response_heatmap(response)
     _assert_figure_axes(fig, ax)
-    np.testing.assert_allclose(ax.images[0].get_array().data, response)
+    image = ax.images[0].get_array()
+    assert image is not None
+    np.testing.assert_allclose(np.ma.getdata(image), response)
     assert len(fig.axes) == 2, "Colorbar is missing"  # noqa: PLR2004
 
 
@@ -110,7 +114,7 @@ def test_plot_r_squared_hist(rng: np.random.Generator):
     r_squared[0] = np.nan
     fig, ax = plot_r_squared_hist(r_squared, bins=10, value_range=(0.0, 1.0))
     _assert_figure_axes(fig, ax)
-    assert sum(patch.get_height() for patch in ax.patches) == 49  # noqa: PLR2004
+    assert sum(bar.get_height() for bar in ax.patches if isinstance(bar, Rectangle)) == 49  # noqa: PLR2004
     assert ax.get_legend() is None
 
 
@@ -124,7 +128,9 @@ def test_plot_r_squared_hist_clip():
 def test_plot_r_squared_hist_mapping(rng: np.random.Generator):
     """Test that multiple sets of scores are labeled in a legend."""
     _, ax = plot_r_squared_hist({"train": rng.uniform(size=10), "test": rng.uniform(size=10)}, log=True)
-    assert [t.get_text() for t in ax.get_legend().get_texts()] == ["train", "test"]
+    legend = ax.get_legend()
+    assert legend is not None
+    assert [t.get_text() for t in legend.get_texts()] == ["train", "test"]
     assert ax.get_yscale() == "log"
 
 
@@ -135,7 +141,9 @@ def test_plot_r_squared_comparison(rng: np.random.Generator):
     r_squared_y[0] = np.nan
     fig, ax = plot_r_squared_comparison(r_squared_x, r_squared_y, value_range=(0.0, 1.0))
     _assert_figure_axes(fig, ax)
-    assert ax.collections[0].get_array().sum() == 49  # noqa: PLR2004
+    counts = ax.collections[0].get_array()
+    assert counts is not None
+    assert counts.sum() == 49  # noqa: PLR2004
 
 
 def test_plot_r_squared_comparison_shape_mismatch():
@@ -165,7 +173,8 @@ def test_plot_grid_parameter_distribution_detect_log(grid_values: np.ndarray, ex
     parameters = pd.DataFrame({"sigma": grid_values})
     _, ax = plot_grid_parameter_distribution(parameters, {"sigma": grid_values}, "sigma")
     assert ax.get_xscale() == expected_scale
-    assert sum(np.sum(patch.get_data()[0]) for patch in ax.patches) == len(grid_values)
+    steps = [patch for patch in ax.patches if isinstance(patch, StepPatch)]
+    assert sum(int(np.sum(step.get_data().values)) for step in steps) == len(grid_values)
 
 
 def test_plot_parameter_by_roi():
@@ -222,7 +231,9 @@ def test_plot_1d_prf_stimulus(stimulus_1d: PRFStimulus):
     """Test that the design and tick labels are shown."""
     fig, ax = plot_1d_prf_stimulus(stimulus_1d, secondary_tick_labels=[1, 2, 3, 4], secondary_ylabel="n")
     _assert_figure_axes(fig, ax)
-    np.testing.assert_allclose(ax.images[0].get_array().data, stimulus_1d.design.T)
+    image = ax.images[0].get_array()
+    assert image is not None
+    np.testing.assert_allclose(np.ma.getdata(image), stimulus_1d.design.T)
     assert [label.get_text() for label in ax.get_yticklabels()] == ["0.00", "0.69", "1.10", "1.39"]
     assert ax.get_ylabel() == "log(n)"
 
