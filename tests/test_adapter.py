@@ -38,13 +38,13 @@ def transform(request: pytest.FixtureRequest):
 @pytest.mark.parametrize("transform", [(["x"], ops.log, ops.exp), (["y", "z"], ops.sqrt, ops.square)], indirect=True)
 def test_parameter_transform(transform: ParameterTransform, params_wrapper: type, params: dict):
     """Test that transformation and inverse give the correct results."""
-    params = params_wrapper(params)
+    frame = params_wrapper(params)
 
-    result_transformed = transform.transform(params)
-    result_inverse = transform.inverse(params)
+    result_transformed = transform.transform(frame)
+    result_inverse = transform.inverse(frame)
 
     for param in transform.parameter_names:
-        ref_transformed = ops.convert_to_numpy(transform.transform_fun(params[param]))
+        ref_transformed = ops.convert_to_numpy(transform.transform_fun(frame[param]))
         result_transformed_param = ops.convert_to_numpy(result_transformed[param])
         np.testing.assert_allclose(
             result_transformed_param,
@@ -53,7 +53,7 @@ def test_parameter_transform(transform: ParameterTransform, params_wrapper: type
             err_msg="Transform does not give correct results",
         )
 
-        ref_inverse = ops.convert_to_numpy(transform.inverse_fun(params[param]))
+        ref_inverse = ops.convert_to_numpy(transform.inverse_fun(frame[param]))
         result_inverse_param = ops.convert_to_numpy(result_inverse[param])
         np.testing.assert_allclose(
             result_inverse_param[np.isfinite(result_inverse_param)],
@@ -67,12 +67,12 @@ def test_parameter_transform(transform: ParameterTransform, params_wrapper: type
 @parameterize_params_wrapper
 def test_parameter_transform_inverse(params_wrapper: type, params: dict):
     """Test that transform(inverse(input)) == input for valid transform ranges."""
-    params = params_wrapper(params)
+    frame = params_wrapper(params)
     transform = ParameterTransform(["z"], ops.log, ops.exp)
-    result_transformed = transform.transform(params)
+    result_transformed = transform.transform(frame)
     result_inverse = transform.inverse(result_transformed)
 
-    np.testing.assert_allclose(ops.convert_to_numpy(result_inverse["z"]), ops.convert_to_numpy(params["z"]))
+    np.testing.assert_allclose(ops.convert_to_numpy(result_inverse["z"]), ops.convert_to_numpy(frame["z"]))
 
 
 @pytest.mark.parametrize(("transform_fun", "inverse_fun"), [(ops.log, ops.exp), (np.log, np.exp)])
@@ -89,19 +89,19 @@ def test_parameter_transform_dataframe_holds_host_values(
     `SGDFitter` requests by default, which also works on accelerators without float64 support (e.g., Apple MPS).
 
     """
-    params = pd.DataFrame(params)
+    frame = pd.DataFrame(params)
     transform = ParameterTransform(["z"], transform_fun, inverse_fun)
 
-    result_transformed = transform.transform(params, dtype="float32")
+    result_transformed = transform.transform(frame, dtype="float32")
     result_inverse = transform.inverse(result_transformed, dtype="float32")
 
     for result in (result_transformed, result_inverse):
         assert isinstance(result, pd.DataFrame)
         assert isinstance(result["z"].to_numpy(), np.ndarray)
-        pd.testing.assert_frame_equal(result[["x", "y"]], params[["x", "y"]])
+        pd.testing.assert_frame_equal(result[["x", "y"]], frame[["x", "y"]])
 
-    np.testing.assert_allclose(result_transformed["z"].to_numpy(), np.log(params["z"].to_numpy()), rtol=1e-6)
-    np.testing.assert_allclose(result_inverse["z"].to_numpy(), params["z"].to_numpy(), rtol=1e-6)
+    np.testing.assert_allclose(result_transformed["z"].to_numpy(), np.log(frame["z"].to_numpy()), rtol=1e-6)
+    np.testing.assert_allclose(result_inverse["z"].to_numpy(), frame["z"].to_numpy(), rtol=1e-6)
 
 
 @pytest.fixture
@@ -451,20 +451,20 @@ def test_parameter_constraint_margin_with_one_bound_error(bound_kwargs: dict):
 @parameterize_params_wrapper
 def test_parameter_constraint_both_missing_dynamic_bound_error(params_wrapper: type, params: dict):
     """Test that a missing dynamic bound is an error for a constraint with two bounds."""
-    params = params_wrapper(params)
+    frame = params_wrapper(params)
     constraint = ParameterConstraint(parameter_names=["x"], lower=0.0, upper="bar")
 
     with pytest.raises(ValueError, match="dynamic"):
-        _ = constraint.transform(params)
+        _ = constraint.transform(frame)
 
     with pytest.raises(ValueError, match="dynamic"):
-        _ = constraint.inverse(params)
+        _ = constraint.inverse(frame)
 
 
 @parameterize_params_wrapper
 def test_parameter_constraint_value_error(params_wrapper: type, params: dict):
     """Test that missing string bound names return an error."""
-    params = params_wrapper(params)
+    frame = params_wrapper(params)
 
     transform_lower = ParameterConstraint(
         parameter_names=["x"],
@@ -476,16 +476,16 @@ def test_parameter_constraint_value_error(params_wrapper: type, params: dict):
     )
 
     with pytest.raises(ValueError, match="dynamic"):
-        _ = transform_lower.transform(params)
+        _ = transform_lower.transform(frame)
 
     with pytest.raises(ValueError, match="dynamic"):
-        _ = transform_lower.inverse(params)
+        _ = transform_lower.inverse(frame)
 
     with pytest.raises(ValueError, match="dynamic"):
-        _ = transform_upper.transform(params)
+        _ = transform_upper.transform(frame)
 
     with pytest.raises(ValueError, match="dynamic"):
-        _ = transform_upper.inverse(params)
+        _ = transform_upper.inverse(frame)
 
 
 @pytest.mark.float64
@@ -506,8 +506,9 @@ def test_adapter(params_wrapper: type, bounded_params: dict):
     result_transformed = adapter.transform(params)
     result_inverse = adapter.inverse(result_transformed)
 
-    assert isinstance(result_transformed, params_wrapper)
-    assert isinstance(result_inverse, params_wrapper)
+    # Checked in one expression, because 'params_wrapper' is a plain 'type', and an isinstance check against it
+    # would narrow 'result_inverse' to 'object', which cannot be indexed below
+    assert all(isinstance(result, params_wrapper) for result in (result_transformed, result_inverse))
 
     for name in ["x", "high"]:
         np.testing.assert_allclose(
