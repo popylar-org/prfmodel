@@ -39,7 +39,7 @@ class CanonicalPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
     """
     Canonical population receptive field (pRF) model.
 
-    This class combines a pRF tuning, impulse, scaling, and regressors model.
+    Combines a pRF tuning, encoding, impulse, scaling, and regressors model.
 
     Parameters
     ----------
@@ -51,13 +51,13 @@ class CanonicalPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
 
     Notes
     -----
-    The canonical model follows the following steps:
+    The model predicts a response in these steps:
 
-    1. The pRF tuning model makes a prediction for the stimulus grid.
+    1. The pRF tuning model predicts a tuning profile for the stimulus grid.
     2. The encoding model encodes the tuning profile with the stimulus design.
-    3. The encoded response is convolved with an impulse response (optional).
-    4. The scaling model modifies the convolved response (optional).
-    5. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    3. The encoded response is convolved with the impulse response (optional).
+    4. The scaling model scales the response (optional).
+    5. The regressors model adds a linear combination of regressors (optional).
 
     """
 
@@ -263,7 +263,7 @@ class _BaseDualPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the combined model response to a stimulus.
+        Predict the model response to a stimulus.
 
         Parameters
         ----------
@@ -301,34 +301,32 @@ class CenterSurroundPRFModel(_BaseDualPRFModel):
     """
     Center-surround population receptive field (pRF) model.
 
-    This class combines the difference between a center and surround pRF tuning profile with an
-    impulse and scaling model. Both the center and surround tuning profile come from the same model class, but their
-    parameters can differ.
+    Subtracts a surround from a center pRF tuning profile and combines the difference with an encoding, impulse,
+    scaling, and regressors model. Both profiles come from ``prf_model`` but have separate parameters.
 
     Parameters
     ----------
     %(model_prf)s
-    shared_params : list of str, optional
-        Names of parameters that are shared between the two pRF tuning models. All names must appear in
-        ``prf_model.parameter_names``.
+    %(shared_params)s
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline, optional
-        A scaling model class or instance. Model classes will be instantiated during initialization.
-        The default creates a :class:`~prfmodel.scaling.Baseline` instance.
+    %(model_scaling_baseline)s
     %(model_regressors)s
 
     Notes
     -----
-    The center-surround model follows these steps:
+    The model predicts a response in these steps:
 
-    1. The two pRF tuning models make predictions for the stimulus grid.
-    2. The encoding model encodes the tuning profiles with the stimulus design.
-    3. The encoded responses are scaled with separate amplitudes. The surround response is subtracted from the
-       center response yielding the combined response.
-    4. The combined response is convolved with an impulse response (optional).
-    5. The scaling model modifies the convolved response (optional).
-    6. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    1. The pRF tuning model predicts a center and a surround tuning profile for the stimulus grid.
+    2. The encoding model encodes both tuning profiles with the stimulus design.
+    3. The encoded responses are scaled with separate amplitudes and the surround is subtracted from the center:
+       :math:`a_c r_c - a_s r_s`.
+    4. The combined response is convolved with the impulse response (optional).
+    5. The scaling model scales the response (optional).
+    6. The regressors model adds a linear combination of regressors (optional).
+
+    Non-shared pRF parameters get the suffixes ``_center`` and ``_surround``. The model adds the parameters
+    ``amplitude_center`` (:math:`a_c`) and ``amplitude_surround`` (:math:`a_s`).
 
     """
 
@@ -365,36 +363,36 @@ class DivNormPRFModel(_BaseDualPRFModel):
     r"""
     Divisive normalization population receptive field (pRF) model.
 
-    This class performs divisive normalization between an activation (numerator) and a normalization (denominator)
-    pRF tuning profile and combines them with an impulse and scaling model. Both tuning profiles come from the same
-    model class, but their parameters can differ.
+    Performs divisive normalization between an activation (numerator) and a normalization (denominator) pRF tuning
+    profile and combines the result with an encoding, impulse, scaling, and regressors model. Both profiles come
+    from ``prf_model`` but have separate parameters.
 
     Parameters
     ----------
     %(model_prf)s
-    shared_params : list of str, optional
-        Names of pRF parameters that are shared between the two tuning models. All names must appear in
-        ``prf_model.parameter_names``.
+    %(shared_params)s
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline, optional
-        A scaling model class or instance. Model classes will be instantiated during initialization.
-        The default creates a :class:`~prfmodel.scaling.Baseline` instance.
+    %(model_scaling_baseline)s
     %(model_regressors)s
     min_baseline_normalization : float, default=1e-10
-        Lower bound applied to ``baseline_normalization`` before it is used.
-        Keeps the ``b / d`` offset term finite when ``baseline_normalization`` is zero.
+        Lower bound applied to ``baseline_normalization`` before it is used. Keeps the :math:`b / d` offset term
+        finite when ``baseline_normalization`` is zero.
 
     Notes
     -----
-    The divisive normalization model follows these steps
+    The model predicts a response in these steps:
 
-    1. The two pRF tuning models make predictions for the stimulus grid.
-    2. The encoding model encodes the tuning profiles with the stimulus design.
-    3. The two encoded responses are combined through divisive normalization.
-    4. The combined response is convolved with an impulse response (optional).
-    5. The scaling model modifies the convolved response (optional).
-    6. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    1. The pRF tuning model predicts an activation and a normalization tuning profile for the stimulus grid.
+    2. The encoding model encodes both tuning profiles with the stimulus design.
+    3. The encoded responses are combined as :math:`(a r_a + b) / (c r_n + d) - b / d`.
+    4. The combined response is convolved with the impulse response (optional).
+    5. The scaling model scales the response (optional).
+    6. The regressors model adds a linear combination of regressors (optional).
+
+    Non-shared pRF parameters get the suffixes ``_activation`` and ``_normalization``. The model adds the parameters
+    ``amplitude_activation`` (:math:`a`), ``baseline_activation`` (:math:`b`), ``amplitude_normalization``
+    (:math:`c`), and ``baseline_normalization`` (:math:`d`).
 
     """
 
@@ -453,34 +451,37 @@ class DelayedNormPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
     r"""
     Delayed gain normalization population receptive field (pRF) model.
 
-    Combines a pRF tuning model, stimulus encoding, and an impulse response (h₁) with an
-    inline delayed normalization stage (h₂ = exponential decay) to form a complete DGN model.
-    The computation and all DGN-specific parameters (``n``, ``dispersion_normalization``, ``sigma_saturation``,
-    ``amplitude``, ``baseline``) live in this class; pRF tuning-specific parameters come from
-    ``prf_model``.
+    Combines a pRF tuning, encoding, impulse, scaling, and regressors model with a delayed normalization stage to
+    form a delayed gain normalization (DGN) model [1]_. The DGN-specific parameters ``n``,
+    ``dispersion_normalization``, and ``sigma_saturation`` belong to this class; the pRF tuning parameters come
+    from ``prf_model``.
 
     Parameters
     ----------
     %(model_prf)s
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=BaselineAmplitude
-        Scaling model applied to R(t) after the nonlinear stage.  Model classes are
-        instantiated during initialisation.  Set to ``None`` to return R(t) unscaled.
+    %(model_scaling)s
     %(model_regressors)s
 
     Notes
     -----
-    The delayed gain normalization model follows [1]_:
+    The model predicts a response in these steps:
 
-      1. **Linear** — pRF tuning profile encoded with the stimulus design, then convolved with
-         the impulse response h₁ to produce L(t).
-      2. **Normalization** — L(t) is convolved with h₂ = exp(-t/τ₂) to produce g(t).
-      3. **Nonlinear** — ``R(t) = |L(t)|ⁿ / (sigmaⁿ + |g(t)|ⁿ)``.
-      4. **Output** — ``amplitude * R(t) + baseline``.
+    1. The pRF tuning model predicts a tuning profile for the stimulus grid.
+    2. The encoding model encodes the tuning profile with the stimulus design.
+    3. The encoded response is convolved with the impulse response :math:`h_1`, giving :math:`L(t)`.
+    4. :math:`L(t)` is convolved with :math:`h_2(t) = \exp(-t / \tau_2)`, giving :math:`g(t)`.
+    5. The responses are combined as :math:`R(t) = |L(t)|^n / (\sigma^n + |g(t)|^n)`.
+    6. The scaling model scales the response (optional).
+    7. The regressors model adds a linear combination of regressors (optional).
 
-    Paper-recommended starting values (Fig. 2): ``n=2``, ``dispersion_normalization=0.1``,
-    ``sigma_saturation=1``, ``delay=0.05`` (τ₁), ``weight_deriv=0``.
+    Without an impulse model, steps 3 and 4 are skipped and :math:`g(t) = L(t)`.
+
+    Here :math:`n`, :math:`\tau_2`, and :math:`\sigma` are ``n``, ``dispersion_normalization``, and
+    ``sigma_saturation``. Zhou et al. [1]_ recommend the starting values (Fig. 2) ``n=2``,
+    ``dispersion_normalization=0.1``, ``sigma_saturation=1``, ``delay=0.05`` (:math:`\tau_1`), and
+    ``weight_deriv=0``.
 
     References
     ----------
@@ -527,7 +528,7 @@ class DelayedNormPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the delayed gain normalization model response.
+        Predict the model response to a stimulus.
 
         Parameters
         ----------
@@ -595,17 +596,17 @@ class CSTPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
     r"""
     Compressive spatiotemporal (CST) population receptive field (pRF) model.
 
-    Combines a single pRF tuning model with three temporal channels that share one spatial receptive field:
-    a sustained channel, an on-transient channel, and an off-transient channel. Each channel response is
-    rectified and compressed, the channels are combined with separate weights, and the result is convolved with
-    an impulse response.
+    Combines a pRF tuning and encoding model with three temporal channels (sustained, on-transient, and
+    off-transient) that share one spatial receptive field, followed by an impulse, scaling, and regressors
+    model [1]_. Each channel response is rectified and compressed, and the channels are combined with separate
+    weights.
 
-    The compression and weighting parameters (``n``, ``amplitude_sustained``, ``amplitude_transient``) are owned by
-    this class. Every other parameter is contributed by a submodel and changes when that submodel is replaced:
+    The model adds the parameters ``n``, ``amplitude_sustained``, and ``amplitude_transient``. Every other parameter
+    is contributed by a submodel and changes when that submodel is replaced:
 
     - ``sustained_model`` and ``transient_model`` supply the channel timing parameter (``time_to_peak`` for the
       default :class:`~prfmodel.impulse.SustainedImpulse` and :class:`~prfmodel.impulse.TransientImpulse`).
-    - ``prf_model`` supplies the pRF tuning parameters (``mu_y``, ``mu_x`` and ``sigma`` for
+    - ``prf_model`` supplies the pRF tuning parameters (``mu_y``, ``mu_x``, and ``sigma`` for
       :class:`~prfmodel.models.prf.Gaussian2DPRFTuning`).
     - ``impulse_model`` and ``scaling_model`` supply the rest (``weight_deriv`` and ``baseline`` for the
       defaults; the other impulse parameters are covered by its default parameter set).
@@ -615,32 +616,38 @@ class CSTPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
     %(model_prf)s
     %(model_encoding_prf)s
     sustained_model : BaseImpulse or type, default=SustainedImpulse
-        Temporal channel model producing the sustained response h₁.
+        An impulse model class or instance for the sustained channel :math:`h_1`. Model classes will be
+        instantiated during initialization.
     transient_model : BaseImpulse or type, default=TransientImpulse
-        Temporal channel model producing the on-transient response h₂. The off-transient h₃ is its negation.
+        An impulse model class or instance for the on-transient channel :math:`h_2`. Model classes will be
+        instantiated during initialization. The off-transient channel is :math:`h_3 = -h_2`.
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline
-        Scaling model applied after the channels are combined. The channel weights already provide amplitudes,
-        so the default adds only an offset.
+    %(model_scaling_baseline)s
+        The channel weights already provide amplitudes, so the default adds only an offset.
     %(model_regressors)s
     min_response : float, default=1e-10
-        Lower bound applied by the rectifier before compression. A small positive value rather than zero keeps
-        gradients of the power law finite when ``n < 1``.
+        Lower bound of the rectifier before compression. A small positive value rather than zero keeps the
+        gradient of the power law finite when :math:`n < 1`.
 
     Notes
     -----
-    The compressive spatiotemporal model follows [1]_:
+    The model predicts a response in these steps:
 
-      1. **Spatial** — the pRF tuning profile is encoded with the stimulus design, giving the linear response that the
-         reference writes as ``I(X, Y, t) · RF(X, Y)``.
-      2. **Temporal** — that response is convolved with each channel: ``r_i(t) = h_i(t) * [I . RF]`` for
-         ``i = 1, 2, 3``, where ``h_3 = -h_2``.
-      3. **Nonlinear Compression** — ``pᵢ(t) = [ReLU(rᵢ(t))]ⁿ`` with ``0.1 ≤ n ≤ 1``.
-      4. **Output** — each weighted channel group is convolved with the impulse response HRF and summed:
-         ``β_sus * (p₁(t) * HRF) + β_tran * ([p₂(t) + p₃(t)] * HRF)``.
+    1. The pRF tuning model predicts a tuning profile for the stimulus grid.
+    2. The encoding model encodes the tuning profile with the stimulus design, giving the linear response
+       :math:`x(t)` that the reference writes as :math:`I(X, Y, t) \cdot RF(X, Y)`.
+    3. :math:`x(t)` is convolved with each channel, giving :math:`r_i(t) = h_i(t) * x(t)` for :math:`i = 1, 2, 3`.
+    4. Each channel response is rectified and compressed as :math:`p_i(t) = \max(r_i(t), \epsilon)^n`, where
+       :math:`\epsilon` is ``min_response`` and the reference constrains :math:`0.1 \leq n \leq 1`.
+    5. The channels are weighted, convolved with the impulse response :math:`h` (optional), and summed as
+       :math:`\beta_s (p_1 * h) + \beta_t ((p_2 + p_3) * h)`.
+    6. The scaling model scales the response (optional).
+    7. The regressors model adds a linear combination of regressors (optional).
 
-    ``time_to_peak`` is shared by both channel models, so it appears once in :attr:`parameter_names`, matching
-    the reference where the temporal and compression parameters are identical across channels.
+    Here :math:`n`, :math:`\beta_s`, and :math:`\beta_t` are ``n``, ``amplitude_sustained``, and
+    ``amplitude_transient``. ``time_to_peak`` is shared by both channel models, so it appears once in
+    :attr:`parameter_names`, matching the reference where the temporal and compression parameters are identical
+    across channels.
 
     References
     ----------
@@ -712,7 +719,7 @@ class CSTPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict the compressive spatiotemporal model response to a stimulus.
+        Predict the model response to a stimulus.
 
         Parameters
         ----------
@@ -723,10 +730,6 @@ class CSTPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         Returns
         -------
         %(predicted_response_2d)s
-
-        Raises
-        ------
-        %(raises_missing_parameters)s
 
         """
         dtype = parameters.dtype

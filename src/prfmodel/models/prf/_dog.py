@@ -26,9 +26,7 @@ class DoG2DPRFModel(CenterSurroundPRFModel):
     ----------
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline, optional
-        A scaling model class or instance. Model classes will be instantiated during initialization.
-        The default creates a :class:`~prfmodel.scaling.Baseline` instance.
+    %(model_scaling_baseline)s
     %(model_regressors)s
 
     Notes

@@ -32,8 +32,8 @@ class Gaussian2DCSTPRFModel(CSTPRFModel):
         Temporal channel model producing the on-transient response :math:`h_2`. The off-transient :math:`h_3`
         is its negation.
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline
-        Scaling model applied after the channels are combined.
+    %(model_scaling_baseline)s
+        The scaling model is applied after the channels are combined.
     %(model_regressors)s
 
     Warnings
