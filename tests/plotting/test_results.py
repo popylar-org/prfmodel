@@ -174,7 +174,8 @@ def test_plot_grid_parameter_distribution_detect_log(grid_values: np.ndarray, ex
     _, ax = plot_grid_parameter_distribution(parameters, {"sigma": grid_values}, "sigma")
     assert ax.get_xscale() == expected_scale
     steps = [patch for patch in ax.patches if isinstance(patch, StepPatch)]
-    assert sum(int(np.sum(step.get_data().values)) for step in steps) == len(grid_values)
+    counts = np.concatenate([step.get_data()[0] for step in steps])
+    assert counts.sum() == len(grid_values)
 
 
 def test_plot_parameter_by_roi():
