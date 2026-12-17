@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   their configuration when printed, e.g., `ParameterConstraint(parameter_names=['sigma'], lower=0.0, upper=None,
   bound_fun=None, margin=None)`. Stimuli are shown with the shapes of their arrays and histories with the shapes of
   their metrics, so the output stays short.
+
+#### Package
+
 - `GridFitter.fit` accepts a tuple of parameter names as a key of `parameter_values`, e.g.
   `{("mu_x", "mu_y"): points}`, with one row per candidate and one column per name. The parameters of a tuple key
   vary together instead of being crossed with each other, so the grid search can try any set of points.
@@ -39,23 +42,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   single bound, the bounds are open, so starting values on a bound raise an error by default. The new optional
   argument `margin` instead moves starting values on or close to a bound (e.g., grid search estimates at the edge of
   the grid) inside, by a fraction of the distance between the bounds. Constraints with a single bound are unchanged.
-- Tutorial showing how the HRF from the library affects the predicted response.
-- Example using the HRF library to estimate the HRF for each vertex in fMRI data: a grid search selects the best
-  fitting library HRF, and stochastic gradient descent refines it between the library HRFs.
-
-### Fixed
-
-- Figures in the documentation notebooks are rendered when the environment sets a headless matplotlib backend (e.g.,
-  `MPLBACKEND=Agg`).
 - `CorrelationLoss` has a new argument `pairwise` (default `False`). With `pairwise=True`, it compares every
   prediction with every target as a matrix product, which gives the same losses as the default without an
   intermediate array of shape `(num_predictions, num_targets, num_frames)`. With `True`, `y_true` must have shape
   `(1, num_targets, num_frames)` and `y_pred` shape `(num_predictions, 1, num_frames)`, or a `ShapeError` is raised.
   `pairwise` is included in `get_config`.
+- Example dataset `numerosity-four-conditions` containing the volume response of a single subject to four numerosity
+  conditions (`task="area"`, `"size"`, `"circ"`, and `"dens"`) and their average (`task="average"`, the default), with
+  FreeSurfer surfaces and a voxel-to-vertex mapping to project results onto the surface (Mauro, 2026).
+
+#### Tutorials and examples
+
+- Tutorial showing how the HRF from the library affects the predicted response.
+- Example using the HRF library to estimate the HRF for each vertex in fMRI data: a grid search selects the best
+  fitting library HRF, and stochastic gradient descent refines it between the library HRFs.
+- Example fitting a 1D pRF model to the `numerosity-four-conditions` dataset and projecting the results onto the
+  surface.
+- Tutorial on the grid search over polar and arbitrary pRF centers (`grid_values_2d_prf_polar`, `polar_points`,
+  `grid_values_prf_points`, and tuple keys in `GridFitter.fit`).
 - Tutorial on fitting models with stochastic gradient descent and parameter adapters (`ParameterTransform`,
   `ParameterConstraint`, and `Adapter`).
-- `Adapter` accepts a single `ParameterTransform` or `ParameterConstraint` without wrapping it in a list, e.g.
-  `Adapter(ParameterTransform(...))`. Before, this failed later with a confusing error during fitting.
 
 ### Changed
 
@@ -68,9 +74,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under a single parameter name. Before, they failed later with a less clear error.
 - The CSS pRF tutorial creates its model with `Gaussian2DCSSPRFModel` instead of building it from
   `CompressiveEncoder` and `Gaussian2DPRFModel`.
+- `Adapter` accepts a single `ParameterTransform` or `ParameterConstraint` without wrapping it in a list, e.g.
+  `Adapter(ParameterTransform(...))`. Before, this failed later with a confusing error during fitting.
+- The optional `torch` dependency requires `torch>=2.14` on all platforms, as needed by the PyTorch backend on Apple
+  MPS.
 
 ### Fixed
 
+- Figures in the documentation notebooks are rendered when the environment sets a headless matplotlib backend (e.g.,
+  `MPLBACKEND=Agg`).
 - `ParameterTransform` and `ParameterConstraint` work with dataframes when the PyTorch backend runs on an accelerator
   (e.g., Apple MPS). A `keras.ops` transformation such as `ops.log` returned a device tensor that pandas could not
   store (`TypeError: can't convert mps:0 device type tensor to numpy`). `ParameterTransform` now converts the result

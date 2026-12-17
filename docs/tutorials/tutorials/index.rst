@@ -14,5 +14,6 @@ Here you can find a list of tutorials:
    csf_simulated.md
    hrf_selection.md
    regressors.md
+   grid_search_points.md
    sgd_adapter.md
    custom_models.md
