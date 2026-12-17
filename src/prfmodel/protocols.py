@@ -15,6 +15,7 @@ from typing import Protocol
 from typing import runtime_checkable
 import pandas as pd
 from ._docstring import doc
+from ._repr import format_repr
 
 
 def _check_parameter_names(parameter_names: Sequence[str], parameters: pd.DataFrame) -> None:
@@ -67,6 +68,15 @@ class ModelProtocol(Protocol):
     @abstractmethod
     def parameter_names(self) -> list[str]:
         """A list with names of parameters that are used by the model."""
+
+    def __repr__(self) -> str:
+        """Create a string representation of the model that shows its constructor arguments.
+
+        Submodels show their own constructor arguments, so a composite model shows its full configuration, e.g.,
+        ``Gaussian2DPRFModel(encoding_model=PRFStimulusEncoder(), impulse_model=DerivativeTwoGammaImpulse(...), ...)``.
+
+        """
+        return format_repr(self)
 
     @doc
     def check_parameter_names(self, parameters: pd.DataFrame) -> None:

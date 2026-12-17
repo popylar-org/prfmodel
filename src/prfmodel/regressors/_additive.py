@@ -2,6 +2,7 @@
 
 from keras import ops
 from prfmodel._docstring import doc
+from prfmodel._repr import format_repr
 from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from .base import BaseRegressors
@@ -51,6 +52,10 @@ class AdditiveRegressors(BaseRegressors):
 
         self._regressor_names = tuple(names)
         self._additional_parameter_names = tuple(f"beta_{name}" for name in self.regressor_names)
+
+    def __repr__(self) -> str:
+        """Create a string representation of the model that shows its constructor arguments."""
+        return format_repr(self, names=list(self._regressor_names))
 
     @doc
     def call(self, regressors: TensorFrame, parameters: TensorFrame) -> Tensor:

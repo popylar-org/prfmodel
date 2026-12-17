@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Models show their configuration when printed or inspected, e.g., `CSFTuning(width_l=0.68, eps=1e-10)` instead of
+  `<prfmodel.models.csf._csf.CSFTuning object at 0x...>`. The representation lists the constructor arguments of a
+  model, and composite models list their submodels, so it shows which impulse, scaling, and regressor models a model
+  uses. Evaluating the representation creates an equivalent model.
+- Fitters, adapters, parameter transformations and constraints, `CorrelationLoss`, and fitting histories also show
+  their configuration when printed, e.g., `ParameterConstraint(parameter_names=['sigma'], lower=0.0, upper=None,
+  bound_fun=None, margin=None)`. Stimuli are shown with the shapes of their arrays and histories with the shapes of
+  their metrics, so the output stays short.
 - `GridFitter.fit` accepts a tuple of parameter names as a key of `parameter_values`, e.g.
   `{("mu_x", "mu_y"): points}`, with one row per candidate and one column per name. The parameters of a tuple key
   vary together instead of being crossed with each other, so the grid search can try any set of points.

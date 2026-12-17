@@ -1,8 +1,10 @@
 """Contrast sensitivity function response models."""
 
 import math
+from typing import cast
 from keras import ops
 from prfmodel._docstring import doc
+from prfmodel._repr import format_repr
 from prfmodel.exceptions import ShapeError
 from prfmodel.exceptions import ShapeMismatchError
 from prfmodel.impulse import DerivativeTwoGammaImpulse
@@ -433,3 +435,8 @@ class CSFModel(CanonicalCSFModel):
             scaling_model=scaling_model,
             regressors_model=regressors_model,
         )
+
+    def __repr__(self) -> str:
+        """Create a string representation of the model that shows its constructor arguments."""
+        csf_model = cast("CSFTuning", self.models["csf_model"])
+        return format_repr(self, width_l=csf_model.width_l)

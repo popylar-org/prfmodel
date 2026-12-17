@@ -49,6 +49,12 @@ class CorrelationLoss(Loss):
         super().__init__(**kwargs)
         self.pairwise = pairwise
 
+    def __repr__(self) -> str:
+        """Create a string representation that shows `pairwise` and the configuration of the Keras loss."""
+        # 'get_config' already contains 'pairwise', so it is not added separately
+        args = ", ".join(f"{key}={val!r}" for key, val in self.get_config().items())
+        return f"{type(self).__name__}({args})"
+
     def call(self, y_true: Tensor, y_pred: Tensor) -> Tensor:
         """Compute the loss.
 
@@ -80,7 +86,7 @@ class CorrelationLoss(Loss):
 
     def get_config(self) -> dict:
         """Return the configuration of the loss, including `pairwise`, for Keras serialization."""
-        return {**super().get_config(), "pairwise": self.pairwise}
+        return {"pairwise": self.pairwise, **super().get_config()}
 
 
 def _center_normalize(x: Tensor) -> Tensor:

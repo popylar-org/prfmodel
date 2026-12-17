@@ -8,6 +8,8 @@ from keras import ops
 from tqdm.auto import tqdm
 from prfmodel._backend._fitters import BackendSGDFitter
 from prfmodel._docstring import doc
+from prfmodel._repr import format_history_repr
+from prfmodel._repr import format_repr
 from prfmodel.fitters._validation import _find_valid_units
 from prfmodel.fitters._validation import _merge_unit_estimates
 from prfmodel.fitters._validation import _validate_data_shape
@@ -38,6 +40,10 @@ class SGDHistory:
     def __init__(self):
         self.history = {}
         self.step = []
+
+    def __repr__(self) -> str:
+        """Create a string representation that shows the metric names and the number of steps."""
+        return format_history_repr(self, history=self.history, step=self.step)
 
     def on_step_end(self, step: int, logs: dict | None) -> None:
         """Append metrics to the history after a stochastic gradient descent step.
@@ -169,6 +175,10 @@ class SGDFitter(BackendSGDFitter):
         self.loss = loss
         self.compile_step = compile_step
         self.dtype = dtype
+
+    def __repr__(self) -> str:
+        """Create a string representation of the fitter that shows its constructor arguments."""
+        return format_repr(self)
 
     def _is_trainable(self, parameter_name: str, fixed_parameters: Sequence[str]) -> bool:
         return (
