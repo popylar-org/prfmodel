@@ -7,3 +7,6 @@ prfmodel.fitters.GridAlignmentWarning
 
    Warning for when the edges or the midpoint of a stimulus do not fall on grid values.
 
+   For polar points, the warning is raised when the midpoint of the stimulus is not at (0, 0), the center of the
+   rings, or when a given number of angles does not include all meridians.
+

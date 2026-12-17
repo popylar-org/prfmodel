@@ -44,6 +44,16 @@ prfmodel.regressors.base.BaseRegressors
 
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the model that shows its constructor arguments.
+
+      Submodels show their own constructor arguments, so a composite model shows its full configuration, e.g.,
+      ``Gaussian2DPRFModel(encoding_model=PRFStimulusEncoder(), impulse_model=DerivativeTwoGammaImpulse(...), ...)``.
+
+
+
+
    .. py:method:: call(regressors: prfmodel.utils.TensorFrame, parameters: prfmodel.utils.TensorFrame) -> prfmodel.typing.Tensor
       :abstractmethod:
 

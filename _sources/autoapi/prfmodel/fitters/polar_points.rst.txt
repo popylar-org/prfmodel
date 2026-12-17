@@ -1,0 +1,90 @@
+prfmodel.fitters.polar_points
+=============================
+
+.. py:function:: prfmodel.fitters.polar_points(stimulus: prfmodel.stimuli.PRFStimulus, num_eccentricity: int = 16, mu_extent: float = 2.0, eccentricity_range: tuple[float, float] | None = None, num_polar_angle: int | None = None) -> numpy.ndarray
+
+   Create pRF centers on rings around the origin of a two-dimensional stimulus.
+
+   The points lie on rings around the point (0, 0) of the stimulus coordinates, which must be the midpoint of the
+   stimulus (normally the fixation point). The radii of the rings (the eccentricities) are log-spaced, so that the
+   rings are dense near the origin, where pRFs tend to be small, and sparse in the periphery, where they tend to be
+   large. Each ring has the same number of points, evenly spaced around the full circle. Pass the points to
+   :func:`grid_values_prf_points` to create values for :meth:`prfmodel.fitters.GridFitter.fit`, or use
+   :func:`grid_values_2d_prf_polar` to do both in one call.
+
+   :param stimulus: Two-dimensional stimulus whose coordinates set the default radii of the rings.
+   :type stimulus: PRFStimulus
+   :param num_eccentricity: Number of rings. Must be at least two.
+   :type num_eccentricity: int, optional
+   :param mu_extent: Radius of the outer ring relative to half the largest extent of the stimulus (in `x` or `y`). With `1.0`, the
+                     outer ring reaches the edges of the stimulus along its wider axis; with `2.0` (the default), it reaches as far
+                     as the default center values of :func:`grid_values_2d_prf` along that axis. Ignored if `eccentricity_range` is
+                     given.
+   :type mu_extent: float, optional
+   :param eccentricity_range: Radii of the smallest and the largest ring. If `None`, the largest radius is set by `mu_extent` and the
+                              smallest radius is two stimulus grid spacings (see Notes).
+   :type eccentricity_range: tuple[float, float] or None, optional
+   :param num_polar_angle: Number of points on each ring. If `None`, it is chosen so that the grid cells are roughly square, that is,
+                           the distance between neighboring points on a ring is about the same as the distance between neighboring
+                           rings. It is rounded to a multiple of four, so that there are points on the horizontal and vertical
+                           meridians. A given value is used as is, with a warning if it is not a multiple of four.
+   :type num_polar_angle: int or None, optional
+
+   :returns: Points of shape `(num_eccentricity * num_polar_angle, 2)` with the columns `x` and `y`, ring by ring from the
+             smallest to the largest. On each ring, the points start at the polar angle :math:`-\pi` (the negative x-axis)
+             and run counterclockwise, like :func:`prfmodel.utils.calculate_polar_angle`.
+   :rtype: numpy.ndarray
+
+   :raises ValueError: If the stimulus is not 2-dimensional, `num_eccentricity` is smaller than two, `mu_extent` is not positive,
+       `num_polar_angle` is smaller than one, or the smallest radius is not positive or not smaller than the largest.
+
+   :Warns: **GridAlignmentWarning** -- If the midpoint of the stimulus is not at (0, 0) (by more than half the spacing of the stimulus grid),
+           because the rings are centered on (0, 0). Also if a given `num_polar_angle` is not a multiple of four, so that
+           not all meridians have points. The warning suggests a value for `num_polar_angle` that aligns them.
+
+   .. seealso::
+
+      :py:obj:`grid_values_2d_prf_polar`
+          Shortcut for `polar_points` followed by `grid_values_prf_points`.
+
+      :py:obj:`grid_values_prf_points`
+          Grid search values for a pRF with its center at given points.
+
+      :py:obj:`grid_values_2d_prf`
+          Grid search values for two-dimensional pRFs on a regular grid.
+
+      :py:obj:`prfmodel.utils.calculate_eccentricity`
+          Eccentricity of two-dimensional pRF centers.
+
+      :py:obj:`prfmodel.utils.calculate_polar_angle`
+          Polar angle of two-dimensional pRF centers.
+
+   .. rubric:: Notes
+
+   With log-spaced rings, the distance between two neighboring rings at eccentricity :math:`r` is about
+   :math:`r \ln q`, where :math:`q` is the ratio between neighboring eccentricities. The distance between
+   neighboring points on a ring is :math:`2 \pi r / n`, where :math:`n` is the number of angles. Both grow in
+   proportion to :math:`r`, so the grid cells keep their shape across eccentricities, and they are square for
+   :math:`n = 2 \pi / \ln q`. The default for `num_polar_angle` is this value rounded to a multiple of four.
+
+   By default, the smallest ring has a radius of two stimulus grid spacings, whatever the number of rings. pRFs
+   closer to the origin than the smallest ring still have candidates on it, at most two grid spacings away. Because
+   the smallest ring does not move with `num_eccentricity`, more rings always make the points denser, also near the
+   origin. With many rings, neighboring points near the origin can be closer together than the stimulus can resolve,
+   so some of their predictions are nearly identical; this costs candidates but not accuracy.
+   The outer edge of the points is a circle, so with `mu_extent=1.0` the corners of a rectangular stimulus are not
+   covered.
+
+   .. rubric:: Examples
+
+   >>> import numpy as np
+   >>> from prfmodel.examples import load_2d_prf_bar_stimulus
+   >>> stimulus = load_2d_prf_bar_stimulus()  # Spans about -4 to 4 degrees in x and y
+   >>> points = polar_points(stimulus, num_eccentricity=5, mu_extent=1.0)
+   >>> points.shape  # 5 rings with 8 points each, chosen for roughly square grid cells
+   (40, 2)
+   >>> np.unique(np.round(np.hypot(points[:, 0], points[:, 1]), 1))  # Radii of the rings
+   array([0.1, 0.3, 0.7, 1.7, 4. ])
+   >>> values = grid_values_prf_points(stimulus, points)
+   >>> parameter_values = values | {"baseline": [0.0], "amplitude": [1.0]}
+

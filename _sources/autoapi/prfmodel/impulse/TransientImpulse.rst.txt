@@ -95,6 +95,16 @@ prfmodel.impulse.TransientImpulse
 
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the model that shows its constructor arguments.
+
+      Default parameters that were given by name (e.g., ``default_parameters='glover_hrf'``) are shown by that name,
+      unless :attr:`default_parameters` was changed afterwards.
+
+
+
+
    .. py:method:: at_resolution(resolution: float) -> BaseImpulse
 
       Get the impulse model sampled at a time resolution unless it has an explicit resolution.

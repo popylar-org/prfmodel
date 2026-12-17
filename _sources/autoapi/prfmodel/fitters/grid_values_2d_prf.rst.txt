@@ -38,6 +38,15 @@ prfmodel.fitters.grid_values_2d_prf
 
    .. seealso::
 
+      :py:obj:`grid_values_2d_prf_polar`
+          Grid search values for two-dimensional pRFs with centers on rings around the origin.
+
+      :py:obj:`grid_values_prf_points`
+          Grid search values for a pRF with its center at given points.
+
+      :py:obj:`polar_points`
+          pRF centers on rings around the origin of a two-dimensional stimulus.
+
       :py:obj:`grid_values_1d_prf`
           Grid search values for one-dimensional pRFs.
 

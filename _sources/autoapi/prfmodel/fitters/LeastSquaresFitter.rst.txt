@@ -61,6 +61,12 @@ prfmodel.fitters.LeastSquaresFitter
    ['mu_x', 'mu_y', 'sigma', 'baseline', 'amplitude']
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the fitter that shows its constructor arguments.
+
+
+
    .. py:method:: fit(data: prfmodel.typing.Tensor, parameters: pandas.DataFrame, slope_name: str | list[str], intercept_name: str | None = None, batch_size: int | None = None, regressors: pandas.DataFrame | None = None) -> tuple[LeastSquaresHistory, pandas.DataFrame]
 
       Fit a population receptive field model to target data.

@@ -77,6 +77,16 @@ prfmodel.models.prf.DivNormPRFModel
 
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the model that shows its constructor arguments.
+
+      Submodels show their own constructor arguments, so a composite model shows its full configuration, e.g.,
+      ``Gaussian2DPRFModel(encoding_model=PRFStimulusEncoder(), impulse_model=DerivativeTwoGammaImpulse(...), ...)``.
+
+
+
+
    .. py:method:: call(stimulus: prfmodel.stimuli.PRFStimulusTensors, parameters: prfmodel.utils.TensorFrame, regressors: prfmodel.utils.TensorFrame | None = None) -> prfmodel.typing.Tensor
 
       Predict the combined model response to a stimulus.

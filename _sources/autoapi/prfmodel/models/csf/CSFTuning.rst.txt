@@ -71,6 +71,16 @@ prfmodel.models.csf.CSFTuning
 
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the model that shows its constructor arguments.
+
+      Submodels show their own constructor arguments, so a composite model shows its full configuration, e.g.,
+      ``Gaussian2DPRFModel(encoding_model=PRFStimulusEncoder(), impulse_model=DerivativeTwoGammaImpulse(...), ...)``.
+
+
+
+
    .. py:method:: call(stimulus: prfmodel.stimuli.CSFStimulusTensors, parameters: prfmodel.utils.TensorFrame) -> prfmodel.typing.Tensor
 
       Predict the tuning response for a CSF stimulus.

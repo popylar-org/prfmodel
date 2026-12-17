@@ -153,6 +153,12 @@ prfmodel.models.csf.CSFModel
 
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the model that shows its constructor arguments.
+
+
+
    .. py:method:: call(stimulus: prfmodel.stimuli.CSFStimulusTensors, parameters: prfmodel.utils.TensorFrame, regressors: prfmodel.utils.TensorFrame | None = None) -> prfmodel.typing.Tensor
 
       Predict a simple contrast sensitivity function model response to a stimulus.

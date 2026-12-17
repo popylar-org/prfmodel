@@ -13,3 +13,9 @@ prfmodel.fitters.GridHistory
 
       :type: dict
 
+
+   .. py:method:: __repr__() -> str
+
+      Create a string representation that shows the metric names and the shapes of their values.
+
+

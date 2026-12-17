@@ -61,6 +61,12 @@ prfmodel.regressors.RegressorsList
 
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the model that shows its constructor arguments.
+
+
+
    .. py:method:: call(regressors: prfmodel.utils.TensorFrame, parameters: prfmodel.utils.TensorFrame) -> prfmodel.typing.Tensor
 
       Compute the sum of predictions from all child regressor models.

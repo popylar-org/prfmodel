@@ -277,6 +277,9 @@
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/fitters/SGDHistory.html">SGDHistory</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/fitters/grid_values_1d_prf.html">grid_values_1d_prf</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/fitters/grid_values_2d_prf.html">grid_values_2d_prf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/fitters/grid_values_2d_prf_polar.html">grid_values_2d_prf_polar</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/fitters/grid_values_prf_points.html">grid_values_prf_points</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/prfmodel/fitters/polar_points.html">polar_points</a></li>
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="autoapi/prfmodel/impulse/index.html">prfmodel.impulse</a><input aria-label="Toggle navigation of prfmodel.impulse" class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -481,18 +484,18 @@ we describe the choices that affect <strong>users</strong> directly in this sect
 <h2>Gaussian models use proper probability densities<a class="headerlink" href="#gaussian-models-use-proper-probability-densities" title="Link to this heading">¶</a></h2>
 <p>Some software packages that implement Gaussian population receptive field (pRF) models use unnormalized Gaussian
 densities to predict tuning profiles. That is, they use the density:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-adfe6875-bb7c-4b45-a97f-4985d758e282">
-<div class="amsmath math notranslate nohighlight" id="equation-adfe6875-bb7c-4b45-a97f-4985d758e282">
-<span class="eqno">(1)<a class="headerlink" href="#equation-adfe6875-bb7c-4b45-a97f-4985d758e282" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-3cdf23e1-78b1-45b6-8c25-74589c62b121">
+<div class="amsmath math notranslate nohighlight" id="equation-3cdf23e1-78b1-45b6-8c25-74589c62b121">
+<span class="eqno">(1)<a class="headerlink" href="#equation-3cdf23e1-78b1-45b6-8c25-74589c62b121" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 f(x) = e^{-\frac{\lVert x - \mu \rVert^2}{2 \sigma^2}},
 \end{equation}\]</div>
 </div>
 <p>that has a peak amplitude of <span class="math notranslate nohighlight">\(\max(f(x)) = 1\)</span>. Although this parameterization has advantages in some situations,
 we decided that all Gaussian models in prfmodel use proper densities that are normalized by their
 volume (see <a class="reference internal" href="autoapi/prfmodel/density/normal_density.html#prfmodel.density.normal_density" title="prfmodel.density.normal_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">normal_density()</span></code></a>):</p>
-<div class="math-wrapper amsmath docutils container" id="equation-00d16337-3675-43a3-839e-010561b43da1">
-<div class="amsmath math notranslate nohighlight" id="equation-00d16337-3675-43a3-839e-010561b43da1">
-<span class="eqno">(2)<a class="headerlink" href="#equation-00d16337-3675-43a3-839e-010561b43da1" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-83cd0855-034a-48ab-9752-3e8f07d6028a">
+<div class="amsmath math notranslate nohighlight" id="equation-83cd0855-034a-48ab-9752-3e8f07d6028a">
+<span class="eqno">(2)<a class="headerlink" href="#equation-83cd0855-034a-48ab-9752-3e8f07d6028a" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 f(x) = \frac{1}{V} e^{-\frac{\lVert x - \mu \rVert^2}{2 \sigma^2}},
 \end{equation}\]</div>
 </div>
@@ -509,9 +512,9 @@ for the Gaussian 1D and 2D pRF models but also for difference of Gaussian and Ga
 models as well as Gaussian connective field models.</p>
 <p>It is possible to convert the amplitudes estimated with the proper density into those estimated with unnormalized
 density by dividing by the volume:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-936e249f-3a61-402e-b131-b751f24e59af">
-<div class="amsmath math notranslate nohighlight" id="equation-936e249f-3a61-402e-b131-b751f24e59af">
-<span class="eqno">(3)<a class="headerlink" href="#equation-936e249f-3a61-402e-b131-b751f24e59af" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-dca41170-262a-4b0d-98d3-9145dbb08d98">
+<div class="amsmath math notranslate nohighlight" id="equation-dca41170-262a-4b0d-98d3-9145dbb08d98">
+<span class="eqno">(3)<a class="headerlink" href="#equation-dca41170-262a-4b0d-98d3-9145dbb08d98" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 \beta_\text{unnorm} = \frac{\beta_\text{norm}}{V}.
 \end{equation}\]</div>
 </div>
@@ -533,9 +536,9 @@ in most other Python packages, e.g., NumPy. For spatial 3D pRF models, the order
 <p>Some software packages normalize stimulus-encoded model responses of spatial models by the
 size of the cells in the spatial grid. For example, for the Gaussian 2D pRF model in visual space, the stimulus-encoded
 response can be normalized as follows:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-892ef57d-5948-480c-bea5-25c0c86459f4">
-<div class="amsmath math notranslate nohighlight" id="equation-892ef57d-5948-480c-bea5-25c0c86459f4">
-<span class="eqno">(4)<a class="headerlink" href="#equation-892ef57d-5948-480c-bea5-25c0c86459f4" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-16ad870d-a504-4cd8-937f-9f618ab95f64">
+<div class="amsmath math notranslate nohighlight" id="equation-16ad870d-a504-4cd8-937f-9f618ab95f64">
+<span class="eqno">(4)<a class="headerlink" href="#equation-16ad870d-a504-4cd8-937f-9f618ab95f64" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 r(t) = \sum_{xy} g(x, y) \cdot S(t, x, y) dA,
 \end{equation}\]</div>
 </div>
@@ -573,9 +576,9 @@ parameters. With sum-normalization, a sustained stimulus with encoded response <
 <span class="math notranslate nohighlight">\(\beta \times r\)</span> (unit DC gain), making the amplitude easier to interpret. It also makes the amplitude approximately
 invariant to the resolution of the impulse response (the approximation improves with finer resolution).</p>
 <p>It is possible to convert impulse-sum-normalized into impulse-unnormalized amplitudes:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-ed93e7c1-c6fa-4fda-93de-f88bebf10506">
-<div class="amsmath math notranslate nohighlight" id="equation-ed93e7c1-c6fa-4fda-93de-f88bebf10506">
-<span class="eqno">(5)<a class="headerlink" href="#equation-ed93e7c1-c6fa-4fda-93de-f88bebf10506" title="Permalink to this equation">¶</a></span>\[\begin{equation}
+<div class="math-wrapper amsmath docutils container" id="equation-b1387496-c81a-4ef8-b3ae-2178fc1809d1">
+<div class="amsmath math notranslate nohighlight" id="equation-b1387496-c81a-4ef8-b3ae-2178fc1809d1">
+<span class="eqno">(5)<a class="headerlink" href="#equation-b1387496-c81a-4ef8-b3ae-2178fc1809d1" title="Permalink to this equation">¶</a></span>\[\begin{equation}
 \beta_\text{unnorm} = \beta_\text{norm} / \sum_t h_\text{unnorm}(t),
 \end{equation}\]</div>
 </div>

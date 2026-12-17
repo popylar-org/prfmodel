@@ -79,9 +79,9 @@ HTML(ani.to_jshtml())
 ## Defining the CSS pRF model
 
 Now that we defined our stimulus, we can create a CSS pRF model to predict a neural response to this stimulus.
-We first define a custom encoding model using the `CompressiveEncoder` class that modifies the behavior of the standard
-`PRFStimulusEncoder`. Then, we insert the encoding model into a Gaussian 2D pRF model. The `CompressiveEncoder` compresses
-the stimulus-encoded pRF response as follows (see Kay et al., 2013):
+We use the {py:class}`~prfmodel.models.prf.Gaussian2DCSSPRFModel` class. It works like the standard
+{py:class}`~prfmodel.models.prf.Gaussian2DPRFModel`, but compresses the stimulus-encoded pRF response as follows
+(see Kay et al., 2013):
 
 $$p(t) = \left[\int S(t,x,y) \times G(x,y)dxdy\right]^n,$$
 
@@ -91,16 +91,9 @@ compressed response with a gain factor; here, that is the `amplitude` parameter 
 response after it has been convolved with the impulse response.
 
 ```{code-cell} ipython3
-from prfmodel.models.compression import CompressiveEncoder
-from prfmodel.models.prf import Gaussian2DPRFModel, PRFStimulusEncoder
+from prfmodel.models.prf import Gaussian2DCSSPRFModel
 
-compressive_encoder = CompressiveEncoder(
-    encoding_model=PRFStimulusEncoder(),
-)
-
-prf_model = Gaussian2DPRFModel(
-    encoding_model=compressive_encoder,
-)
+prf_model = Gaussian2DCSSPRFModel()
 ```
 
 To simulate a neural response to our stimulus with our CSS pRF model, we need to define a set of parameters.

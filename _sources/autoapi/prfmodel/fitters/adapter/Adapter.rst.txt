@@ -40,6 +40,12 @@ prfmodel.fitters.adapter.Adapter
    >>> assert all(params_inverse == params)
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation that shows the transformations.
+
+
+
    .. py:method:: inverse(parameters: P, dtype: str | None = None) -> P
 
       Apply the inverse transformations sequentially.

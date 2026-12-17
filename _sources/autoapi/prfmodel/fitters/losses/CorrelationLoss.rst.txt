@@ -30,6 +30,12 @@ prfmodel.fitters.losses.CorrelationLoss
    are not identifiable under it. See the notes of :class:`~prfmodel.fitters.GridFitter` for the consequences.
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation that shows `pairwise` and the configuration of the Keras loss.
+
+
+
    .. py:method:: call(y_true: prfmodel.typing.Tensor, y_pred: prfmodel.typing.Tensor) -> prfmodel.typing.Tensor
 
       Compute the loss.

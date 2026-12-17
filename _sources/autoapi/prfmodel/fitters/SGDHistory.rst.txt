@@ -23,6 +23,12 @@ prfmodel.fitters.SGDHistory
       :type: list of int
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation that shows the metric names and the number of steps.
+
+
+
    .. py:method:: on_step_end(step: int, logs: dict | None) -> None
 
       Append metrics to the history after a stochastic gradient descent step.

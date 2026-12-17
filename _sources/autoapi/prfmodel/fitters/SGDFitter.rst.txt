@@ -83,6 +83,12 @@ prfmodel.fitters.SGDFitter
    ['mu_y', 'mu_x', 'sigma']
 
 
+   .. py:method:: __repr__() -> str
+
+      Create a string representation of the fitter that shows its constructor arguments.
+
+
+
    .. py:method:: fit(data: prfmodel.typing.Tensor, init_parameters: pandas.DataFrame, fixed_parameters: str | collections.abc.Sequence[str] | None = None, num_steps: int = 1000, batch_size: int | None = None, regressors: pandas.DataFrame | None = None) -> tuple[SGDHistory, pandas.DataFrame]
 
       Fit a population receptive field model to target data.
