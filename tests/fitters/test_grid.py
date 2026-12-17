@@ -85,7 +85,7 @@ class TestGridFitter(TestSetup):
         model: Gaussian2DPRFModel,
         loss: keras.losses.Loss,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         check_params: list[str],
         dtype: str,
     ):
@@ -120,7 +120,7 @@ class TestGridFitter(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
     ):
         """Test that the default loss recovers the pRF from data with a baseline that is absent from the grid."""
         fitter = GridFitter(
@@ -168,7 +168,7 @@ class TestGridFitter(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         dtype: str | None,
         atol: float,
     ):
@@ -210,7 +210,7 @@ class TestGridFitter(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
     ):
         """Test that fit returns an infinite loss warning and matching NaN estimates when appropriate."""
 
@@ -334,7 +334,7 @@ class TestGridFitterValidation(TestSetup):
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         observed: np.ndarray,
         delay_range: list[float],
     ):
@@ -353,7 +353,7 @@ class TestGridFitterValidation(TestSetup):
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         observed: np.ndarray,
     ):
         """Test that the offending value is still found when its axis is the one every other is tiled to."""
@@ -367,7 +367,7 @@ class TestGridFitterValidation(TestSetup):
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         observed: np.ndarray,
     ):
         """Test that a grid that omits a required parameter names it instead of failing on a lookup."""
@@ -381,7 +381,7 @@ class TestGridFitterValidation(TestSetup):
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         observed: np.ndarray,
     ):
         """Test that regressors supplied to a model without a regressors model raise rather than being ignored."""
@@ -396,7 +396,7 @@ class TestGridFitterValidation(TestSetup):
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         observed: np.ndarray,
         ndim: int,
     ):
@@ -411,7 +411,7 @@ class TestGridFitterValidation(TestSetup):
         self,
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         observed: np.ndarray,
     ):
         """Test that data whose frames do not match the model prediction raises before the search."""
@@ -449,7 +449,7 @@ class TestGridFitterValidation(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
     ):
         """Test that the validation lets a grid the model is defined on through unchanged."""
         fitter = GridFitter(model=model, stimulus=stimulus)
@@ -499,7 +499,7 @@ class TestGridFitterCompiledStep(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         batch_size: int,
     ):
         """Test that compiling the batch does not change the combination the search arrives at.
@@ -536,7 +536,7 @@ class TestGridFitterCompiledStep(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
         batch_size: int,
     ):
         """Test that compiling does not change the result of the default loss, which uses a matrix product.
@@ -567,7 +567,7 @@ class TestGridFitterCompiledStep(TestSetup):
         stimulus: PRFStimulus,
         model: Gaussian2DPRFModel,
         params: pd.DataFrame,
-        param_ranges: dict[str, np.ndarray],
+        param_ranges: dict[str, list],
     ):
         """Test that a smaller final batch does not let a stale trace win the search.
 
