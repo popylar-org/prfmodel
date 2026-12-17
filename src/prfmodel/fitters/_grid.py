@@ -31,7 +31,6 @@ from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import get_dtype
 
-
 ParameterKey = TypeVar("ParameterKey", bound=str | tuple[str, ...])
 """Key of the parameter values: a parameter name, or a tuple of names whose values vary together."""
 
