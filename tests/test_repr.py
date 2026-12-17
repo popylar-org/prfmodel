@@ -142,7 +142,7 @@ def _concrete_model_classes() -> set[type]:
         if not any(part.startswith("_") for part in module_info.name.split(".")):
             importlib.import_module(module_info.name)
 
-    classes = set()
+    classes: set[type] = set()
     stack = [ModelProtocol]
 
     while stack:
