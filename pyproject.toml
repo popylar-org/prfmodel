@@ -178,3 +178,12 @@ replace = 'version = "{new_version}"'
 [[tool.mypy.overrides]]
 module = ["keras.*", "nilearn.*", "scipy.*"]
 ignore_missing_imports = true
+
+# Do not use the jax and torch types, so mypy behaves the same whether or not they are installed.
+# 'prfmodel.typing.Tensor' resolves to the first backend in its 'match' statement, which is jax. With the jax
+# types, every NumPy array passed where a 'Tensor' is annotated is an error, although the functions accept
+# NumPy arrays at runtime. Skipping the jax types makes 'Tensor' 'Any' until the input types are revised.
+[[tool.mypy.overrides]]
+module = ["jax.*", "torch.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
