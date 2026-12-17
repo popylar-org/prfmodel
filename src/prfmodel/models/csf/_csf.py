@@ -313,7 +313,7 @@ class CSFModel(CanonicalCSFModel):
     Contrast sensitivity function model.
 
     Convenience wrapper around :class:`~prfmodel.models.csf.canonical.CanonicalCSFModel` with a
-    :class:`CSFTuning` as the CSF model.
+    :class:`CSFTuning` as the CSF model [1]_.
 
     Parameters
     ----------

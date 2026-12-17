@@ -106,9 +106,9 @@ class DivNormGaussian2DPRFModel(DivNormPRFModel):
 
     References
     ----------
-    .. [1] Aqil, M., Knapen, T., & Dumoulin, S. O. (2021). Divisive normalization unifies disparate response signatures
-    throughout the human visual hierarchy. *Proceedings of the National Academy of Sciences*, *118*(46), e2108713118.
-    https://doi.org/10.1073/pnas.2108713118
+    .. [1] Aqil, M., Knapen, T., & Dumoulin, S. O. (2021). Divisive normalization unifies disparate response
+        signatures throughout the human visual hierarchy. *Proceedings of the National Academy of Sciences*,
+        118(46), e2108713118. https://doi.org/10.1073/pnas.2108713118
 
     """
 

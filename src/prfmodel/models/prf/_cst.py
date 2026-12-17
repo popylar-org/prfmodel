@@ -53,7 +53,7 @@ class Gaussian2DCSTPRFModel(CSTPRFModel):
     -----
     %(gaussian_norm_note)s
 
-    Two deliberate differences from the reference:
+    Two deliberate differences from the reference [1]_:
 
     - **Sampling** — see the warning above.
     - **Spatial normalization** — the reference uses an unnormalized 2D Gaussian, while

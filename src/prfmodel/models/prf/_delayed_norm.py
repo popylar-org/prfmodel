@@ -33,7 +33,7 @@ class DelayedNormGaussian2DPRFModel(DelayedNormPRFModel):
     -----
     %(gaussian_norm_note)s
 
-    Paper-recommended starting values (Fig. 2): ``n=2``, ``dispersion_normalization=0.1`` (τ₂),
+    Starting values recommended in [1]_ (Fig. 2): ``n=2``, ``dispersion_normalization=0.1`` (τ₂),
     ``sigma_saturation=1`` (sigma), ``delay=0.05`` (τ₁), ``weight_deriv=0`` (w).
 
     Use :func:`init_delayed_norm_from_gaussian` to seed these from a fitted Gaussian model.
@@ -171,7 +171,7 @@ def init_delayed_norm_from_gaussian(
     into starting parameters for a :class:`DelayedNormGaussian2DPRFModel`, suitable
     for subsequent fitting with Stochastic Gradient Descent. All existing columns (pRF, impulse, and scaling parameters)
     pass through unchanged. The three DelayedNorm-specific parameters are appended with their
-    default values.
+    default values, which follow the recommendations in [1]_ (Fig. 2).
 
     Parameters
     ----------

@@ -45,6 +45,8 @@ class ShiftedGammaImpulse(BaseImpulse):
     `dispersion` is the gamma **scale**, following the convention used by SPM, nilearn and Glover.
     Consequently the mean of the gamma distribution is exactly `delay` seconds after `shift`.
 
+    Gamma-based models of the hemodynamic response are described in [1]_, [2]_, and [3]_.
+
     References
     ----------
     .. [1] Boynton, G. M., Engel, S. A., Glover, G. H., & Heeger, D. J. (1996). Linear systems analysis of functional
