@@ -34,26 +34,25 @@ each grid recovers known pRFs for a given number of candidates.
 Compare rows with similar numbers of candidates: a better grid has smaller errors (and a smaller shortfall) for the
 same number of candidates, or the same errors with fewer candidates (and so a faster fit).
 
-The package is imported from the ``src/`` folder of this repository, ahead of any installed copy, so the script
-always benchmarks the checked-out code. GPUs are hidden, so everything runs on the CPU. The Keras backend is chosen
-as usual: the ``KERAS_BACKEND`` environment variable if set, else the ``"backend"`` entry in
-``~/.keras/keras.json``, else TensorFlow.
+The package is imported from the ``src/`` folder of this repository (or the folder given with ``--src``), ahead of any
+installed copy, so the script always benchmarks the checked-out code. GPUs are hidden, so everything runs on the CPU.
+The Keras backend is chosen as usual: the ``KERAS_BACKEND`` environment variable if set, else the ``"backend"`` entry
+in ``~/.keras/keras.json``, else TensorFlow.
 
 Examples::
 
-    uv run python scripts/benchmark_polar_points.py
-    uv run python scripts/benchmark_polar_points.py --noise 0.0
-    uv run python scripts/benchmark_polar_points.py --mu-extent 1.0
-    uv run python scripts/benchmark_polar_points.py --mu-extent 1.0 --ecc-dist aot
-    uv run python scripts/benchmark_polar_points.py --mu-extent 1.0 --ecc-dist chn
-    uv run python scripts/benchmark_polar_points.py --cartesian-num-mu 11 21 --polar-num-eccentricity 8 16 --hrf
-    uv run python scripts/benchmark_polar_points.py --mu-extent 1.0 --hybrid 12:16 16:21 16:16
-    uv run python scripts/benchmark_polar_points.py --hybrid
+    uv run python benchmarks/polar_points.py
+    uv run python benchmarks/polar_points.py --noise 0.0
+    uv run python benchmarks/polar_points.py --mu-extent 1.0
+    uv run python benchmarks/polar_points.py --mu-extent 1.0 --ecc-dist aot
+    uv run python benchmarks/polar_points.py --mu-extent 1.0 --ecc-dist chn
+    uv run python benchmarks/polar_points.py --cartesian-num-mu 11 21 --polar-num-eccentricity 8 16 --hrf
+    uv run python benchmarks/polar_points.py --mu-extent 1.0 --hybrid 12:16 16:21 16:16
+    uv run python benchmarks/polar_points.py --hybrid
 
 """
 
 import argparse
-import os
 import sys
 import time
 import warnings
@@ -63,8 +62,8 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 
-# The repository's source folder, which is put first on the import path
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import setup_environment
 
 # Eccentricity bands for the per-band results, as fractions of the largest eccentricity of the pRFs (0.9 times half
 # the largest extent of the stimulus)
@@ -122,18 +121,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=500, help="grid candidates per batch")
     parser.add_argument("--dtype", default="float32")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--src", type=Path, help="folder to import prfmodel from (default: src/ of this repository)")
     return parser.parse_args()
-
-
-def _setup_environment() -> None:
-    """Hide GPUs, silence progress bars and logs, and import prfmodel from this repository."""
-    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
-    os.environ.setdefault("JAX_PLATFORMS", "cpu")
-    os.environ.setdefault("TQDM_DISABLE", "1")
-    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-
-    if SRC_DIR.is_dir() and str(SRC_DIR) not in sys.path:
-        sys.path.insert(0, str(SRC_DIR))
 
 
 def _import_prfmodel() -> SimpleNamespace:
@@ -465,7 +454,7 @@ REAL_COLUMNS = [
 def main() -> None:
     """Choose the pRFs, run both grid searches and report the results."""
     args = _parse_args()
-    _setup_environment()
+    setup_environment(args.src)
     pm = _import_prfmodel()
     rng = np.random.default_rng(args.seed)
 
