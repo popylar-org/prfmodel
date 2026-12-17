@@ -39,7 +39,12 @@ class TestGammaDensitySetup:
         return np.linspace(-5, 5, num=5)
 
     @staticmethod
-    def _calc_gamma_pdf(x: np.ndarray, shape: float, scale: float, shift: float = 0.0) -> np.ndarray:
+    def _calc_gamma_pdf(
+        x: np.ndarray,
+        shape: float | np.ndarray,
+        scale: float | np.ndarray,
+        shift: float | np.ndarray = 0.0,
+    ) -> np.ndarray:
         return stats.gamma.pdf(x, a=shape, loc=shift, scale=scale)
 
 
