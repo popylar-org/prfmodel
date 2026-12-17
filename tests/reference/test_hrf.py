@@ -7,6 +7,7 @@ convention `delay` and `dispersion` are meant to follow.
 
 """
 
+from collections.abc import Callable
 import numpy as np
 import pandas as pd
 import pytest
@@ -138,7 +139,7 @@ class TestDefaultsMatchNilearn:
             ("spm_hrf", spm_hrf, default_two_gamma_impulse_spm_hrf),
         ],
     )
-    def test_default_hrf_matches_nilearn(self, name: str, reference_fun: callable, defaults_fun: callable):
+    def test_default_hrf_matches_nilearn(self, name: str, reference_fun: Callable, defaults_fun: Callable):
         """Test that the default parameter sets reproduce nilearn's canonical HRFs."""
         reference = reference_fun(1.0, oversampling=self.oversampling, time_length=DURATION)
 

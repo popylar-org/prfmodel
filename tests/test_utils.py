@@ -231,7 +231,7 @@ def test_calculate_r_squared_shape_mismatch():
 class TestTensorFrame:
     """Tests for TensorFrame class."""
 
-    shape: tuple[int] = (3, 1)
+    shape: tuple[int, int] = (3, 1)
 
     @pytest.fixture
     def tensor_frame(self):
