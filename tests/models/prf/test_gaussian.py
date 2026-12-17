@@ -249,7 +249,7 @@ class TestGaussian2DPRFModel(TestGaussian2DPRFTuning):
         with pytest.raises(TypeError):
             Gaussian2DPRFModel(scaling_model="test")
 
-    def test_parameter_names(
+    def test_parameter_names(  # type: ignore[override] # pytest injects fixtures by name
         self,
         prf_model: Gaussian2DPRFModel,
         impulse_model: DerivativeTwoGammaImpulse,
@@ -374,7 +374,7 @@ class TestGaussian1DPRFModel(TestGaussian1DPRFTuning):
             },
         )
 
-    def test_parameter_names(
+    def test_parameter_names(  # type: ignore[override] # pytest injects fixtures by name
         self,
         prf_model: Gaussian1DPRFModel,
         impulse_model: DerivativeTwoGammaImpulse,
