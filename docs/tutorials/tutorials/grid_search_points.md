@@ -24,11 +24,15 @@ kernelspec:
 A grid search is a common first step when fitting population receptive field (pRF) models: it tries many candidate
 pRF centers and sizes and picks, for every unit, the candidate whose prediction correlates best with the data. The
 default grid of {py:func}`prfmodel.fitters.grid_values_2d_prf` is rectangular: it combines every value of `mu_x` with
-every value of `mu_y`, so the candidate centers are spread evenly across the visual field.
+every value of `mu_y` (their Cartesian product), so the candidate centers are spread evenly across the visual field.
 
-In early visual cortex, however, pRFs are small near fixation and large in the periphery, and many pRFs lie close to
-fixation. An even grid spends most of its candidates in the periphery, where large pRFs do not need them, and too few
-near fixation, where small pRFs do. This tutorial shows how to:
+In early visual cortex, pRFs tend to be smaller near the stimulus center and larger in the periphery, and many pRF
+centers are located near the stimulus center. Large pRFs cover a broad area, so shifting their centers slightly often
+changes their predicted responses only slightly; a relatively coarse sampling of peripheral centers may therefore be
+sufficient. Small pRFs are more spatially selective, so small shifts in their centers can substantially change their
+predicted responses; denser sampling near the stimulus center can help identify their locations more precisely.
+
+This tutorial shows how to:
 
 1. Create a **polar grid** with candidate centers on rings around fixation that are dense near it and sparse in the
    periphery.
