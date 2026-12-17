@@ -2,6 +2,7 @@
 
 import warnings
 from collections.abc import Callable
+from typing import Any
 import numpy as np
 import pytest
 from keras import ops
@@ -398,8 +399,8 @@ def test_polar_points_extent_below_smallest_ring(stimulus_centered: PRFStimulus)
 
 def test_grid_values_2d_prf_polar_matches_two_steps(stimulus_centered: PRFStimulus):
     """Test that the shortcut gives the same values as polar_points followed by grid_values_prf_points."""
-    polar_kwargs = {"num_eccentricity": 6, "mu_extent": 1.5, "num_polar_angle": 12}
-    sigma_kwargs = {"num_sigma": 7, "sigma_range": (0.1, 2.0), "log_sigma": False}
+    polar_kwargs: dict[str, Any] = {"num_eccentricity": 6, "mu_extent": 1.5, "num_polar_angle": 12}
+    sigma_kwargs: dict[str, Any] = {"num_sigma": 7, "sigma_range": (0.1, 2.0), "log_sigma": False}
 
     values = grid_values_2d_prf_polar(stimulus_centered, **polar_kwargs, **sigma_kwargs)
     points = polar_points(stimulus_centered, **polar_kwargs)
