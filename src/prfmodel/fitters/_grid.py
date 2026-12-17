@@ -3,12 +3,15 @@
 import math
 import warnings
 from collections.abc import Callable
+from collections.abc import Mapping
 from itertools import chain
+from typing import TypeVar
 from typing import cast
 import keras
 import numpy as np
 import pandas as pd
 from keras import ops
+from numpy.typing import ArrayLike
 from tqdm.auto import tqdm
 from prfmodel._backend import compile_fun
 from prfmodel._backend import full_precision_matmul
@@ -28,13 +31,16 @@ from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import get_dtype
 
+ParameterKey = TypeVar("ParameterKey", bound=str | tuple[str, ...])
+"""Key of the parameter values: a parameter name, or a tuple of names whose values vary together."""
+
 
 class InfiniteLossWarning(UserWarning):
     """Warning for when infinite loss values are returned."""
 
 
 def _parameter_axes(
-    parameter_values: dict[str | tuple[str, ...], Tensor | np.ndarray],
+    parameter_values: Mapping[ParameterKey, Tensor | ArrayLike],
 ) -> tuple[list[str], list[np.ndarray]]:
     """Split the parameter values into the axes of the grid.
 
@@ -104,7 +110,7 @@ class GridHistory:
 
     """
 
-    def __init__(self, history: dict | None):
+    def __init__(self, history: dict[str, np.ndarray]):
         self.history = history
 
     def __repr__(self) -> str:
@@ -224,7 +230,7 @@ class GridFitter:
     def fit(
         self,
         data: Tensor,
-        parameter_values: dict[str | tuple[str, ...], Tensor | np.ndarray],
+        parameter_values: Mapping[ParameterKey, Tensor | ArrayLike],
         batch_size: int | None = None,
         regressors: pd.DataFrame | None = None,
     ) -> tuple[GridHistory, pd.DataFrame]:
@@ -236,7 +242,7 @@ class GridFitter:
         data : :data:`prfmodel.typing.Tensor`
             Target data to fit the model to. Must have shape `(num_units, num_frames)`, where `num_units` is the
             number of units for which parameters are estimated and `num_frames` is the number of time steps.
-        parameter_values : dict
+        parameter_values : Mapping
             Dictionary with keys indicating model parameters and values indicating parameter values in the grid. The
             grid is constructed by taking all combinations of parameters values (i.e., the cartesian product).
             A single value (e.g., ``{"baseline": 0.0}``) is the same as a list with one value.

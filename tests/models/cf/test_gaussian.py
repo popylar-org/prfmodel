@@ -113,7 +113,7 @@ class TestGaussianCFModel(TestGaussianCFTuning):
         with pytest.raises(TypeError):
             GaussianCFModel(scaling_model="test")
 
-    def test_parameter_names(
+    def test_parameter_names(  # type: ignore[override] # pytest injects fixtures by name
         self,
         cf_model: GaussianCFModel,
         temporal_model: BaselineAmplitude,

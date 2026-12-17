@@ -13,6 +13,7 @@ from prfmodel.examples._fetch import _MAX_ATTEMPTS
 from prfmodel.examples._fetch import FileFetcher
 from prfmodel.examples._fetch import _download_file
 from prfmodel.examples._registry import DatasetSpec
+from .conftest import _load_fake_dataset
 
 _ENV_VARS = ("PRFMODEL_DATA_DIR", "XDG_CACHE_HOME", "LOCALAPPDATA")
 _PAYLOAD = b"payload" * 1000
@@ -314,14 +315,14 @@ def test_fetch_file_without_download_raises(
 def test_spec_requires_exactly_one_source(fake_archive: Path):
     """Test that a dataset specification must set either an archive URL or per-file URLs."""
     with pytest.raises(ValueError, match="either 'url' or 'file_urls'"):
-        DatasetSpec(name="neither", summary="", files={}, loader=lambda fetch, options: None)
+        DatasetSpec(name="neither", summary="", files={}, loader=_load_fake_dataset)
 
     with pytest.raises(ValueError, match="either 'url' or 'file_urls'"):
         DatasetSpec(
             name="both",
             summary="",
             files={"a": "a.txt"},
-            loader=lambda fetch, options: None,
+            loader=_load_fake_dataset,
             url=fake_archive.as_uri(),
             file_urls={"a": fake_archive.as_uri()},
         )
@@ -334,6 +335,6 @@ def test_spec_requires_a_url_for_every_file(fake_archive: Path):
             name="incomplete",
             summary="",
             files={"a": "a.txt", "b": "b.txt"},
-            loader=lambda fetch, options: None,
+            loader=_load_fake_dataset,
             file_urls={"a": fake_archive.as_uri()},
         )

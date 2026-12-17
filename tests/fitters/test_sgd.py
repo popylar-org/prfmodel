@@ -1,6 +1,7 @@
 """Tests for stochastic gradient descent fitting."""
 
 import warnings
+from collections.abc import Iterable
 import keras
 import numpy as np
 import pandas as pd
@@ -18,6 +19,7 @@ from prfmodel.fitters.adapter import ParameterTransform
 from prfmodel.impulse import DerivativeTwoGammaImpulse
 from prfmodel.impulse import ShiftedGammaImpulse
 from prfmodel.impulse import TwoGammaImpulse
+from prfmodel.impulse.base import BaseImpulse
 from prfmodel.models.prf import DivNormGaussian2DPRFModel
 from prfmodel.models.prf import DoG2DPRFModel
 from prfmodel.models.prf import Gaussian2DPRFModel
@@ -104,7 +106,7 @@ class TestSGDFitter(_SGDGradientChecks, TestSetup):
         assert isinstance(result_params, pd.DataFrame)
         assert result_params.shape == params.shape
 
-    def _check_params_dtype(self, result_params: pd.DataFrame, param_names: list[str], dtype: str | None) -> None:
+    def _check_params_dtype(self, result_params: pd.DataFrame, param_names: Iterable[str], dtype: str | None) -> None:
         dtype = get_dtype(dtype)
         for name in param_names:
             assert result_params[name].dtype == dtype
@@ -178,7 +180,7 @@ class TestSGDFitter(_SGDGradientChecks, TestSetup):
         self._check_sgd_params_shape(sgd_params, params)
         self._check_params_dtype(sgd_params, sgd_params.columns, dtype)
 
-        assert np.all(sgd_params[fixed] == params[fixed].astype(get_dtype(dtype)))
+        assert np.all(sgd_params[fixed] == params[fixed].astype(np.dtype(get_dtype(dtype))))
 
         self._check_no_gradient_warnings(record)
         self._check_params_moved(sgd_params, params, moving_params=[c for c in params.columns if c not in fixed])
@@ -212,8 +214,9 @@ class TestSGDFitter(_SGDGradientChecks, TestSetup):
         fixed_parameters = None
 
         # We need to fix the default parameters of the impulse model because they won't have gradients
-        if model.models["impulse_model"].default_parameters is not None:
-            fixed_parameters = model.models["impulse_model"].default_parameters.keys()
+        impulse_model = model.models["impulse_model"]
+        if isinstance(impulse_model, BaseImpulse) and isinstance(impulse_model.default_parameters, dict):
+            fixed_parameters = list(impulse_model.default_parameters.keys())
 
         with warnings.catch_warnings(record=True) as record:
             warnings.simplefilter("always")
@@ -256,7 +259,7 @@ class TestSGDFitter(_SGDGradientChecks, TestSetup):
             )
 
         assert list(fit_params.columns) == list(params_extra.columns)
-        assert np.all(fit_params["min_sigma"] == params_extra["min_sigma"].astype(get_dtype(dtype)))
+        assert np.all(fit_params["min_sigma"] == params_extra["min_sigma"].astype(np.dtype(get_dtype(dtype))))
 
         self._check_no_gradient_warnings(record)
         self._check_params_moved(fit_params, params, moving_params=[c for c in params.columns if c != "min_sigma"])
@@ -1014,7 +1017,10 @@ class TestSGDFitterParameterNames(TestSetup):
             num_steps=self.num_steps,
         )
 
-        np.testing.assert_array_equal(fit_params["weight_deriv"], init["weight_deriv"].astype(get_dtype(None)))
+        np.testing.assert_array_equal(
+            fit_params["weight_deriv"],
+            init["weight_deriv"].astype(np.dtype(get_dtype(None))),
+        )
         assert not np.allclose(fit_params["sigma"], init["sigma"])
 
     def test_defaulted_parameter_without_column_is_accepted(
@@ -1055,4 +1061,4 @@ class TestSGDFitterParameterNames(TestSetup):
             num_steps=self.num_steps,
         )
 
-        np.testing.assert_array_equal(fit_params["min_sigma"], init["min_sigma"].astype(get_dtype(None)))
+        np.testing.assert_array_equal(fit_params["min_sigma"], init["min_sigma"].astype(np.dtype(get_dtype(None))))
