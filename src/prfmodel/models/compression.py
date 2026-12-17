@@ -83,7 +83,7 @@ class CompressiveEncoder(CompositeModelProtocol, BaseStimulusEncoder[S, T]):
 
     _additional_parameter_names = ("n",)
 
-    def __init__(self, encoding_model: BaseStimulusEncoder, min_response: float = 1e-10):
+    def __init__(self, encoding_model: BaseStimulusEncoder[S, T], min_response: float = 1e-10):
         self.models = {"encoding_model": encoding_model}
         self.min_response = min_response
 
