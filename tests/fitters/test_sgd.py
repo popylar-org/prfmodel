@@ -18,6 +18,7 @@ from prfmodel.fitters.adapter import ParameterTransform
 from prfmodel.impulse import DerivativeTwoGammaImpulse
 from prfmodel.impulse import ShiftedGammaImpulse
 from prfmodel.impulse import TwoGammaImpulse
+from prfmodel.impulse.base import BaseImpulse
 from prfmodel.models.prf import DivNormGaussian2DPRFModel
 from prfmodel.models.prf import DoG2DPRFModel
 from prfmodel.models.prf import Gaussian2DPRFModel
@@ -212,8 +213,9 @@ class TestSGDFitter(_SGDGradientChecks, TestSetup):
         fixed_parameters = None
 
         # We need to fix the default parameters of the impulse model because they won't have gradients
-        if model.models["impulse_model"].default_parameters is not None:
-            fixed_parameters = model.models["impulse_model"].default_parameters.keys()
+        impulse_model = model.models["impulse_model"]
+        if isinstance(impulse_model, BaseImpulse) and isinstance(impulse_model.default_parameters, dict):
+            fixed_parameters = list(impulse_model.default_parameters.keys())
 
         with warnings.catch_warnings(record=True) as record:
             warnings.simplefilter("always")
