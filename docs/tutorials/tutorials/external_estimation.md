@@ -115,40 +115,67 @@ plt.legend();
 
 ## Wrapping the model as a function of its parameters
 
-Estimation code usually expects a function that takes a vector of parameter values and returns a number to minimize.
-So the first step is to write that function around the model.
+General-purpose estimation code, such as SciPy's optimizers, knows nothing about pRF models, parameter names, or data
+frames. It works with a plain vector of numbers, for example `[-2.1, 1.45, 1.35, 10.0, 1.1]`, and a function that turns
+such a vector into a single number to minimize (the loss). So the first step is to translate between a parameter
+vector and the model. By convention, this vector is called `theta`.
 
-We estimate five parameters (`mu_x`, `mu_y`, `sigma`, `baseline`, and `amplitude`) and keep `weight_deriv` fixed. The
-function `predict` builds a {py:class}`~prfmodel.utils.TensorFrame` from the parameter vector and passes it to
-`model.call`, together with the stimulus converted to tensors. We compute in float64, which external optimizers such
-as SciPy expect.
+We estimate five parameters and keep `weight_deriv` fixed. The list `free_names` fixes the order of the parameters in
+`theta`: `theta[0]` is `mu_x`, `theta[1]` is `mu_y`, and so on.
+
+```{code-cell} ipython3
+free_names = ["mu_x", "mu_y", "sigma", "baseline", "amplitude"]
+fixed_params = {"weight_deriv": [-0.5]}
+```
+
+`model.call` expects the stimulus and the data as tensors. We convert them once, in float64 precision, because SciPy
+computes in float64.
 
 ```{code-cell} ipython3
 from keras import ops
-from prfmodel.utils import TensorFrame
 
 DTYPE = "float64"
-free_names = ["mu_x", "mu_y", "sigma", "baseline", "amplitude"]
-fixed_params = {"weight_deriv": [-0.5]}
 
 stimulus_tensors = stimulus.to_tensors(DTYPE)
 observed_tensor = ops.convert_to_tensor(observed, dtype=DTYPE)
+```
+
+The function `predict` does the translation:
+
+1. It turns the vector `theta` into a dictionary that maps each parameter name to its value.
+2. It adds the fixed parameter `weight_deriv`.
+3. It wraps the dictionary in a {py:class}`~prfmodel.utils.TensorFrame`. This is the tensor counterpart of the
+   `pandas.DataFrame` you pass when calling a model directly, and it is what `call` expects.
+4. It calls the model. `call` returns one predicted time course per voxel; we take the first (and only) one with `[0]`.
+
+The function `loss` compares the prediction with the observed data and returns the sum of squared differences.
+
+```{code-cell} ipython3
+from prfmodel.utils import TensorFrame
 
 
 def predict(theta):
     """Predict the response from a parameter vector `theta` (ordered as `free_names`)."""
-    params = {name: theta[i] for i, name in enumerate(free_names)} | fixed_params
-    return model.call(stimulus_tensors, TensorFrame(params, dtype=DTYPE))[0]
+    params = {name: theta[i] for i, name in enumerate(free_names)}  # Step 1
+    params = params | fixed_params  # Step 2
+    return model.call(stimulus_tensors, TensorFrame(params, dtype=DTYPE))[0]  # Steps 3 and 4
 
 
 def loss(theta):
-    """Sum of squared errors between the prediction and the observed response."""
+    """Sum of squared differences between the prediction and the observed response."""
     return ops.sum(ops.square(predict(theta) - observed_tensor))
 ```
 
-`predict` and `loss` only use {py:mod}`keras.ops`, so they work with every backend. The backend-specific part is the
-next step: computing the gradient of the loss. In TensorFlow, we record the computation with a `tf.GradientTape`.
-We wrap the function in `tf.function`, which compiles it and makes repeated calls much faster.
+`predict` and `loss` only use {py:mod}`keras.ops`, so they work with every backend.
+
+Next, we compute the gradient of the loss. This is the only part that is specific to the backend. In TensorFlow, a
+`tf.GradientTape` works like a recorder: it records every operation inside its `with` block. After
+`tape.watch(theta)`, it keeps track of how each result depends on `theta`, and `tape.gradient(value, theta)` then
+returns the gradient: one number per parameter, ordered like `theta`.
+
+The decorator `@tf.function` compiles the function, which makes it much faster. This matters because the optimizer
+calls it many times. The `input_signature` tells TensorFlow in advance that the input is always a vector of five
+float64 numbers, so the function is compiled only once.
 
 ```{code-cell} ipython3
 import tensorflow as tf
@@ -160,12 +187,20 @@ def loss_and_grad_tf(theta):
         tape.watch(theta)
         value = loss(theta)
     return value, tape.gradient(value, theta)
+```
 
+Finally, SciPy passes `theta` as a NumPy array and expects NumPy results. The function `loss_and_grad` converts
+between the two: NumPy array to tensor on the way in, tensors to a Python number and a NumPy array on the way out.
 
+```{code-cell} ipython3
 def loss_and_grad(theta):
-    """Loss and gradient as NumPy values, which is what SciPy expects."""
+    """Loss and gradient for a NumPy parameter vector, as NumPy values."""
     value, grad = loss_and_grad_tf(tf.constant(theta, dtype=tf.float64))
     return float(value), grad.numpy()
+
+
+# Try it out at the true parameter values
+loss_and_grad(true_params[free_names].to_numpy()[0])
 ```
 
 ## Finding starting values
