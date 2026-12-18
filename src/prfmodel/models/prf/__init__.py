@@ -26,6 +26,9 @@ The function :func:`predict_gaussian_response` can be used to make Gaussian dens
 arbitrary dimensions. This function is also used internally by :class:`Gaussian2DPRFTuning` and
 :class:`Gaussian1DPRFTuning`.
 
+For circular stimulus dimensions that wrap around (e.g., polar angle or motion direction), :class:`VonMises1DPRFTuning`
+predicts a von Mises tuning profile.
+
 References
 ----------
 .. [1] Dumoulin, S. O., & Wandell, B. A. (2008). Population receptive field estimates in human visual cortex.
@@ -65,6 +68,7 @@ from ._gaussian import Gaussian2DPRFTuning
 from ._gaussian import predict_gaussian_response
 from ._stimulus_encoding import PRFStimulusEncoder
 from ._stimulus_encoding import encode_prf_response
+from ._von_mises import VonMises1DPRFTuning
 
 __all__ = [
     "CSTPRFModel",
@@ -80,6 +84,7 @@ __all__ = [
     "Gaussian2DPRFModel",
     "Gaussian2DPRFTuning",
     "PRFStimulusEncoder",
+    "VonMises1DPRFTuning",
     "encode_prf_response",
     "init_css_from_gaussian",
     "init_cst_from_gaussian",
