@@ -468,6 +468,25 @@ class BaseCanonical(CompositeModelProtocol, Generic[S, T]):
 
         Notes
         -----
+        %(call_external_tools)s
+
+        For example, with the JAX backend, the gradient of a squared error loss with respect to the
+        parameters of a :class:`~prfmodel.models.prf.Gaussian2DPRFModel`:
+
+        .. code-block:: python
+
+            import jax
+            import jax.numpy as jnp
+            from prfmodel.utils import TensorFrame
+
+            stimulus_tensors = stimulus.to_tensors()
+
+            def loss(params):  # params: dict of parameter name -> array of shape (num_units,)
+                prediction = model.call(stimulus_tensors, TensorFrame(params))
+                return jnp.sum((prediction - data) ** 2)
+
+            grads = jax.grad(loss)(params)  # dict with the same keys as params
+
         Implementations must be traceable by a backend compiler, and must reach submodels through their
         :meth:`call` rather than through :meth:`__call__`. See :meth:`BaseTuning.call`.
 

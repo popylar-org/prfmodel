@@ -90,6 +90,11 @@ class CanonicalCSFModel(BaseCanonical[CSFStimulus, CSFStimulusTensors]):
         -------
         %(predicted_response_2d)s
 
+        Notes
+        -----
+        %(call_external_tools)s
+        See :meth:`~prfmodel.models.base.BaseCanonical.call` for an example.
+
         """
         dtype = parameters.dtype
 
