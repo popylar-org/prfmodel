@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Package
 
+- `von_mises_density` computes the density of an (isotropic multivariate) von Mises distribution, the circular
+  counterpart of `normal_density` for stimulus dimensions that wrap around, such as polar angle or motion direction.
+  It uses the exponentially scaled Bessel function, so it does not overflow for large concentrations.
 - `GridFitter.fit` accepts a tuple of parameter names as a key of `parameter_values`, e.g.
   `{("mu_x", "mu_y"): points}`, with one row per candidate and one column per name. The parameters of a tuple key
   vary together instead of being crossed with each other, so the grid search can try any set of points.
