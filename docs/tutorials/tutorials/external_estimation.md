@@ -37,8 +37,8 @@ computes it automatically. It records every operation from the parameters to the
 through them. This only works if all of these operations happen in the backend's own arrays, which are called
 **tensors**. Calling a model directly, as in `model(stimulus, parameters)`, converts the prediction into a NumPy array,
 and the backend loses track of how the prediction depends on the parameters. The model's `call` method instead takes
-the parameters as tensors and returns the prediction as a tensor, so the backend can compute the gradient. Every
-example in this tutorial uses `call` for that reason.
+the parameters as tensors and returns the prediction as a tensor, so the backend can compute the gradient. In Part 1,
+we will see both ways side by side.
 
 We will use one model and one simulated voxel for three tasks:
 
@@ -113,96 +113,6 @@ plt.xlabel("Frame")
 plt.legend();
 ```
 
-## Wrapping the model as a function of its parameters
-
-General-purpose estimation code, such as SciPy's optimizers, knows nothing about pRF models, parameter names, or data
-frames. It works with a plain vector of numbers, for example `[-2.1, 1.45, 1.35, 10.0, 1.1]`, and a function that turns
-such a vector into a single number to minimize (the loss). So the first step is to translate between a parameter
-vector and the model. By convention, this vector is called `theta`.
-
-We estimate five parameters and keep `weight_deriv` fixed. The list `free_names` fixes the order of the parameters in
-`theta`: `theta[0]` is `mu_x`, `theta[1]` is `mu_y`, and so on.
-
-```{code-cell} ipython3
-free_names = ["mu_x", "mu_y", "sigma", "baseline", "amplitude"]
-fixed_params = {"weight_deriv": [-0.5]}
-```
-
-`model.call` expects the stimulus and the data as tensors. We convert them once, in float64 precision, because SciPy
-computes in float64.
-
-```{code-cell} ipython3
-from keras import ops
-
-DTYPE = "float64"
-
-stimulus_tensors = stimulus.to_tensors(DTYPE)
-observed_tensor = ops.convert_to_tensor(observed, dtype=DTYPE)
-```
-
-The function `predict` does the translation:
-
-1. It turns the vector `theta` into a dictionary that maps each parameter name to its value.
-2. It adds the fixed parameter `weight_deriv`.
-3. It wraps the dictionary in a {py:class}`~prfmodel.utils.TensorFrame`. This is the tensor counterpart of the
-   `pandas.DataFrame` you pass when calling a model directly, and it is what `call` expects.
-4. It calls the model. `call` returns one predicted time course per voxel; we take the first (and only) one with `[0]`.
-
-The function `loss` compares the prediction with the observed data and returns the sum of squared differences.
-
-```{code-cell} ipython3
-from prfmodel.utils import TensorFrame
-
-
-def predict(theta):
-    """Predict the response from a parameter vector `theta` (ordered as `free_names`)."""
-    params = {name: theta[i] for i, name in enumerate(free_names)}  # Step 1
-    params = params | fixed_params  # Step 2
-    return model.call(stimulus_tensors, TensorFrame(params, dtype=DTYPE))[0]  # Steps 3 and 4
-
-
-def loss(theta):
-    """Sum of squared differences between the prediction and the observed response."""
-    return ops.sum(ops.square(predict(theta) - observed_tensor))
-```
-
-`predict` and `loss` only use {py:mod}`keras.ops`, so they work with every backend.
-
-Next, we compute the gradient of the loss. This is the only part that is specific to the backend. In TensorFlow, a
-`tf.GradientTape` works like a recorder: it records every operation inside its `with` block. After
-`tape.watch(theta)`, it keeps track of how each result depends on `theta`, and `tape.gradient(value, theta)` then
-returns the gradient: one number per parameter, ordered like `theta`.
-
-The decorator `@tf.function` compiles the function, which makes it much faster. This matters because the optimizer
-calls it many times. The `input_signature` tells TensorFlow in advance that the input is always a vector of five
-float64 numbers, so the function is compiled only once.
-
-```{code-cell} ipython3
-import tensorflow as tf
-
-
-@tf.function(input_signature=[tf.TensorSpec(shape=[len(free_names)], dtype=tf.float64)])
-def loss_and_grad_tf(theta):
-    with tf.GradientTape() as tape:
-        tape.watch(theta)
-        value = loss(theta)
-    return value, tape.gradient(value, theta)
-```
-
-Finally, SciPy passes `theta` as a NumPy array and expects NumPy results. The function `loss_and_grad` converts
-between the two: NumPy array to tensor on the way in, tensors to a Python number and a NumPy array on the way out.
-
-```{code-cell} ipython3
-def loss_and_grad(theta):
-    """Loss and gradient for a NumPy parameter vector, as NumPy values."""
-    value, grad = loss_and_grad_tf(tf.constant(theta, dtype=tf.float64))
-    return float(value), grad.numpy()
-
-
-# Try it out at the true parameter values
-loss_and_grad(true_params[free_names].to_numpy()[0])
-```
-
 ## Finding starting values
 
 Like the built-in fitters, gradient-based methods only find the nearest optimum. So we first locate the pRF with a
@@ -238,30 +148,150 @@ _, init_params = ls_fitter.fit(
     intercept_name="baseline",
 )
 
-theta_init = init_params[free_names].to_numpy()[0]
 init_params
 ```
 
-## Part 1: Fitting with an external optimizer
+## Part 1: Fitting with SciPy
 
-Now we can hand the function to {py:func}`scipy.optimize.minimize`. With `jac=True`, SciPy expects the function to
-return both the loss and its gradient. We use the L-BFGS-B algorithm, which supports bounds; here we keep `sigma`
-positive.
+### The simple way
+
+{py:func}`scipy.optimize.minimize` searches for the parameter values that minimize a function. It knows nothing about
+pRF models or data frames: it works with a plain vector of numbers, which by convention is called `theta`. So we write
+a function that takes such a vector, puts the values into a data frame, predicts the response with the model, and
+returns the loss (the sum of squared differences between prediction and data).
+
+We estimate five parameters and keep `weight_deriv` fixed. The list `free_names` sets the order of the parameters in
+`theta`: `theta[0]` is `mu_x`, `theta[1]` is `mu_y`, and so on.
 
 ```{code-cell} ipython3
+free_names = ["mu_x", "mu_y", "sigma", "baseline", "amplitude"]
+fixed_params = {"weight_deriv": [-0.5]}
+
+
+def loss_numpy(theta):
+    """Sum of squared differences between the prediction for `theta` and the observed response."""
+    params = pd.DataFrame([theta], columns=free_names).assign(**fixed_params)
+    prediction = model(stimulus, params, dtype="float64")[0]
+    return np.sum((prediction - observed) ** 2)
+```
+
+We start the search from the grid search estimates. We use the L-BFGS-B algorithm, which lets us keep `sigma` positive
+with a bound.
+
+```{code-cell} ipython3
+import time
+
 from scipy.optimize import minimize
 
+theta_init = init_params[free_names].to_numpy()[0]
 bounds = [(None, None), (None, None), (1e-3, None), (None, None), (None, None)]
 
+start_time = time.perf_counter()
+result_numpy = minimize(loss_numpy, theta_init, method="L-BFGS-B", bounds=bounds)
+time_numpy = time.perf_counter() - start_time
+
+print(result_numpy.message)
+print(f"Iterations: {result_numpy.nit}, calls of loss_numpy: {result_numpy.nfev}, time: {time_numpy:.2f} s")
+```
+
+This works. To see what happened, it helps to know how L-BFGS-B searches. At each iteration, it uses the gradient of
+the loss to decide in which direction to change the parameters. But our function only returns the loss, and SciPy
+cannot look inside it to work out the gradient. So SciPy estimates the gradient by trial and error: it calls the
+function once at the current `theta`, and then once more for each parameter, with that parameter changed by a tiny
+amount, to see how the loss reacts. With five parameters, that is six model runs for every gradient, which is why the
+number of calls is several times the number of iterations. The estimated gradient is also only approximately right,
+because the change cannot be made infinitely small.
+
+### Exact gradients from the backend
+
+The backend (here, TensorFlow) can compute the exact gradient, in a single pass, together with the loss. As explained
+in the introduction, this only works if the whole computation from `theta` to the loss happens in tensors. So we
+rewrite `loss_numpy` with tensors. It is the same function, with three replacements:
+
+- the `pandas.DataFrame` becomes a {py:class}`~prfmodel.utils.TensorFrame`, its tensor counterpart,
+- `model(...)` becomes `model.call(...)`, which takes and returns tensors,
+- the NumPy functions become their {py:mod}`keras.ops` equivalents.
+
+`model.call` also expects the stimulus and the data as tensors, so we convert them once beforehand.
+
+```{code-cell} ipython3
+from keras import ops
+from prfmodel.utils import TensorFrame
+
+DTYPE = "float64"
+
+stimulus_tensors = stimulus.to_tensors(DTYPE)
+observed_tensor = ops.convert_to_tensor(observed, dtype=DTYPE)
+
+
+def predict(theta):
+    """Predict the response for `theta`, as a tensor."""
+    params = {name: theta[i] for i, name in enumerate(free_names)} | fixed_params
+    return model.call(stimulus_tensors, TensorFrame(params, dtype=DTYPE))[0]
+
+
+def loss(theta):
+    """Sum of squared differences between the prediction for `theta` and the observed response, as a tensor."""
+    return ops.sum(ops.square(predict(theta) - observed_tensor))
+```
+
+Now TensorFlow can compute the gradient. A `tf.GradientTape` records the operations inside its `with` block, and
+`tape.gradient(value, theta)` then returns the gradient of `value` with respect to `theta`: one number per parameter.
+The decorator `@tf.function` compiles the function, which makes repeated calls much faster.
+
+```{code-cell} ipython3
+import tensorflow as tf
+
+
+@tf.function(input_signature=[tf.TensorSpec(shape=[len(free_names)], dtype=tf.float64)])
+def loss_and_grad_tf(theta):
+    with tf.GradientTape() as tape:
+        tape.watch(theta)
+        value = loss(theta)
+    return value, tape.gradient(value, theta)
+```
+
+SciPy still works with NumPy, so we add a small function that converts SciPy's `theta` into a tensor and the loss and
+gradient back into NumPy. Then we run the same L-BFGS-B search as before. The only difference is `jac=True`, which tells
+SciPy that our function returns the gradient along with the loss, so SciPy no longer has to estimate it.
+
+```{code-cell} ipython3
+def loss_and_grad(theta):
+    """Loss and gradient for `theta`, as NumPy values."""
+    value, grad = loss_and_grad_tf(tf.constant(theta, dtype=tf.float64))
+    return float(value), grad.numpy()
+
+
+# Call once before timing, because TensorFlow compiles the function on its first call
+loss_and_grad(theta_init)
+
+start_time = time.perf_counter()
 result = minimize(loss_and_grad, theta_init, jac=True, method="L-BFGS-B", bounds=bounds)
+time_grad = time.perf_counter() - start_time
 theta_hat = result.x
 
 print(result.message)
-pd.DataFrame([true_params[free_names].to_numpy()[0], theta_init, theta_hat], index=["true", "start", "scipy"],
-             columns=free_names)
+print(f"Iterations: {result.nit}, calls of loss_and_grad: {result.nfev}, time: {time_grad:.2f} s")
 ```
 
-The estimates are close to the true values; the remaining differences are due to the noise.
+The search takes about as many iterations as before, but now each iteration needs only one call instead of six. A call
+of `loss_and_grad` does more work than a single model run, because computing the gradient takes an extra pass back
+through the computation. Even so, it is much cheaper than six model runs, which is why the fit is faster overall. (Part
+of the speed-up also comes from compiling with `tf.function`; the number of calls shows the effect of the gradient
+alone.) The
+advantage grows with the number of parameters: estimating the gradient by trial and error costs one extra model run per
+parameter, while the cost of the exact gradient hardly depends on the number of parameters.
+
+Both fits arrive at practically the same estimates, which are close to the true values; the remaining differences are
+due to the noise.
+
+```{code-cell} ipython3
+pd.DataFrame(
+    [true_params[free_names].to_numpy()[0], theta_init, result_numpy.x, theta_hat],
+    index=["true", "start", "scipy (estimated gradient)", "scipy (exact gradient)"],
+    columns=free_names,
+)
+```
 
 Because you write the loss yourself, you are not limited to the squared error. For example, you could use a robust loss
 that downweights frames with artifacts, add a penalty term, or fit several voxels with shared parameters. As long as
@@ -281,26 +311,49 @@ A point estimate does not tell us how precisely the data determine each paramete
 classic approximation (the Laplace approximation) uses the curvature of the loss at the optimum: where the loss rises
 steeply, the parameter is well determined; where it is flat, it is uncertain.
 
-The curvature is given by the Hessian, the matrix of second derivatives of the loss. We compute it by differentiating
-the gradient a second time, with two nested gradient tapes. With noise variance $s^2$, the approximate covariance of the
-estimates is
+The curvature is described by the **Hessian**: the second derivatives of the loss. A second derivative is the
+derivative of a derivative, just as acceleration is the rate of change of speed, which is in turn the rate of change of
+position. Here, the loss plays the role of position, the gradient the role of speed (how fast the loss changes with
+each parameter), and the Hessian the role of acceleration (how fast each element of the gradient changes with each
+parameter). With five parameters, the gradient has five numbers and the Hessian is a $5 \times 5$ matrix.
 
-$$\Sigma \approx 2 s^2 H^{-1},$$
+So we need to differentiate twice, and we use one gradient tape for each round:
 
-where $H$ is the Hessian of the sum of squared errors. We estimate $s^2$ from the residuals.
+- The **inner tape** records the computation of the loss. `inner_tape.gradient` works backwards through this record and
+  returns the gradient, as in Part 1.
+- The **outer tape** surrounds all of this. Note the indentation: the line `grad = ...` is outside the inner tape's
+  block but inside the outer one. So the outer tape records not only the loss computation, but also how the gradient
+  was computed from it. That lets it differentiate the gradient.
+- `outer_tape.jacobian(grad, ...)` differentiates each of the five gradient elements with respect to the five
+  parameters, which gives the Hessian. We use `jacobian` instead of `gradient` because `grad` is a vector, not a single
+  number. Because `jacobian` goes back through the outer tape's record once for each gradient element, we create the
+  outer tape with `persistent=True`; a normal tape discards its record after one use.
 
 ```{code-cell} ipython3
 theta_hat_tensor = tf.constant(theta_hat, dtype=tf.float64)
 
-with tf.GradientTape(persistent=True) as outer_tape:  # persistent: the Jacobian uses the tape once per parameter
+with tf.GradientTape(persistent=True) as outer_tape:
     outer_tape.watch(theta_hat_tensor)
     with tf.GradientTape() as inner_tape:
         inner_tape.watch(theta_hat_tensor)
         value = loss(theta_hat_tensor)
-    grad = inner_tape.gradient(value, theta_hat_tensor)
+    grad = inner_tape.gradient(value, theta_hat_tensor)  # First round: the gradient
 
-hessian = outer_tape.jacobian(grad, theta_hat_tensor, experimental_use_pfor=False).numpy()
+hessian = outer_tape.jacobian(grad, theta_hat_tensor, experimental_use_pfor=False).numpy()  # Second round
 
+pd.DataFrame(hessian, index=free_names, columns=free_names)
+```
+
+From the Hessian, we get the approximate uncertainty of the estimates. With noise variance $s^2$, the approximate
+covariance matrix of the estimates is
+
+$$\Sigma \approx 2 s^2 H^{-1},$$
+
+where $H$ is the Hessian of the sum of squared differences. Inverting the Hessian turns "steep" into "small": a strongly
+curved loss gives a small variance. We estimate $s^2$ from the residuals of the fit, and the standard errors are the
+square roots of the diagonal of $\Sigma$.
+
+```{code-cell} ipython3
 num_frames = len(observed)
 noise_var = result.fun / (num_frames - len(free_names))
 covariance = 2.0 * noise_var * np.linalg.inv(hessian)
@@ -345,6 +398,13 @@ several chains, and provide diagnostics that tell you whether the samples can be
 
 We assume flat priors (all parameter values are equally plausible a priori, except that `sigma` must be positive) and
 Gaussian noise with the variance estimated above. The negative log posterior is then the loss divided by $2 s^2$.
+
+To move the ball, the sampler needs the slope of this landscape at the ball's position, that is, the gradient. It
+needs it at every step of the simulation, about ten thousand times in total. So, like SciPy in Part 1, the sampler
+works with NumPy arrays, and gets the loss and its exact gradient from `loss_and_grad`, which uses `model.call` and
+tensors inside. Exact gradients matter even more here than in Part 1. Estimating them by trial and error would cost
+six model runs each time. Worse, the estimates would be slightly wrong, which makes the simulated path of the ball
+inaccurate, so that the sampler would reject more of its proposals (see the acceptance step below).
 
 The parameters have very different scales (e.g., `baseline` is around 10 and `sigma` around 1), which makes it hard
 to choose one step size for the sampler. We avoid this by sampling in rescaled coordinates `z`, using the Laplace
