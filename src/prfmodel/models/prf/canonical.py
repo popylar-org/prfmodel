@@ -109,6 +109,11 @@ class CanonicalPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         -------
         %(predicted_response_2d)s
 
+        Notes
+        -----
+        %(call_external_tools)s
+        See :meth:`~prfmodel.models.base.BaseCanonical.call` for an example.
+
         """
         dtype = parameters.dtype
 
@@ -274,6 +279,11 @@ class _BaseDualPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         Returns
         -------
         %(predicted_response_2d)s
+
+        Notes
+        -----
+        %(call_external_tools)s
+        See :meth:`~prfmodel.models.base.BaseCanonical.call` for an example.
 
         """
         dtype = parameters.dtype
@@ -539,6 +549,11 @@ class DelayedNormPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         -------
         %(predicted_response_2d)s
 
+        Notes
+        -----
+        %(call_external_tools)s
+        See :meth:`~prfmodel.models.base.BaseCanonical.call` for an example.
+
         """
         dtype = parameters.dtype
 
@@ -727,6 +742,11 @@ class CSTPRFModel(BaseCanonical[PRFStimulus, PRFStimulusTensors]):
         Raises
         ------
         %(raises_missing_parameters)s
+
+        Notes
+        -----
+        %(call_external_tools)s
+        See :meth:`~prfmodel.models.base.BaseCanonical.call` for an example.
 
         """
         dtype = parameters.dtype
