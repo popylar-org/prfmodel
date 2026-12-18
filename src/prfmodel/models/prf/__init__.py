@@ -27,7 +27,7 @@ arbitrary dimensions. This function is also used internally by :class:`Gaussian2
 :class:`Gaussian1DPRFTuning`.
 
 For circular stimulus dimensions that wrap around (e.g., polar angle or motion direction), :class:`VonMises1DPRFTuning`
-predicts a von Mises tuning profile.
+predicts a von Mises tuning profile, and :class:`VonMises1DPRFModel` combines it into a canonical model.
 
 References
 ----------
@@ -68,6 +68,7 @@ from ._gaussian import Gaussian2DPRFTuning
 from ._gaussian import predict_gaussian_response
 from ._stimulus_encoding import PRFStimulusEncoder
 from ._stimulus_encoding import encode_prf_response
+from ._von_mises import VonMises1DPRFModel
 from ._von_mises import VonMises1DPRFTuning
 
 __all__ = [
@@ -84,6 +85,7 @@ __all__ = [
     "Gaussian2DPRFModel",
     "Gaussian2DPRFTuning",
     "PRFStimulusEncoder",
+    "VonMises1DPRFModel",
     "VonMises1DPRFTuning",
     "encode_prf_response",
     "init_css_from_gaussian",
