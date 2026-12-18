@@ -16,8 +16,7 @@ from .canonical import DelayedNormPRFModel
 @doc
 class DelayedNormGaussian2DPRFModel(DelayedNormPRFModel):
     r"""
-    Delayed gain normalization (DGN) population receptive field (pRF) model with a 2D isotropic Gaussian tuning
-    model.
+    Delayed gain normalization (DGN) population receptive field (pRF) model with a 2D isotropic Gaussian tuning model.
 
     Thin wrapper around :class:`DelayedNormPRFModel` that hardcodes
     :class:`~prfmodel.models.prf.Gaussian2DPRFTuning` as the pRF tuning model. See :class:`DelayedNormPRFModel`

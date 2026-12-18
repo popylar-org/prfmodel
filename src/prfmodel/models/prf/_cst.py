@@ -18,8 +18,7 @@ from .canonical import CSTPRFModel
 @doc
 class Gaussian2DCSTPRFModel(CSTPRFModel):
     r"""
-    Compressive spatiotemporal (CST) population receptive field (pRF) model with a 2D isotropic Gaussian tuning
-    model.
+    Compressive spatiotemporal (CST) population receptive field (pRF) model with a 2D isotropic Gaussian tuning model.
 
     Thin wrapper around :class:`CSTPRFModel` that hardcodes
     :class:`~prfmodel.models.prf.Gaussian2DPRFTuning` as the pRF tuning model. See :class:`CSTPRFModel` for the
