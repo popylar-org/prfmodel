@@ -255,7 +255,7 @@ class Gaussian2DPRFModel(CanonicalPRFModel):
     """
     Two-dimensional isotropic Gaussian population receptive field (pRF) model.
 
-    This class combines a 2D isotropic Gaussian pRF, impulse, scaling, and regressors model response.
+    Combines a 2D isotropic Gaussian pRF tuning, encoding, impulse, scaling, and regressors model.
 
     Parameters
     ----------
@@ -268,13 +268,13 @@ class Gaussian2DPRFModel(CanonicalPRFModel):
     -----
     %(gaussian_norm_note)s
 
-    The canonical model follows the following steps [1]_:
+    The model predicts a response in these steps [1]_:
 
-    1. The 2D Gaussian pRF tuning model makes a prediction for the stimulus grid.
+    1. The 2D Gaussian pRF tuning model predicts a tuning profile for the stimulus grid.
     2. The encoding model encodes the tuning profile with the stimulus design.
-    3. The encoded response is convolved with an impulse response (optional).
-    4. The scaling model modifies the convolved response (optional).
-    5. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    3. The encoded response is convolved with the impulse response (optional).
+    4. The scaling model scales the response (optional).
+    5. The regressors model adds a linear combination of regressors (optional).
 
     Using the default impulse and scaling models, the following columns are expected in the
     :class:`pandas.DataFrame` passed as the ``parameters`` argument to :meth:`__call__`:
@@ -374,7 +374,7 @@ class Gaussian1DPRFModel(CanonicalPRFModel):
     """
     One-dimensional Gaussian population receptive field (pRF) model.
 
-    This class combines a 1D Gaussian pRF, impulse, scaling, and regressors model response.
+    Combines a 1D Gaussian pRF tuning, encoding, impulse, scaling, and regressors model.
 
     Parameters
     ----------
@@ -387,13 +387,13 @@ class Gaussian1DPRFModel(CanonicalPRFModel):
     -----
     %(gaussian_norm_note)s
 
-    The canonical model follows the following steps [1]_:
+    The model predicts a response in these steps [1]_:
 
-    1. The 1D Gaussian pRF tuning model makes a prediction for the stimulus grid.
+    1. The 1D Gaussian pRF tuning model predicts a tuning profile for the stimulus grid.
     2. The encoding model encodes the tuning profile with the stimulus design.
-    3. The encoded response is convolved with an impulse response (optional).
-    4. The scaling model modifies the convolved response (optional).
-    5. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    3. The encoded response is convolved with the impulse response (optional).
+    4. The scaling model scales the response (optional).
+    5. The regressors model adds a linear combination of regressors (optional).
 
     Using the default impulse and scaling models, the following columns are expected in the
     :class:`pandas.DataFrame` passed as the ``parameters`` argument to :meth:`__call__`:

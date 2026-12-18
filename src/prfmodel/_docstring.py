@@ -87,15 +87,15 @@ _PARAMS: dict[str, str] = {
         "    See :meth:`~prfmodel.impulse.base.BaseImpulse.at_resolution`."
     ),
     "model_cf": ("cf_model : BaseTuning\n    A connective field tuning model instance."),
-    "model_csf": ("cfs_model : BaseTuning\n    A contrast sensitivity function tuning model instance."),
+    "model_csf": ("csf_model : BaseTuning\n    A contrast sensitivity function tuning model instance."),
     "model_encoding_cf": (
         "encoding_model : BaseStimulusEncoder or type, default=CFStimulusEncoder\n"
-        "    An stimulus encoding model class or instance. Model classes will be instantiated during initialization.\n"
+        "    A stimulus encoding model class or instance. Model classes will be instantiated during initialization.\n"
         "    The default creates a :class:`~prfmodel.models.cf.CFStimulusEncoder` instance."
     ),
     "model_encoding_prf": (
         "encoding_model : BaseStimulusEncoder or type, default=PRFStimulusEncoder\n"
-        "    An stimulus encoding model class or instance. Model classes will be instantiated during initialization.\n"
+        "    A stimulus encoding model class or instance. Model classes will be instantiated during initialization.\n"
         "    The default creates a :class:`~prfmodel.models.prf.PRFStimulusEncoder` instance."
     ),
     "model_fitter": (
@@ -105,7 +105,7 @@ _PARAMS: dict[str, str] = {
         "    predictions that can be compared to data."
     ),
     "model_impulse": (
-        "impulse_model : BaseImpulse or type or None, default=DerivativeTwoGammaImpulse, optional\n"
+        "impulse_model : BaseImpulse or type or None, default=DerivativeTwoGammaImpulse\n"
         "    An impulse model class or instance. Model classes will be instantiated during\n"
         "    initialization. The default creates a :class:`~prfmodel.impulse.DerivativeTwoGammaImpulse`\n"
         "    instance with default values. Impulse models without an explicit `resolution` are sampled at the\n"
@@ -113,12 +113,17 @@ _PARAMS: dict[str, str] = {
     ),
     "model_prf": ("prf_model : BaseTuning\n    A population receptive field tuning model instance."),
     "model_scaling": (
-        "scaling_model : BaseScaling or type or None, default=BaselineAmplitude, optional\n"
+        "scaling_model : BaseScaling or type or None, default=BaselineAmplitude\n"
         "    A scaling model class or instance. Model classes will be instantiated during initialization.\n"
         "    The default creates a :class:`~prfmodel.scaling.BaselineAmplitude` instance."
     ),
+    "model_scaling_baseline": (
+        "scaling_model : BaseScaling or type or None, default=Baseline\n"
+        "    A scaling model class or instance. Model classes will be instantiated during initialization.\n"
+        "    The default creates a :class:`~prfmodel.scaling.Baseline` instance."
+    ),
     "model_regressors": (
-        "regressors_model : BaseRegressors or list of BaseRegressors or RegressorsList or None, default=None, optional\n"  # noqa: E501 (line too long)
+        "regressors_model : BaseRegressors or list of BaseRegressors or RegressorsList or None, default=None\n"
         "    A regressor model instance, a list of regressor model instances, or `None`. When a list is\n"
         "    provided, it is wrapped in a :class:`~prfmodel.regressors.RegressorsList` and its contributions\n"
         "    are summed. The regressor contribution is added after the scaling model."
@@ -153,6 +158,11 @@ _PARAMS: dict[str, str] = {
         "    Regressor design data. Required when the canonical model has a regressors model configured.\n"
         "    A single data frame with shape `(num_frames, num_regressors)` whose columns cover the names\n"
         "    required by every configured regressor model. Extra columns are ignored."
+    ),
+    "shared_params": (
+        "shared_params : list of str, optional\n"
+        "    Names of pRF tuning parameters shared by both tuning profiles. All names must appear in\n"
+        "    ``prf_model.parameter_names``."
     ),
     "stimulus": ("stimulus : Stimulus\n    Stimulus object."),
     "stimulus_tensors": (

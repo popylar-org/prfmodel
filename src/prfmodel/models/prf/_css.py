@@ -22,10 +22,9 @@ class Gaussian2DCSSPRFModel(Gaussian2DPRFModel):
     """
     Two-dimensional isotropic Gaussian population receptive field model with compressive spatial summation (CSS).
 
-    This is a generic class that combines a 2D isotropic Gaussian population receptive field, impulse,
-    and scaling model response. In contrast to :class:`~prfmodel.models.prf.Gaussian2DPRFModel`, it
-    encodes the stimulus response using compressive spatial summation (see
-    :class:`~prfmodel.models.compression.CompressiveEncoder`).
+    Combines a 2D isotropic Gaussian pRF tuning, encoding, impulse, scaling, and regressors model. In contrast to
+    :class:`~prfmodel.models.prf.Gaussian2DPRFModel`, it encodes the tuning profile with compressive spatial
+    summation (see :class:`~prfmodel.models.compression.CompressiveEncoder`).
 
     Parameters
     ----------
@@ -37,15 +36,14 @@ class Gaussian2DCSSPRFModel(Gaussian2DPRFModel):
     -----
     %(gaussian_norm_note)s
 
-    The canonical CSS model follows the following steps [1]_:
+    The model predicts a response in these steps [1]_:
 
-    1. The 2D Gaussian population receptive field response model makes a prediction for the stimulus grid.
-    2. The encoding model encodes the neuron populationresponse with the stimulus design and applies compressive
-        spatial summation.
-    3. An impulse model generates an impulse response.
-    4. The encoded neuron population response is convolved with the impulse response.
-    5. The scaling model modifies the convolved response.
-    6. The regressors model (optional) adds a linear combination of fixed regressors to the scaled response.
+    1. The 2D Gaussian pRF tuning model predicts a tuning profile for the stimulus grid.
+    2. The encoding model encodes the tuning profile with the stimulus design and applies compressive spatial
+       summation.
+    3. The encoded response is convolved with the impulse response (optional).
+    4. The scaling model scales the response (optional).
+    5. The regressors model adds a linear combination of regressors (optional).
 
     The gain factor of the CSS model in [1]_ is the ``amplitude`` of the scaling model, so the encoding model has no
     separate gain parameter.

@@ -18,33 +18,30 @@ class DoG2DPRFModel(CenterSurroundPRFModel):
     r"""
     Two-dimensional Difference of Gaussians (DoG) population receptive field (pRF) model.
 
-    This class combines the difference between two 2D Gaussian pRF tuning models (center and surround) with an impulse,
-    scaling, and regressors model. The two 2D Gaussian pRF tuning models share the same center but have different
+    Subtracts a surround from a center 2D isotropic Gaussian pRF tuning profile and combines the difference with an
+    encoding, impulse, scaling, and regressors model. The two Gaussians share the same center but have different
     sizes.
 
     Parameters
     ----------
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline, optional
-        A scaling model class or instance. Model classes will be instantiated during initialization.
-        The default creates a :class:`~prfmodel.scaling.Baseline` instance.
+    %(model_scaling_baseline)s
     %(model_regressors)s
 
     Notes
     -----
     %(gaussian_norm_note)s
 
-    The canonical DoG model follows the following steps [1]_:
+    The model predicts a response in these steps [1]_:
 
-    1. The center and surround 2D Gaussian pRF tuning models make separate predictions for
-       the stimulus grid.
-    2. The encoding model encodes the responses with the stimulus design.
-    3. The encoded responses are scaled with separate amplitudes. The surround response is subtracted from the
-       center response yielding the combined response.
-    4. The combined response is convolved with an impulse response (optional).
-    5. The scaling model modifies the convolved response (optional).
-    6. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    1. The 2D Gaussian pRF tuning model predicts a center and a surround tuning profile for the stimulus grid.
+    2. The encoding model encodes both tuning profiles with the stimulus design.
+    3. The encoded responses are scaled with separate amplitudes and the surround is subtracted from the center:
+       :math:`a_c r_c - a_s r_s`.
+    4. The combined response is convolved with the impulse response (optional).
+    5. The scaling model scales the response (optional).
+    6. The regressors model adds a linear combination of regressors (optional).
 
     Using the default impulse and scaling models, the following columns are expected in the
     :class:`pandas.DataFrame` passed as the ``parameters`` argument to :meth:`__call__`:
@@ -88,11 +85,11 @@ class DoG2DPRFModel(CenterSurroundPRFModel):
          - Weight of the derivative component.
        * - ``amplitude_center``
          - Scaling
-         - Amplitude of the center response.
+         - Amplitude of the center response (:math:`a_c`).
        * - ``amplitude_surround``
          - Scaling
-         - Amplitude of the surround response (positive; the surround is subtracted from the center, typically
-           with ``amplitude_surround < amplitude_center``).
+         - Amplitude of the surround response (:math:`a_s`; positive; the surround is subtracted from the
+           center, typically with ``amplitude_surround < amplitude_center``).
        * - ``baseline``
          - Scaling
          - Additive constant.
