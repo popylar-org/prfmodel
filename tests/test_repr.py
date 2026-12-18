@@ -46,6 +46,7 @@ from prfmodel.models.prf import Gaussian2DCSTPRFModel
 from prfmodel.models.prf import Gaussian2DPRFModel
 from prfmodel.models.prf import Gaussian2DPRFTuning
 from prfmodel.models.prf import PRFStimulusEncoder
+from prfmodel.models.prf import VonMises1DPRFModel
 from prfmodel.models.prf import VonMises1DPRFTuning
 from prfmodel.models.prf.canonical import CanonicalPRFModel
 from prfmodel.models.prf.canonical import CenterSurroundPRFModel
@@ -97,6 +98,7 @@ def _models() -> list[ModelProtocol]:
         CSTPRFModel(prf_model=Gaussian2DPRFTuning(), min_response=1e-5),
         Gaussian2DPRFModel(),
         Gaussian1DPRFModel(),
+        VonMises1DPRFModel(),
         DoG2DPRFModel(),
         Gaussian2DCSSPRFModel(),
         DivNormGaussian2DPRFModel(),
