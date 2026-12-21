@@ -17,6 +17,11 @@ from prfmodel.scaling.base import BaseScaling
 from prfmodel.stimuli import PRFStimulus
 from tests.models.conftest import parametrize_dtype
 
+# Relative tolerance for comparisons that should hold to float precision. It allows float32 precision, because the
+# JAX test job computes in float32 even when the tests request float64. Real errors in the formula or the
+# normalization are many orders of magnitude larger.
+_RTOL = 1e-5
+
 
 class TestVonMises1DPRFTuning:
     """Tests for VonMises1DPRFTuning class."""
@@ -85,7 +90,7 @@ class TestVonMises1DPRFTuning:
         kappa = params[["kappa"]].to_numpy()
         expected = np.exp(kappa * np.cos(angles - mu)) / (2 * np.pi * special.i0(kappa))
 
-        np.testing.assert_allclose(preds, expected, rtol=1e-7)
+        np.testing.assert_allclose(preds, expected, rtol=_RTOL)
 
     @pytest.mark.float64
     def test_predict_wraps_around(self, response_model: VonMises1DPRFTuning, stimulus: PRFStimulus):
@@ -100,7 +105,7 @@ class TestVonMises1DPRFTuning:
         preds = response_model(stimulus, params, dtype="float64")
 
         # A shift by pi is half of the grid
-        np.testing.assert_allclose(preds[1], np.roll(preds[0], self.num_angles // 2), rtol=1e-7)
+        np.testing.assert_allclose(preds[1], np.roll(preds[0], self.num_angles // 2), rtol=_RTOL)
 
     @pytest.mark.float64
     def test_predict_flat(self, response_model: VonMises1DPRFTuning, stimulus: PRFStimulus):
@@ -109,7 +114,7 @@ class TestVonMises1DPRFTuning:
 
         preds = response_model(stimulus, params, dtype="float64")
 
-        np.testing.assert_allclose(preds, 1 / (2 * np.pi))
+        np.testing.assert_allclose(preds, 1 / (2 * np.pi), rtol=_RTOL)
 
     def test_predict_2d_stimulus_error(self, response_model: VonMises1DPRFTuning, params: pd.DataFrame):
         """Test that a stimulus with a 2D grid raises an error."""
@@ -236,7 +241,7 @@ class TestVonMises1DPRFModel(TestVonMises1DPRFTuning):
 
         resp = prf_model(stimulus, params, dtype="float64")
 
-        np.testing.assert_allclose(resp, response_model(stimulus, params, dtype="float64"), rtol=1e-7)
+        np.testing.assert_allclose(resp, response_model(stimulus, params, dtype="float64"), rtol=_RTOL)
 
     @pytest.mark.float64
     def test_predict_matches_canonical(self, stimulus: PRFStimulus, params: pd.DataFrame):
@@ -247,5 +252,5 @@ class TestVonMises1DPRFModel(TestVonMises1DPRFTuning):
         np.testing.assert_allclose(
             prf_model(stimulus, params, dtype="float64"),
             canonical_model(stimulus, params, dtype="float64"),
-            rtol=1e-7,
+            rtol=_RTOL,
         )

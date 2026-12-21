@@ -9,9 +9,25 @@ from scipy import stats
 from prfmodel.density import normal_density
 from prfmodel.density import von_mises_density
 
+# Relative tolerance for comparisons that should hold to float precision. It allows float32 precision, because the
+# JAX test job computes in float32 even when the tests request float64. Real errors in the formula or the
+# normalization are many orders of magnitude larger.
+_RTOL = 1e-5
+
 
 def _density(value: np.ndarray, mu: np.ndarray, kappa: np.ndarray) -> np.ndarray:
     return ops.convert_to_numpy(von_mises_density(value, mu, kappa))
+
+
+def _assert_close(actual: np.ndarray, desired: np.ndarray) -> None:
+    """Assert that two densities agree relative to their values and to the peak of `desired`.
+
+    Far from the mean of a concentrated distribution, the density is many orders of magnitude below its peak. In
+    float32, it loses relative precision there and eventually underflows to zero. The absolute tolerance, relative to
+    the peak, ignores these values, which do not matter for a tuning profile.
+
+    """
+    np.testing.assert_allclose(actual, desired, rtol=_RTOL, atol=_RTOL * np.abs(desired).max())
 
 
 @pytest.mark.float64
@@ -40,7 +56,7 @@ class TestVonMisesDensity:
         ref = np.exp(kappa * np.cos(angles[:, 0] - mu[:, :, 0])) / (2 * np.pi * special.i0(kappa))
 
         assert dens.shape == (mu.shape[0], angles.shape[0])
-        np.testing.assert_allclose(dens, ref, rtol=1e-7)
+        _assert_close(dens, ref)
 
     def test_von_mises_density_scipy(self):
         """Test that the density is the same as `scipy.stats.vonmises.pdf` inside its support."""
@@ -51,7 +67,7 @@ class TestVonMisesDensity:
 
         ref = stats.vonmises.pdf(angles[:, 0], kappa)
 
-        np.testing.assert_allclose(dens, ref, rtol=1e-7)
+        _assert_close(dens, ref)
 
     def test_von_mises_density_scalar(self):
         """Test the density for scalar mean and concentration."""
@@ -59,7 +75,7 @@ class TestVonMisesDensity:
 
         ref = np.exp(2.0 * np.cos(0.5)) / (2 * np.pi * special.i0(2.0))
 
-        assert dens == pytest.approx(ref)
+        assert dens == pytest.approx(ref, rel=_RTOL)
 
     @pytest.mark.parametrize("kappa", [0.0, 0.5, 5.0, 100.0])
     def test_von_mises_density_integral(self, kappa: float):
@@ -71,7 +87,7 @@ class TestVonMisesDensity:
 
         integ = integrate.quad(fun, -np.pi, np.pi, points=[mu])
 
-        assert integ[0] == pytest.approx(1.0)
+        assert integ[0] == pytest.approx(1.0, rel=_RTOL)
 
     @pytest.mark.parametrize("num_dims", [1, 2, 3])
     def test_von_mises_density_uniform(self, num_dims: int):
@@ -82,14 +98,14 @@ class TestVonMisesDensity:
 
         dens = _density(value, mu, 0.0)
 
-        np.testing.assert_allclose(dens, (2 * np.pi) ** -num_dims)
+        _assert_close(dens, (2 * np.pi) ** -num_dims)
 
     def test_von_mises_density_periodic(self, angles: np.ndarray, mu: np.ndarray, kappa: np.ndarray):
         """Test that shifting the angles or the mean by multiples of 2 pi does not change the density."""
         dens = _density(angles, mu, kappa)
 
-        np.testing.assert_allclose(_density(angles + 2 * np.pi, mu, kappa), dens, rtol=1e-7)
-        np.testing.assert_allclose(_density(angles, mu - 4 * np.pi, kappa), dens, rtol=1e-7)
+        _assert_close(_density(angles + 2 * np.pi, mu, kappa), dens)
+        _assert_close(_density(angles, mu - 4 * np.pi, kappa), dens)
 
     def test_von_mises_density_wraps_around(self):
         """Test that angles close to each other across -pi and pi have a high density.
@@ -102,7 +118,7 @@ class TestVonMisesDensity:
         dens_wrapped = _density(np.array([-np.pi + 0.1]), np.array([np.pi - 0.1]), kappa)
         dens_direct = _density(np.array([0.1]), np.array([-0.1]), kappa)
 
-        assert dens_wrapped == pytest.approx(dens_direct)
+        assert dens_wrapped == pytest.approx(dens_direct, rel=_RTOL)
 
     def test_von_mises_density_symmetric(self, mu: np.ndarray, kappa: np.ndarray):
         """Test that the density is symmetric around the mean."""
@@ -111,7 +127,7 @@ class TestVonMisesDensity:
         dens_above = _density(mu[:, :, 0:1] + offsets, mu, kappa)
         dens_below = _density(mu[:, :, 0:1] - offsets, mu, kappa)
 
-        np.testing.assert_allclose(dens_above, dens_below, rtol=1e-7)
+        _assert_close(dens_above, dens_below)
 
     def test_von_mises_density_peak_at_mean(self, angles: np.ndarray, kappa: np.ndarray):
         """Test that the density is largest at the mean."""
@@ -132,7 +148,7 @@ class TestVonMisesDensity:
         dens_1 = _density(value[..., 1:2], mu[1:2], kappa)
 
         assert dens.shape == (4, 7)
-        np.testing.assert_allclose(dens, dens_0 * dens_1, rtol=1e-7)
+        _assert_close(dens, dens_0 * dens_1)
 
     def test_von_mises_density_approaches_normal(self):
         """Test that the density approaches a normal density with sigma = 1 / sqrt(kappa) for large kappa.
