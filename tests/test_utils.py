@@ -15,6 +15,7 @@ from prfmodel.utils import batched
 from prfmodel.utils import calculate_eccentricity
 from prfmodel.utils import calculate_polar_angle
 from prfmodel.utils import calculate_r_squared
+from prfmodel.utils import get_dtype
 from prfmodel.utils import normalize_response
 from .conftest import TestSetup
 
@@ -23,7 +24,8 @@ from .conftest import TestSetup
 @pytest.mark.parametrize("norm", [None, "sum", "mean", "max", "norm"])
 def test_normalize_response(norm: str):
     """Test that normalize_response returns correct result."""
-    response = np.expand_dims(np.linspace(-5, 5, 100), 0)
+    # Not symmetric around zero, so that the sum and the mean are not zero (a zero normalization is tested below)
+    response = np.expand_dims(np.linspace(-4, 6, 100), 0)
     response_norm = ops.convert_to_numpy(normalize_response(response, norm=norm))
 
     assert response_norm.shape == response.shape
@@ -34,7 +36,33 @@ def test_normalize_response(norm: str):
     else:
         response_norm_ref = response
 
-    assert np.allclose(response_norm, response_norm_ref)
+    np.testing.assert_allclose(response_norm, response_norm_ref, rtol=1e-12)
+
+
+@pytest.mark.skipif(keras.backend.backend() != "jax", reason="JAX-specific 64-bit mode")
+def test_get_dtype_float64_without_jax_x64_raises():
+    """Test that float64 is rejected when JAX would silently compute in float32 instead."""
+    import jax  # noqa: PLC0415 (only installed with the JAX backend)
+
+    previous = jax.config.jax_enable_x64
+    jax.config.update("jax_enable_x64", False)
+    try:
+        with pytest.raises(ValueError, match="JAX_ENABLE_X64"):
+            get_dtype("float64")
+        # float32 is unaffected
+        assert get_dtype("float32") == "float32"
+    finally:
+        jax.config.update("jax_enable_x64", previous)
+
+
+@pytest.mark.float64
+def test_normalize_response_zero_normalization_is_not_finite():
+    """Test that a response whose normalization is zero gives a non-finite response, as documented."""
+    response = np.array([[-1.0, 0.0, 1.0]])
+
+    response_norm = ops.convert_to_numpy(normalize_response(response, norm="sum"))
+
+    assert not np.any(np.isfinite(response_norm))
 
 
 @pytest.mark.float64
@@ -143,13 +171,24 @@ def test_calculate_center_shape(fn: Callable):
 
 @pytest.mark.float64
 def test_calculate_r_squared_matches_keras_metric():
-    """Test that the R-squared matches the per-unit score of the Keras R2Score metric."""
+    """Test that the R-squared matches the per-unit score of the Keras R2Score metric.
+
+    This checks that both follow the same conventions (e.g., which axis holds the units), not the precision of
+    `calculate_r_squared`, which is computed with NumPy in float64. The Keras metric agrees with it only to ~5e-8
+    relative, even with `dtype="float64"` and on every backend (measured on TensorFlow, torch, and JAX), which is
+    float32 precision. The tolerance therefore leaves room for float32 errors in the Keras metric.
+
+    """
     rng = np.random.default_rng(0)
     observed = rng.normal(size=(20, 50))
     predicted = observed + rng.normal(scale=0.5, size=(20, 50))
     # The Keras metric computes the score along the first axis, so units must be on the second axis
     expected = keras.metrics.R2Score(class_aggregation=None, dtype="float64")(observed.T, predicted.T)
-    np.testing.assert_allclose(calculate_r_squared(observed, predicted), keras.ops.convert_to_numpy(expected))
+    np.testing.assert_allclose(
+        calculate_r_squared(observed, predicted),
+        keras.ops.convert_to_numpy(expected),
+        rtol=1e-6,
+    )
 
 
 def test_calculate_r_squared_values():

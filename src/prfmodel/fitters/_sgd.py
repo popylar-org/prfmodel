@@ -84,7 +84,9 @@ class SGDFitter(BackendSGDFitter):
         Optimizer instance. Default is `None` where a `keras.optimizers.Adam` optimizer is used.
     loss : keras.losses.Loss or Callable, optional
         Loss instance or function with the signature `f(y, y_pred)`, where `y` are the target data and `y_pred` are
-        the model predictions. Default is `None` where a `keras.losses.MeanSquaredError` loss is used.
+        the model predictions. Default is `None` where a `keras.losses.MeanSquaredError` loss is used. The default loss
+        computes in `dtype`, whereas a :class:`keras.losses.Loss` instance computes in its own `dtype` (by default
+        :func:`keras.config.floatx`), so pass the same `dtype` to it to fit with float64 precision.
     compile_step : bool, default=False
         Whether to compile the optimization step with the backend's native primitive: `jax.jit` on JAX,
         `tf.function` on TensorFlow and `torch.compile` on PyTorch. With `False` (the default) the step
@@ -169,14 +171,17 @@ class SGDFitter(BackendSGDFitter):
         if optimizer is None:
             optimizer = keras.optimizers.Adam()
 
+        self.dtype = dtype
+
         if loss is None:
-            loss = keras.losses.MeanSquaredError()
+            # Without a dtype, a Keras loss converts its inputs to `keras.config.floatx()`, which would compute the
+            # loss of a float64 fit in float32
+            loss = keras.losses.MeanSquaredError(dtype=self.dtype)
 
         self.adapter = adapter
         self.optimizer = optimizer
         self.loss = loss
         self.compile_step = compile_step
-        self.dtype = dtype
 
     def __repr__(self) -> str:
         """Create a string representation of the fitter that shows its constructor arguments."""
