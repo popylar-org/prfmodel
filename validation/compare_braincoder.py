@@ -48,6 +48,7 @@ pip install git+https://github.com/Gilles86/braincoder.git
 """
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -210,20 +211,28 @@ def check_von_mises(rtol: float = RTOL) -> None:
         raise AssertionError(msg)
 
 
+def _passes(check: Callable[[], None]) -> bool:
+    """Run a check, print its failure message if it fails, and return whether it passed."""
+    try:
+        check()
+    except AssertionError as exc:
+        print(f"\n{exc}\n")
+        return False
+
+    return True
+
+
 def main() -> None:
     """Run braincoder comparisons and exit with 0 if all pass, 1 if any fails."""
     stimulus = load_stimulus()
 
-    failed = False
+    # Run every check, so that one failure does not hide the others
+    results = [
+        _passes(lambda: check_pre_hrf(stimulus)),
+        _passes(check_von_mises),
+    ]
 
-    for check, args in ((check_pre_hrf, (stimulus,)), (check_von_mises, ())):
-        try:
-            check(*args)
-        except AssertionError as exc:
-            print(f"\n{exc}\n")
-            failed = True
-
-    sys.exit(1 if failed else 0)
+    sys.exit(0 if all(results) else 1)
 
 
 if __name__ == "__main__":
