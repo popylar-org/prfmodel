@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="author" title="About these documents" href="../../../about.html"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="copyright" title="Copyright" href="../../../copyright.html"><link rel="next" title="prfmodel.exceptions.InvalidUnitsWarning" href="InvalidUnitsWarning.html"><link rel="prev" title="prfmodel.examples.read_matlab_tables" href="../examples/read_matlab_tables.html">
+<link rel="author" title="About these documents" href="../../../about.html"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="copyright" title="Copyright" href="../../../copyright.html"><link rel="next" title="prfmodel.exceptions.DiscreteParameterWarning" href="DiscreteParameterWarning.html"><link rel="prev" title="prfmodel.examples.read_matlab_tables" href="../examples/read_matlab_tables.html">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>prfmodel.exceptions - prfmodel 0.2.0 documentation</title>
@@ -252,6 +252,7 @@
 </ul>
 </li>
 <li class="toctree-l2 current has-children current-page"><a class="current reference internal" href="#">prfmodel.exceptions</a><input aria-label="Toggle navigation of prfmodel.exceptions" checked="" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="DiscreteParameterWarning.html">DiscreteParameterWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="InvalidUnitsWarning.html">InvalidUnitsWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ResolutionMismatchWarning.html">ResolutionMismatchWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ShapeError.html">ShapeError</a></li>
@@ -487,16 +488,19 @@
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="InvalidUnitsWarning.html#prfmodel.exceptions.InvalidUnitsWarning" title="prfmodel.exceptions.InvalidUnitsWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InvalidUnitsWarning</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="DiscreteParameterWarning.html#prfmodel.exceptions.DiscreteParameterWarning" title="prfmodel.exceptions.DiscreteParameterWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DiscreteParameterWarning</span></code></a></p></td>
+<td><p>Warning for when a gradient-based fitter keeps discrete parameters at their starting values.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="InvalidUnitsWarning.html#prfmodel.exceptions.InvalidUnitsWarning" title="prfmodel.exceptions.InvalidUnitsWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InvalidUnitsWarning</span></code></a></p></td>
 <td><p>Warning for when units in the target data of a fitter cannot be fit.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ResolutionMismatchWarning.html#prfmodel.exceptions.ResolutionMismatchWarning" title="prfmodel.exceptions.ResolutionMismatchWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolutionMismatchWarning</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ResolutionMismatchWarning.html#prfmodel.exceptions.ResolutionMismatchWarning" title="prfmodel.exceptions.ResolutionMismatchWarning"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolutionMismatchWarning</span></code></a></p></td>
 <td><p>Warning for when submodels of a canonical model are sampled on time axes of different resolutions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="ShapeError.html#prfmodel.exceptions.ShapeError" title="prfmodel.exceptions.ShapeError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShapeError</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="ShapeError.html#prfmodel.exceptions.ShapeError" title="prfmodel.exceptions.ShapeError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShapeError</span></code></a></p></td>
 <td><p>Exception raised when an argument has an invalid shape.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="ShapeMismatchError.html#prfmodel.exceptions.ShapeMismatchError" title="prfmodel.exceptions.ShapeMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShapeMismatchError</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="ShapeMismatchError.html#prfmodel.exceptions.ShapeMismatchError" title="prfmodel.exceptions.ShapeMismatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShapeMismatchError</span></code></a></p></td>
 <td><p>Exception raised when two arguments have incompatible shapes.</p></td>
 </tr>
 </tbody>
@@ -510,12 +514,12 @@
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="InvalidUnitsWarning.html">
+          <a class="next-page" href="DiscreteParameterWarning.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">prfmodel.exceptions.InvalidUnitsWarning</div>
+                <div class="title">prfmodel.exceptions.DiscreteParameterWarning</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>

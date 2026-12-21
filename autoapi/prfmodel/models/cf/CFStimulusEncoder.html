@@ -252,6 +252,7 @@
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../exceptions/index.html">prfmodel.exceptions</a><input aria-label="Toggle navigation of prfmodel.exceptions" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../exceptions/DiscreteParameterWarning.html">DiscreteParameterWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../exceptions/InvalidUnitsWarning.html">InvalidUnitsWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../exceptions/ResolutionMismatchWarning.html">ResolutionMismatchWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../exceptions/ShapeError.html">ShapeError</a></li>
@@ -596,6 +597,15 @@ for different units.</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="prfmodel.models.cf.CFStimulusEncoder.discrete_parameter_names">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">discrete_parameter_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#prfmodel.models.cf.CFStimulusEncoder.discrete_parameter_names" title="Link to this definition">¶</a></dt>
+<dd><p>A list with names of parameters that only take whole-number values, e.g., an index into a matrix.</p>
+<p>These parameters have no gradient, so <a class="reference internal" href="../../fitters/SGDFitter.html#prfmodel.fitters.SGDFitter" title="prfmodel.fitters.SGDFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">SGDFitter</span></code></a> keeps them at their starting
+values. Fit them with <a class="reference internal" href="../../fitters/GridFitter.html#prfmodel.fitters.GridFitter" title="prfmodel.fitters.GridFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridFitter</span></code></a> instead. Empty by default, meaning that all
+parameters are continuous.</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="prfmodel.models.cf.CFStimulusEncoder.parameter_names">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parameter_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a></span><a class="headerlink" href="#prfmodel.models.cf.CFStimulusEncoder.parameter_names" title="Link to this definition">¶</a></dt>
 <dd><p>Does not have any parameters. Returns an empty list.</p>
@@ -668,6 +678,7 @@ for different units.</p>
 <li><a class="reference internal" href="#prfmodel.models.cf.CFStimulusEncoder.check_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.CFStimulusEncoder.check_parameter_names()</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.models.cf.CFStimulusEncoder.check_parameter_values"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.CFStimulusEncoder.check_parameter_values()</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.models.cf.CFStimulusEncoder.get_consumed_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.CFStimulusEncoder.get_consumed_parameter_names()</span></code></a></li>
+<li><a class="reference internal" href="#prfmodel.models.cf.CFStimulusEncoder.discrete_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.CFStimulusEncoder.discrete_parameter_names</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.models.cf.CFStimulusEncoder.parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.CFStimulusEncoder.parameter_names</span></code></a></li>
 </ul>
 </li>

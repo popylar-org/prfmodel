@@ -252,6 +252,7 @@
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../exceptions/index.html">prfmodel.exceptions</a><input aria-label="Toggle navigation of prfmodel.exceptions" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../exceptions/DiscreteParameterWarning.html">DiscreteParameterWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../exceptions/InvalidUnitsWarning.html">InvalidUnitsWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../exceptions/ResolutionMismatchWarning.html">ResolutionMismatchWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../exceptions/ShapeError.html">ShapeError</a></li>
@@ -486,9 +487,10 @@
 The model has two parameters: <cite>center_index</cite> is the index of the row in the stimulus distance matrix that is the
 center of the Gaussian; <cite>sigma</cite> for the width of the Gaussian.</p>
 <p class="rubric">Notes</p>
-<p>Parameter <cite>center_index</cite> is a discrete integer parameter that is used as an index for the distrance matrix. It must
-be non-negative and below the number of rows in the distance matrix. It must not be optimized with stochastic
-gradient descent, use a grid search instead.</p>
+<p>Parameter <cite>center_index</cite> is a discrete integer parameter that is used as an index for the distance matrix. It must
+be non-negative and below the number of rows in the distance matrix. It has no gradient, so
+<a class="reference internal" href="../../fitters/SGDFitter.html#prfmodel.fitters.SGDFitter" title="prfmodel.fitters.SGDFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">SGDFitter</span></code></a> keeps it at its starting value and warns. Fit it with
+<a class="reference internal" href="../../fitters/GridFitter.html#prfmodel.fitters.GridFitter" title="prfmodel.fitters.GridFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridFitter</span></code></a> instead.</p>
 <p>This model predicts a proper Gaussian density that is normalized by its volume (so that it integrates to one).
 This differs from other Gaussian pRF model implementations. See <a class="reference internal" href="../../../../important_details.html"><span class="doc">Important details</span></a>.</p>
 <p class="rubric">Examples</p>
@@ -629,6 +631,15 @@ for different units.</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="prfmodel.models.cf.GaussianCFTuning.discrete_parameter_names">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">discrete_parameter_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#prfmodel.models.cf.GaussianCFTuning.discrete_parameter_names" title="Link to this definition">¶</a></dt>
+<dd><p>A list with names of parameters that only take whole-number values, e.g., an index into a matrix.</p>
+<p>These parameters have no gradient, so <a class="reference internal" href="../../fitters/SGDFitter.html#prfmodel.fitters.SGDFitter" title="prfmodel.fitters.SGDFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">SGDFitter</span></code></a> keeps them at their starting
+values. Fit them with <a class="reference internal" href="../../fitters/GridFitter.html#prfmodel.fitters.GridFitter" title="prfmodel.fitters.GridFitter"><code class="xref py py-class docutils literal notranslate"><span class="pre">GridFitter</span></code></a> instead. Empty by default, meaning that all
+parameters are continuous.</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="prfmodel.models.cf.GaussianCFTuning.parameter_names">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">parameter_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#prfmodel.models.cf.GaussianCFTuning.parameter_names" title="Link to this definition">¶</a></dt>
 <dd><p><cite>center_index</cite>, <cite>sigma</cite>.</p>
@@ -706,6 +717,7 @@ for different units.</p>
 <li><a class="reference internal" href="#prfmodel.models.cf.GaussianCFTuning.check_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.GaussianCFTuning.check_parameter_names()</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.models.cf.GaussianCFTuning.check_parameter_values"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.GaussianCFTuning.check_parameter_values()</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.models.cf.GaussianCFTuning.get_consumed_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.GaussianCFTuning.get_consumed_parameter_names()</span></code></a></li>
+<li><a class="reference internal" href="#prfmodel.models.cf.GaussianCFTuning.discrete_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.GaussianCFTuning.discrete_parameter_names</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.models.cf.GaussianCFTuning.parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.models.cf.GaussianCFTuning.parameter_names</span></code></a></li>
 </ul>
 </li>

@@ -252,6 +252,7 @@
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../exceptions/index.html">prfmodel.exceptions</a><input aria-label="Toggle navigation of prfmodel.exceptions" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../exceptions/DiscreteParameterWarning.html">DiscreteParameterWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../exceptions/InvalidUnitsWarning.html">InvalidUnitsWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../exceptions/ResolutionMismatchWarning.html">ResolutionMismatchWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../exceptions/ShapeError.html">ShapeError</a></li>
@@ -494,7 +495,9 @@ predictions that can be compared to data.</p></li>
 <li><p><strong>adapter</strong> (<a class="reference internal" href="adapter/Adapter.html#prfmodel.fitters.adapter.Adapter" title="prfmodel.fitters.adapter.Adapter"><em>Adapter</em></a><em>, </em><em>optional</em>) – Adapter object to apply transformations to parameters during fitting.</p></li>
 <li><p><strong>optimizer</strong> (<em>keras.optimizers.Optimizer</em><em>, </em><em>optional</em>) – Optimizer instance. Default is <cite>None</cite> where a <cite>keras.optimizers.Adam</cite> optimizer is used.</p></li>
 <li><p><strong>loss</strong> (<em>keras.losses.Loss</em><em> or </em><em>Callable</em><em>, </em><em>optional</em>) – Loss instance or function with the signature <cite>f(y, y_pred)</cite>, where <cite>y</cite> are the target data and <cite>y_pred</cite> are
-the model predictions. Default is <cite>None</cite> where a <cite>keras.losses.MeanSquaredError</cite> loss is used.</p></li>
+the model predictions. Default is <cite>None</cite> where a <cite>keras.losses.MeanSquaredError</cite> loss is used. The default loss
+computes in <cite>dtype</cite>, whereas a <code class="xref py py-class docutils literal notranslate"><span class="pre">keras.losses.Loss</span></code> instance computes in its own <cite>dtype</cite> (by default
+<code class="xref py py-func docutils literal notranslate"><span class="pre">keras.config.floatx()</span></code>), so pass the same <cite>dtype</cite> to it to fit with float64 precision.</p></li>
 <li><p><strong>compile_step</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Whether to compile the optimization step with the backend’s native primitive: <cite>jax.jit</cite> on JAX,
 <cite>tf.function</cite> on TensorFlow and <cite>torch.compile</cite> on PyTorch. With <cite>False</cite> (the default) the step
 runs eagerly, which is slower but makes the step inspectable and produces Python
@@ -568,7 +571,8 @@ number of units for which parameters are estimated and <cite>num_frames</cite> i
 <li><p><strong>init_parameters</strong> (<a class="reference external" href="http://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><em>pandas.DataFrame</em></a>) – Dataframe with initial model parameters. Columns must contain different model parameters and
 rows parameter values for each unit in <cite>data</cite>.</p></li>
 <li><p><strong>fixed_parameters</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> or </em><em>Sequence</em><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name(s) of model parameters that are fixed to their starting values, i.e., their values are not
-optimized during the fitting. If <cite>None</cite> (the default), all parameters are optimized during fitting.</p></li>
+optimized during the fitting. If <cite>None</cite> (the default), all parameters are optimized during fitting.
+Discrete model parameters are always fixed, whether or not they are listed here (see Warns).</p></li>
 <li><p><strong>num_steps</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1000</em>) – Number of optimization steps.</p></li>
 <li><p><strong>batch_size</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Number of units to fit at the same time. If <cite>None</cite> (the default), all units are fit at once.</p></li>
 <li><p><strong>regressors</strong> (<a class="reference external" href="http://pandas.pydata.org/docs/reference/api/pandas.DataFrame.html#pandas.DataFrame" title="(in pandas v3.1)"><em>pandas.DataFrame</em></a><em>, </em><em>optional</em>) – Runtime regressor design data forwarded to every model prediction call. Must be provided when the model
@@ -592,8 +596,14 @@ prediction.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Warns<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>InvalidUnitsWarning</strong> – When the time series of some units in <cite>data</cite> are constant or contain NaN or infinite values. These
-units are excluded from the fit and their estimated parameters and losses are NaN.</p>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>InvalidUnitsWarning</strong> – When the time series of some units in <cite>data</cite> are constant or contain NaN or infinite values. These
+units are excluded from the fit and their estimated parameters and losses are NaN.</p></li>
+<li><p><strong>DiscreteParameterWarning</strong> – If <cite>init_parameters</cite> contains a discrete model parameter (see
+<a class="reference internal" href="../protocols/ModelProtocol.html#prfmodel.protocols.ModelProtocol.discrete_parameter_names" title="prfmodel.protocols.ModelProtocol.discrete_parameter_names"><code class="xref py py-attr docutils literal notranslate"><span class="pre">discrete_parameter_names</span></code></a>) that is not in <cite>fixed_parameters</cite>.
+Discrete parameters have no gradient, so they are added to <cite>fixed_parameters</cite> and kept at their starting
+values.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>

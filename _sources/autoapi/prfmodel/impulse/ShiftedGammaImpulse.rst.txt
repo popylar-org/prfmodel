@@ -211,6 +211,17 @@ prfmodel.impulse.ShiftedGammaImpulse
 
 
 
+   .. py:property:: discrete_parameter_names
+      :type: list[str]
+
+
+      A list with names of parameters that only take whole-number values, e.g., an index into a matrix.
+
+      These parameters have no gradient, so :class:`~prfmodel.fitters.SGDFitter` keeps them at their starting
+      values. Fit them with :class:`~prfmodel.fitters.GridFitter` instead. Empty by default, meaning that all
+      parameters are continuous.
+
+
    .. py:property:: duration
       :type: float
 

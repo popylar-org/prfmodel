@@ -152,6 +152,13 @@ prfmodel.models.compression.CompressiveEncoder
 
 
 
+   .. py:property:: discrete_parameter_names
+      :type: list[str]
+
+
+      A list with names of unique discrete parameters of this model and its submodels.
+
+
    .. py:attribute:: models
 
       A dictionary with the named submodels.

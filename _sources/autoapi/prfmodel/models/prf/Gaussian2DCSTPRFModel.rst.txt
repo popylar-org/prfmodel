@@ -274,6 +274,13 @@ prfmodel.models.prf.Gaussian2DCSTPRFModel
 
 
 
+   .. py:property:: discrete_parameter_names
+      :type: list[str]
+
+
+      A list with names of unique discrete parameters of this model and its submodels.
+
+
    .. py:property:: models
       :type: dict[str, ModelProtocol | None]
 

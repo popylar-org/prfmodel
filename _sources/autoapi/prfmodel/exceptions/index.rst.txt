@@ -17,6 +17,7 @@ Exceptions
 .. toctree::
    :hidden:
 
+   DiscreteParameterWarning </autoapi/prfmodel/exceptions/DiscreteParameterWarning>
    InvalidUnitsWarning </autoapi/prfmodel/exceptions/InvalidUnitsWarning>
    ResolutionMismatchWarning </autoapi/prfmodel/exceptions/ResolutionMismatchWarning>
    ShapeError </autoapi/prfmodel/exceptions/ShapeError>
@@ -24,6 +25,7 @@ Exceptions
 
 .. autoapisummary::
 
+   prfmodel.exceptions.DiscreteParameterWarning
    prfmodel.exceptions.InvalidUnitsWarning
    prfmodel.exceptions.ResolutionMismatchWarning
    prfmodel.exceptions.ShapeError

@@ -21,7 +21,9 @@ prfmodel.fitters.SGDFitter
    :param optimizer: Optimizer instance. Default is `None` where a `keras.optimizers.Adam` optimizer is used.
    :type optimizer: keras.optimizers.Optimizer, optional
    :param loss: Loss instance or function with the signature `f(y, y_pred)`, where `y` are the target data and `y_pred` are
-                the model predictions. Default is `None` where a `keras.losses.MeanSquaredError` loss is used.
+                the model predictions. Default is `None` where a `keras.losses.MeanSquaredError` loss is used. The default loss
+                computes in `dtype`, whereas a :class:`keras.losses.Loss` instance computes in its own `dtype` (by default
+                :func:`keras.config.floatx`), so pass the same `dtype` to it to fit with float64 precision.
    :type loss: keras.losses.Loss or Callable, optional
    :param compile_step: Whether to compile the optimization step with the backend's native primitive: `jax.jit` on JAX,
                         `tf.function` on TensorFlow and `torch.compile` on PyTorch. With `False` (the default) the step
@@ -101,6 +103,7 @@ prfmodel.fitters.SGDFitter
       :type init_parameters: pandas.DataFrame
       :param fixed_parameters: Name(s) of model parameters that are fixed to their starting values, i.e., their values are not
                                optimized during the fitting. If `None` (the default), all parameters are optimized during fitting.
+                               Discrete model parameters are always fixed, whether or not they are listed here (see Warns).
       :type fixed_parameters: str or Sequence of str, optional
       :param num_steps: Number of optimization steps.
       :type num_steps: int, default=1000
@@ -119,8 +122,12 @@ prfmodel.fitters.SGDFitter
           prediction.
       :raises ValueError: If a name in `fixed_parameters` is not a parameter of the model or the adapter.
 
-      :Warns: **InvalidUnitsWarning** -- When the time series of some units in `data` are constant or contain NaN or infinite values. These
-              units are excluded from the fit and their estimated parameters and losses are NaN.
+      :Warns: * **InvalidUnitsWarning** -- When the time series of some units in `data` are constant or contain NaN or infinite values. These
+                units are excluded from the fit and their estimated parameters and losses are NaN.
+              * **DiscreteParameterWarning** -- If `init_parameters` contains a discrete model parameter (see
+                :attr:`~prfmodel.protocols.ModelProtocol.discrete_parameter_names`) that is not in `fixed_parameters`.
+                Discrete parameters have no gradient, so they are added to `fixed_parameters` and kept at their starting
+                values.
 
 
 

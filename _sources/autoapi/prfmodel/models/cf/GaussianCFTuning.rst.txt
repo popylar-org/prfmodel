@@ -13,9 +13,10 @@ prfmodel.models.cf.GaussianCFTuning
 
    .. rubric:: Notes
 
-   Parameter `center_index` is a discrete integer parameter that is used as an index for the distrance matrix. It must
-   be non-negative and below the number of rows in the distance matrix. It must not be optimized with stochastic
-   gradient descent, use a grid search instead.
+   Parameter `center_index` is a discrete integer parameter that is used as an index for the distance matrix. It must
+   be non-negative and below the number of rows in the distance matrix. It has no gradient, so
+   :class:`~prfmodel.fitters.SGDFitter` keeps it at its starting value and warns. Fit it with
+   :class:`~prfmodel.fitters.GridFitter` instead.
 
    This model predicts a proper Gaussian density that is normalized by its volume (so that it integrates to one).
    This differs from other Gaussian pRF model implementations. See :doc:`Important details </important_details>`.
@@ -137,6 +138,17 @@ prfmodel.models.cf.GaussianCFTuning
       :returns: Names of the parameters the model reads from ``parameters``.
       :rtype: list of str
 
+
+
+   .. py:property:: discrete_parameter_names
+      :type: list[str]
+
+
+      A list with names of parameters that only take whole-number values, e.g., an index into a matrix.
+
+      These parameters have no gradient, so :class:`~prfmodel.fitters.SGDFitter` keeps them at their starting
+      values. Fit them with :class:`~prfmodel.fitters.GridFitter` instead. Empty by default, meaning that all
+      parameters are continuous.
 
 
    .. py:property:: parameter_names

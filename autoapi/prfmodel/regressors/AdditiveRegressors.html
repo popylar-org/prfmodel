@@ -252,6 +252,7 @@
 </ul>
 </li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../exceptions/index.html">prfmodel.exceptions</a><input aria-label="Toggle navigation of prfmodel.exceptions" class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" role="switch" type="checkbox"/><label for="toctree-checkbox-8"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3"><a class="reference internal" href="../exceptions/DiscreteParameterWarning.html">DiscreteParameterWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../exceptions/InvalidUnitsWarning.html">InvalidUnitsWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../exceptions/ResolutionMismatchWarning.html">ResolutionMismatchWarning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../exceptions/ShapeError.html">ShapeError</a></li>
@@ -631,6 +632,12 @@ for different units.</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="prfmodel.regressors.AdditiveRegressors.discrete_parameter_names">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">discrete_parameter_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#prfmodel.regressors.AdditiveRegressors.discrete_parameter_names" title="Link to this definition">¶</a></dt>
+<dd><p>A list with names of unique discrete parameters of this model and its submodels.</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="prfmodel.regressors.AdditiveRegressors.models">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">models</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="../protocols/ModelProtocol.html#prfmodel.protocols.ModelProtocol" title="prfmodel.protocols.ModelProtocol"><span class="pre">ModelProtocol</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#prfmodel.regressors.AdditiveRegressors.models" title="Link to this definition">¶</a></dt>
 <dd><p>A dictionary with the named submodels.</p>
@@ -724,6 +731,7 @@ for different units.</p>
 <li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.check_parameter_values"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.check_parameter_values()</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.check_regressor_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.check_regressor_names()</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.get_consumed_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.get_consumed_parameter_names()</span></code></a></li>
+<li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.discrete_parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.discrete_parameter_names</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.models"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.models</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.parameter_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.parameter_names</span></code></a></li>
 <li><a class="reference internal" href="#prfmodel.regressors.AdditiveRegressors.regressor_names"><code class="docutils literal notranslate"><span class="pre">prfmodel.regressors.AdditiveRegressors.regressor_names</span></code></a></li>

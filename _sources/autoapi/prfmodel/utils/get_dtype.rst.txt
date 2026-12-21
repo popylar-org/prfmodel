@@ -15,4 +15,6 @@ prfmodel.utils.get_dtype
 
    :raises ValueError: When `dtype` is not of the values defined in :const:`DTYPES`. Keras' ``bfloat16`` is currently not supported,
        so this also raises when `keras.config.floatx() == 'bfloat16'`.
+   :raises ValueError: When `dtype` is ``float64`` with the JAX backend and JAX's 64-bit mode is not enabled. JAX would then
+       silently compute in ``float32``.
 
