@@ -46,7 +46,9 @@ def test_animate_2d_stimulus(bar_stimulus: PRFStimulus):
     """Test that animation uses the correct input data."""
     ani = animate_2d_prf_stimulus(bar_stimulus)
     assert isinstance(ani, animation.ArtistAnimation), "Wrong type returned"
-    reconstructed = np.stack([frame[0].get_array().data for frame in ani._framedata])  # noqa: SLF001
+    # '_framedata' is private and missing from the matplotlib stubs
+    frames = ani._framedata  # type: ignore[attr-defined]  # noqa: SLF001
+    reconstructed = np.stack([frame[0].get_array().data for frame in frames])
     np.testing.assert_allclose(reconstructed, bar_stimulus.design, err_msg="Animation uses wrong data")
 
 
@@ -58,8 +60,13 @@ def test_plot_2d_stimulus(bar_stimulus: PRFStimulus):
     assert isinstance(ax, mpl.axes.Axes), "Does not create the Axes type"
     img = ax.images[0]
 
-    plotted_data = img.get_array().data
-    np.testing.assert_allclose(plotted_data, bar_stimulus.design[frame_idx], err_msg="Figure uses wrong data")
+    plotted_data = img.get_array()
+    assert plotted_data is not None
+    np.testing.assert_allclose(
+        np.ma.getdata(plotted_data),
+        bar_stimulus.design[frame_idx],
+        err_msg="Figure uses wrong data",
+    )
 
 
 class CSFPlottingSetup:
@@ -112,10 +119,11 @@ class TestPlotCSFStimulusDesign(CSFPlottingSetup):
         assert [line.get_label() for line in ax.lines] == ["1.0", "3.0"]
 
         for line in ax.lines:
-            is_freq = blocked_stimulus.sf == float(line.get_label())
+            is_freq = blocked_stimulus.sf == float(str(line.get_label()))
+            ydata = np.asarray(line.get_ydata())
             np.testing.assert_array_equal(line.get_xdata(), np.arange(blocked_stimulus.sf.shape[0]))
-            np.testing.assert_array_equal(line.get_ydata()[is_freq], blocked_stimulus.contrast[is_freq])
-            assert np.all(np.isnan(line.get_ydata()[~is_freq]))
+            np.testing.assert_array_equal(ydata[is_freq], blocked_stimulus.contrast[is_freq])
+            assert np.all(np.isnan(ydata[~is_freq]))
 
     def test_axis_labels(self, csf_stimulus: CSFStimulus):
         """Test that axis labels are set."""

@@ -2,6 +2,7 @@
 
 from abc import ABC
 from abc import abstractmethod
+from typing import ClassVar
 import pandas as pd
 import pytest
 from prfmodel.protocols import CompositeModelProtocol
@@ -9,7 +10,7 @@ from prfmodel.protocols import ModelProtocol
 
 
 class _DummyModel(ModelProtocol):
-    _positive_parameter_names: tuple[str, ...] = "a"
+    _positive_parameter_names = ("a",)
 
     @property
     def parameter_names(self) -> list[str]:
@@ -26,7 +27,7 @@ class _DummyModelWithDefault(ModelProtocol):
 
 
 class _DummyDiscreteModel(ModelProtocol):
-    _discrete_parameter_names: tuple[str, ...] = ("index",)
+    _discrete_parameter_names: ClassVar[tuple[str, ...]] = ("index",)
 
     @property
     def parameter_names(self) -> list[str]:
@@ -34,7 +35,7 @@ class _DummyDiscreteModel(ModelProtocol):
 
 
 class _DummyCompositeModel(CompositeModelProtocol):
-    def __init__(self, **models: dict[str, ModelProtocol]):
+    def __init__(self, **models: ModelProtocol | None):
         self._models = models
 
 
@@ -115,13 +116,13 @@ class TestCompositeModelProtocol(ModelProtocolTestSetup):
     def test_models_setter_getter(self, model: _DummyCompositeModel):
         """Test that 'models' setter and getter methods round-trip."""
         models = model.models
-        model.model = models
+        model.models = models
         assert model.models == models
 
-    def test_models_setter_errors_no_model_protocol(self, model: ModelProtocol):
+    def test_models_setter_errors_no_model_protocol(self, model: _DummyCompositeModel):
         """Test that setter raise error when a model does not inherit from 'ModelProtocol'."""
         with pytest.raises(TypeError, match=r"inherit.*ModelProtocol"):
-            model.models = {"dummy": object()}
+            model.models = {"dummy": object()}  # type: ignore[dict-item] # deliberately invalid
 
     def test_discrete_parameter_names_collected_from_submodels(self):
         """Test that a composite model collects the discrete parameters of its submodels without duplicates."""

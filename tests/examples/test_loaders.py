@@ -100,7 +100,7 @@ def _write_gifti(path: Path, arrays: list[np.ndarray], labels: dict[int, str] | 
 
     for key, name in (labels or {}).items():
         label = nib.gifti.GiftiLabel(key=key)
-        label.label = name
+        label.label = name  # type: ignore[attr-defined] # set dynamically, not declared in nibabel's types
         image.labeltable.labels.append(label)
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -282,6 +282,9 @@ def test_load_ncsf_visual_from_local_files(tmp_path: Path, hemisphere: str, task
     vertices = np.arange(_NUM_FAKE_NCSF_VERTICES)
     expected_first_frame = np.concatenate([vertices + _FAKE_NCSF_HEMISPHERE_OFFSET[code] for code in codes])
 
+    assert dataset.response is not None
+    assert dataset.roi_index is not None
+    assert dataset.units is not None
     assert dataset.response.shape == (num_units, _NUM_FAKE_NCSF_FRAMES[f"{task}_{split}"])
     np.testing.assert_array_equal(dataset.response[:, 0], expected_first_frame)
     assert dataset.roi_index.shape == (num_units,)
@@ -337,6 +340,11 @@ def test_load_numerosity_four_conditions_from_local_files(tmp_path: Path, task: 
     _write_fake_numerosity_four_files(tmp_path)
 
     dataset = load_dataset("numerosity-four-conditions", task=task, dest_dir=tmp_path, download=False)
+
+    assert dataset.response is not None
+    assert dataset.mask is not None
+    assert dataset.units is not None
+    assert dataset.mesh is not None
 
     # The voxel appended after the mask voxels is dropped and the response is returned as stored
     np.testing.assert_array_equal(dataset.response, _fake_numerosity_four_response(task))
@@ -456,6 +464,9 @@ def test_load_aot_visual(surface_type: str):
     """Test that the AOT dataset returns the masked response, the mask, the stimulus, and the surface."""
     dataset = load_dataset("7t-aot-visual", surface_type=surface_type)
 
+    assert dataset.response is not None
+    assert dataset.mask is not None
+    assert dataset.mesh is not None
     assert dataset.response.shape == (_NUM_AOT_VOXELS, _NUM_AOT_FRAMES)
     assert dataset.mask.shape == _AOT_VOLUME_SHAPE
     assert np.count_nonzero(dataset.mask.get_fdata()) == _NUM_AOT_VOXELS
@@ -471,6 +482,8 @@ def test_load_hcp_surface(surface_type: str):
     """Test that the surface dataset returns a mesh, an atlas, and the paths of every surface."""
     dataset = load_dataset("hcp-999999-surface", surface_type=surface_type)
 
+    assert dataset.mesh is not None
+    assert dataset.atlas is not None
     assert dataset.mesh.n_vertices == _NUM_HCP_VERTICES_L + _NUM_HCP_VERTICES_R
     assert set(dataset.atlas) == {"left", "right"}
     assert dataset.atlas["left"].shape == (_NUM_HCP_VERTICES_L,)
@@ -501,6 +514,7 @@ def test_load_retbar_visual(hemisphere: str, num_units: int):
     """Test that the visual dataset returns the response and the raw design of the stimulus."""
     dataset = load_dataset("7t-retbar-visual", hemisphere=hemisphere)
 
+    assert dataset.response is not None
     assert dataset.response.shape == (num_units, _NUM_RETBAR_FRAMES)
     assert dataset.files["design"].exists()
     assert dataset.stimulus is None
@@ -520,6 +534,9 @@ def test_load_numerosity_timing(hemisphere: str, num_units: int, split: str):
     """Test that the numerosity dataset returns the response, the regions of interest, and the stimulus."""
     dataset = load_dataset("numerosity-timing", hemisphere=hemisphere, split=split)
 
+    assert dataset.response is not None
+    assert dataset.roi_index is not None
+    assert dataset.roi_mapping is not None
     assert dataset.response.shape == (num_units, _NUM_NUMEROSITY_FRAMES)
     assert dataset.roi_index.shape == (num_units,)
     assert len(dataset.roi_mapping) == _NUM_NUMEROSITY_ROIS
@@ -546,6 +563,9 @@ def test_load_chn_visual(split: str, task: str):
     """Test that the CHN dataset returns the response, the regions of interest, the stimulus, and the surface."""
     dataset = load_dataset("3t-chn-visual", hemisphere="left", split=split, task=task)
 
+    assert dataset.response is not None
+    assert dataset.roi_index is not None
+    assert dataset.mesh is not None
     assert dataset.response.shape == (_NUM_CHN_VERTICES_L, _NUM_CHN_FRAMES)
     assert dataset.roi_index.shape == (_NUM_CHN_VERTICES_L,)
     assert dataset.roi_mapping == {0: "other", 1: "V1", 2: "V2", 3: "V3"}
@@ -580,6 +600,11 @@ def test_load_ncsf_visual(task: str, split: str):
 
     num_units = _NUM_HCP_VERTICES_L + _NUM_HCP_VERTICES_R
 
+    assert dataset.response is not None
+    assert dataset.roi_index is not None
+    assert dataset.roi_mapping is not None
+    assert dataset.units is not None
+    assert isinstance(dataset.stimulus, CSFStimulus if task == "csf" else PRFStimulus)
     assert dataset.response.shape == (num_units, _NUM_NCSF_FRAMES[task])
     assert dataset.roi_index.shape == (num_units,)
     assert dataset.roi_mapping[1] == "V1"
@@ -588,6 +613,7 @@ def test_load_ncsf_visual(task: str, split: str):
     assert dataset.stimulus.frame_duration == _NCSF_FRAME_DURATION
 
     if task == "prf":
+        assert isinstance(dataset.stimulus, PRFStimulus)
         assert dataset.stimulus.design.shape == (_NUM_NCSF_FRAMES["prf"], _NCSF_GRID_SIZE, _NCSF_GRID_SIZE)
 
 

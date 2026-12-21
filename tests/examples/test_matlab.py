@@ -54,7 +54,7 @@ def test_reads_numeric_columns(tables: dict[str, pd.DataFrame]):
     channels = tables["channels"]
     assert channels["x"].dtype == np.float64
 
-    position = channels.loc[0, ["x", "y", "z"]].to_numpy(dtype=np.float64)
+    position = channels[["x", "y", "z"]].iloc[0].to_numpy(dtype=np.float64)
     np.testing.assert_allclose(position, EXPECTED_POSITION)
 
 

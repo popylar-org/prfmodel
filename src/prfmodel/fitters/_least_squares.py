@@ -40,7 +40,7 @@ class LeastSquaresHistory:
 
     """
 
-    def __init__(self, history: dict | None):
+    def __init__(self, history: dict[str, np.ndarray]):
         self.history = history
 
     def __repr__(self) -> str:

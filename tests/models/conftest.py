@@ -25,13 +25,13 @@ def _make_grid(  # noqa: PLR0913 (too many arguments)
 
         return np.stack((yv, xv), axis=-1)
 
-    xv, yv, zv = np.meshgrid(
+    xv_3d, yv_3d, zv_3d = np.meshgrid(
         np.linspace(lower, upper, num=num_width),
         np.linspace(lower, upper, num=num_height),
         np.linspace(lower, upper, num=num_depth),
     )
 
-    return np.stack((yv, xv, zv), axis=-1)
+    return np.stack((yv_3d, xv_3d, zv_3d), axis=-1)
 
 
 class PRFStimulusGridSetup:

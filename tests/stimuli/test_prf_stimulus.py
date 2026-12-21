@@ -135,8 +135,8 @@ def test_rectangular_grid(dimensions: str, axis: str):
     num_frames = 10
 
     # 1D shape
-    design_shape = (num_frames, width)
-    grid_shape = (width, 1)
+    design_shape: tuple[int, ...] = (num_frames, width)
+    grid_shape: tuple[int, ...] = (width, 1)
 
     match dimensions:
         case "2D":

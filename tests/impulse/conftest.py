@@ -207,7 +207,10 @@ class TestImpulseSetup(ABC):
         parameters: pd.DataFrame,
     ):
         """Test that model with default parameters predicts correct response."""
-        parameters_without_default = parameters.drop(columns=irf_model_default.default_parameters.keys())
+        default_parameters = irf_model_default.default_parameters
+        assert isinstance(default_parameters, dict)
+
+        parameters_without_default = parameters.drop(columns=list(default_parameters.keys()))
 
         resp_without_default = irf_model_default(parameters_without_default)
 
@@ -215,7 +218,7 @@ class TestImpulseSetup(ABC):
 
         parameters_with_default = parameters.copy()
 
-        for key, val in irf_model_default.default_parameters.items():
+        for key, val in default_parameters.items():
             parameters_with_default[key] = val
 
         assert np.all(

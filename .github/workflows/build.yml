@@ -99,5 +99,5 @@ jobs:
         with:
           python-version: '3.13'
           extras: dev,publishing,tensorflow,torch,jax
-      - name: Run mypy on package
-        run: mypy src/
+      - name: Run mypy on package and tests
+        run: mypy src/ tests/
