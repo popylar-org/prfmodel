@@ -2,6 +2,7 @@
 
 from abc import ABC
 from abc import abstractmethod
+from typing import ClassVar
 import pandas as pd
 import pytest
 from prfmodel.protocols import CompositeModelProtocol
@@ -26,7 +27,7 @@ class _DummyModelWithDefault(ModelProtocol):
 
 
 class _DummyDiscreteModel(ModelProtocol):
-    _discrete_parameter_names: tuple[str, ...] = ("index",)
+    _discrete_parameter_names: ClassVar[tuple[str, ...]] = ("index",)
 
     @property
     def parameter_names(self) -> list[str]:

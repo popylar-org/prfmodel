@@ -77,6 +77,7 @@ class TestSGDFitterDefaults(TestSetup):
         """Test that the default loss computes in the dtype of the fitter, not in `keras.config.floatx()`."""
         fitter = SGDFitter(model=model, stimulus=stimulus, dtype=dtype)
 
+        assert isinstance(fitter.loss, keras.losses.Loss)
         assert fitter.loss.dtype == fitter.dtype
 
 
