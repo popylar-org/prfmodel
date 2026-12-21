@@ -178,7 +178,7 @@ class TestVonMises1DPRFModel(TestVonMises1DPRFTuning):
         with pytest.raises(TypeError):
             VonMises1DPRFModel(scaling_model="test")
 
-    def test_parameter_names(
+    def test_parameter_names(  # type: ignore[override] # pytest injects fixtures by name
         self,
         prf_model: VonMises1DPRFModel,
         impulse_model: DerivativeTwoGammaImpulse,

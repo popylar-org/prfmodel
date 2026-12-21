@@ -15,11 +15,11 @@ from prfmodel.density import von_mises_density
 _RTOL = 1e-5
 
 
-def _density(value: np.ndarray, mu: np.ndarray, kappa: np.ndarray) -> np.ndarray:
+def _density(value: np.ndarray, mu: np.ndarray | float, kappa: np.ndarray | float) -> np.ndarray:
     return ops.convert_to_numpy(von_mises_density(value, mu, kappa))
 
 
-def _assert_close(actual: np.ndarray, desired: np.ndarray) -> None:
+def _assert_close(actual: np.ndarray, desired: np.ndarray | float) -> None:
     """Assert that two densities agree relative to their values and to the peak of `desired`.
 
     Far from the mean of a concentrated distribution, the density is many orders of magnitude below its peak. In
