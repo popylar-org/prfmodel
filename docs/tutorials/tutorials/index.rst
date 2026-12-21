@@ -17,3 +17,4 @@ Here you can find a list of tutorials:
    grid_search_points.md
    sgd_adapter.md
    custom_models.md
+   external_estimation.md
