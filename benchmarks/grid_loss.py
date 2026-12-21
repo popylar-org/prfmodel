@@ -15,8 +15,8 @@ Two modes:
 Every configuration runs in a fresh Python process, so that its peak memory is measured on its own. The reported
 memory is the increase in the process's peak resident set size during the timed runs, relative to after set-up.
 
-The package is imported from the ``src/`` folder of this repository, ahead of any installed copy, so the script
-always benchmarks the checked-out code.
+The package is imported from the ``src/`` folder of this repository (or the folder given with ``--src``), ahead of any
+installed copy, so the script always benchmarks the checked-out code.
 
 GPUs are hidden, so everything runs on the CPU. The Keras backend is chosen as usual: the ``KERAS_BACKEND``
 environment variable if set, else the ``"backend"`` entry in ``~/.keras/keras.json``, else TensorFlow. The first line
@@ -24,46 +24,31 @@ of the output names the backend that was used.
 
 Examples::
 
-    uv run python scripts/benchmark_grid_loss.py --mode loss
-    uv run python scripts/benchmark_grid_loss.py
-    uv run python scripts/benchmark_grid_loss.py --compile
-    uv run python scripts/benchmark_grid_loss.py --units 20000 --batch-sizes 100 500
+    uv run python benchmarks/grid_loss.py --mode loss
+    uv run python benchmarks/grid_loss.py
+    uv run python benchmarks/grid_loss.py --compile
+    uv run python benchmarks/grid_loss.py --units 20000 --batch-sizes 100 500
 
 """
 
 import argparse
 import json
-import os
-import platform
-import resource
-import statistics
 import subprocess
 import sys
-import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import peak_rss_mb
+from _common import quiet_cpu_env
+from _common import setup_environment
+from _common import time_call
+
 METHODS = ("broadcast", "pairwise")
-
-# The repository's source folder, which is put first on the import path of this process and of every run it spawns
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
-
-
-def _use_repo_source() -> None:
-    """Import prfmodel from this repository's source folder, ahead of any installed copy."""
-    if SRC_DIR.is_dir() and str(SRC_DIR) not in sys.path:
-        sys.path.insert(0, str(SRC_DIR))
-
-
-def _peak_rss_mb() -> float:
-    """Return the peak resident set size of this process so far, in MB."""
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    # Linux reports kilobytes, macOS bytes
-    return peak / 1024**2 if platform.system() == "Darwin" else peak / 1024
 
 
 def _run_single(args: argparse.Namespace) -> dict:
     """Run one configuration in this process and return its timings and memory."""
-    _use_repo_source()
+    setup_environment(args.src)
 
     # Imported here so that the parent process, which only spawns runs, never loads a backend
     import keras  # noqa: PLC0415 (the backend is loaded per run)
@@ -105,18 +90,10 @@ def _run_single(args: argparse.Namespace) -> dict:
         def work() -> None:
             fitter.fit(data, grid, batch_size=args.batch_size)
 
-    rss_after_setup = _peak_rss_mb()
+    rss_after_setup = peak_rss_mb()
 
     # The first run includes one-off costs (tracing, compilation, allocator warm-up) and is reported separately
-    start = time.perf_counter()
-    work()
-    first = time.perf_counter() - start
-
-    times = []
-    for _ in range(args.repeats):
-        start = time.perf_counter()
-        work()
-        times.append(time.perf_counter() - start)
+    times = time_call(work, args.repeats)
 
     return {
         "backend": keras.backend.backend(),
@@ -127,9 +104,9 @@ def _run_single(args: argparse.Namespace) -> dict:
         "frames": num_frames,
         "batch_size": args.batch_size,
         "grid_candidates": num_candidates,
-        "first_s": first,
-        "median_s": statistics.median(times),
-        "extra_peak_mb": _peak_rss_mb() - rss_after_setup,
+        "first_s": times["first_s"],
+        "median_s": times["median_s"],
+        "extra_peak_mb": peak_rss_mb() - rss_after_setup,
     }
 
 
@@ -159,11 +136,10 @@ def _spawn(args: argparse.Namespace, method: str, batch_size: int) -> dict:
     ]
     if args.compile:
         cmd.append("--compile")
+    if args.src is not None:
+        cmd += ["--src", str(args.src)]
 
-    # Hide GPUs from every backend and silence progress bars and TensorFlow's start-up logs
-    env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "JAX_PLATFORMS": "cpu", "TQDM_DISABLE": "1"}
-    env.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-
+    env = quiet_cpu_env()
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env, check=False)  # noqa: S603 (own script)
     if proc.returncode != 0:
         # A run that exhausts memory is usually killed without a traceback, so fall back to the exit code
@@ -207,6 +183,7 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3, help="timed runs after the first one")
     parser.add_argument("--dtype", default="float32")
     parser.add_argument("--compile", action="store_true", help="use compile_step=True (fit mode)")
+    parser.add_argument("--src", type=Path, help="folder to import prfmodel from (default: src/ of this repository)")
     parser.add_argument("--method", choices=METHODS, help=argparse.SUPPRESS)
     parser.add_argument("--single", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()

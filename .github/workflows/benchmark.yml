@@ -1,0 +1,75 @@
+name: Benchmark
+
+# Runs the small pipeline benchmark (benchmarks/pipeline.py) on the base branch and on the pull request, on the same
+# runner, and compares the two. Worse accuracy fails the job; a slowdown or a memory increase only adds a warning.
+# The comparison is shown in the job summary.
+
+on:
+  pull_request:
+    branches:
+    - main
+    paths:
+    - 'src/**'
+    - 'benchmarks/**'
+    - 'pyproject.toml'
+    - 'uv.lock'
+    - '.github/workflows/benchmark.yml'
+  workflow_dispatch:
+    inputs:
+      size:
+        description: Benchmark size
+        type: choice
+        options: [small, full]
+        default: small
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KERAS_BACKEND: tensorflow
+  # One size for both runs: 'small' for pull requests, the chosen size for manual runs
+  BENCHMARK_SIZE: ${{ inputs.size || 'small' }}
+
+jobs:
+  pipeline:
+    name: Pipeline benchmark (base vs head)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the head (this pull request or branch)
+        uses: actions/checkout@v4
+      - name: Check out the base (the target branch of the pull request, or main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: _base
+      - uses: ./.github/actions/setup-python-cached
+        with:
+          python-version: '3.13'
+          extras: tensorflow
+      # The benchmark scripts of the head run both versions, so that they measure the same thing; --src selects
+      # the version of prfmodel that is imported
+      - name: Benchmark the base
+        id: base
+        continue-on-error: true
+        run: python benchmarks/pipeline.py --size "$BENCHMARK_SIZE" --src _base/src --output base.json
+      - name: Benchmark the head
+        run: python benchmarks/pipeline.py --size "$BENCHMARK_SIZE" --output head.json
+      - name: Compare base and head
+        if: steps.base.outcome == 'success'
+        run: python benchmarks/compare.py base.json head.json --github --summary "$GITHUB_STEP_SUMMARY"
+      - name: Report that the base could not be benchmarked
+        if: steps.base.outcome != 'success'
+        run: |
+          MESSAGE="The base could not be benchmarked (e.g. its API differs from the head's), so there is no comparison. See the log of 'Benchmark the head' for its results."
+          echo "::warning title=Benchmark::$MESSAGE"
+          printf '## Benchmark: pipeline\n\n:warning: %s\n' "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: |
+            base.json
+            head.json
+          if-no-files-found: ignore

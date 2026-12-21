@@ -149,6 +149,10 @@ pydocstyle.convention = "numpy"
 "scripts/**.py" = [
     "INP001", # Part of implicit namespace package
 ]
+"benchmarks/**.py" = [
+    "INP001", # Part of implicit namespace package
+    "E402",   # The benchmark folder must be put on sys.path before the shared helpers are imported
+]
 "validation/**.py" = [
     "T201",  # print() is intentional for script output
     "D103",  # Docstrings not required for script-level main()
