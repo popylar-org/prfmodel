@@ -64,6 +64,9 @@ class ModelProtocol(Protocol):
     _positive_parameter_names: ClassVar[tuple[str, ...]] = ()
     """Parameters that must be strictly positive for the model to be defined."""
 
+    _discrete_parameter_names: ClassVar[tuple[str, ...]] = ()
+    """Parameters that only take whole-number values and therefore have no gradient."""
+
     @property
     @abstractmethod
     def parameter_names(self) -> list[str]:
@@ -77,6 +80,17 @@ class ModelProtocol(Protocol):
 
         """
         return format_repr(self)
+
+    @property
+    def discrete_parameter_names(self) -> list[str]:
+        """A list with names of parameters that only take whole-number values, e.g., an index into a matrix.
+
+        These parameters have no gradient, so :class:`~prfmodel.fitters.SGDFitter` keeps them at their starting
+        values. Fit them with :class:`~prfmodel.fitters.GridFitter` instead. Empty by default, meaning that all
+        parameters are continuous.
+
+        """
+        return list(self._discrete_parameter_names)
 
     @doc
     def check_parameter_names(self, parameters: pd.DataFrame) -> None:
@@ -175,6 +189,17 @@ class CompositeModelProtocol(ModelProtocol):
 
         for model in self._iter_models():
             param_names.extend(model.parameter_names)
+
+        # Make sure no duplicates are returned (preserve insertion order)
+        return list(dict.fromkeys(param_names))
+
+    @property
+    def discrete_parameter_names(self) -> list[str]:
+        """A list with names of unique discrete parameters of this model and its submodels."""
+        param_names = list(self._discrete_parameter_names)
+
+        for model in self._iter_models():
+            param_names.extend(model.discrete_parameter_names)
 
         # Make sure no duplicates are returned (preserve insertion order)
         return list(dict.fromkeys(param_names))
