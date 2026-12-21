@@ -42,6 +42,16 @@ class Substitution:
 
 
 _PARAMS: dict[str, str] = {
+    "call_external_tools": (
+        "Use this method rather than :meth:`__call__` to use the model with an external estimation tool that\n"
+        "needs gradients (e.g., tensorflow-probability, numpyro, or blackjax). :meth:`__call__` returns a\n"
+        ":class:`numpy.ndarray`, which is detached from the gradient. Pass `stimulus` as the result of\n"
+        ":meth:`~prfmodel.stimuli.Stimulus.to_tensors` and `parameters` as a :class:`~prfmodel.utils.TensorFrame`\n"
+        "of tensors of the active Keras backend (e.g., JAX arrays for numpyro and blackjax). The prediction can\n"
+        "then be differentiated with the backend's automatic differentiation and, on JAX, compiled with\n"
+        "``jax.jit`` and vectorized with ``jax.vmap``. Unlike :meth:`__call__`, this method does not check the\n"
+        "parameter names or values."
+    ),
     "dtype": (
         "dtype : str, optional\n"
         "    The dtype of the prediction result. If `None` (the default), uses the dtype from\n"
