@@ -498,7 +498,7 @@ class TestSGDVonMises(_SGDGradientChecks):
 
     @pytest.fixture
     def init_params(self) -> pd.DataFrame:
-        """Starting parameters; the first unit is tuned close to pi, where the profile wraps around."""
+        """Return starting parameters; the first unit is tuned close to pi, where the profile wraps around."""
         return pd.DataFrame(
             {
                 "mu": [3.0, 0.5],
