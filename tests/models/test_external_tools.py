@@ -45,6 +45,7 @@ skip_unless_jax = pytest.mark.skipif(BACKEND != "jax", reason="numpyro and black
 def _prf_2d_stimulus() -> PRFStimulus:
     # Same subset as tests.conftest.PRFStimulusSetup: one vertical and one horizontal bar sweep
     stimulus = load_2d_prf_bar_stimulus()
+    assert isinstance(stimulus, PRFStimulus)
 
     return PRFStimulus(
         design=stimulus.design[25:75],
