@@ -69,6 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `grid_values_prf_points`, and tuple keys in `GridFitter.fit`).
 - Tutorial on fitting models with stochastic gradient descent and parameter adapters (`ParameterTransform`,
   `ParameterConstraint`, and `Adapter`).
+- Tutorial on fitting a von Mises pRF model (`VonMises1DPRFModel`) to a simulated rotating wedge stimulus, with a
+  comparison to a Gaussian pRF for a pRF close to the edge of the angle range.
 
 ### Changed
 
