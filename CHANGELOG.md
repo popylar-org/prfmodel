@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Package
 
+- `von_mises_density` computes the density of an (isotropic multivariate) von Mises distribution, the circular
+  counterpart of `normal_density` for stimulus dimensions that wrap around, such as polar angle or motion direction.
+  It uses the exponentially scaled Bessel function, so it does not overflow for large concentrations.
+- `VonMises1DPRFTuning` tuning model for 1D circular stimulus grids in radians, with the parameters `mu` (preferred
+  angle) and `kappa` (concentration). Unlike `Gaussian1DPRFTuning`, its profile wraps around at -pi and pi.
+- `VonMises1DPRFModel` canonical pRF model that combines `VonMises1DPRFTuning` with the default impulse and scaling
+  models, like `Gaussian1DPRFModel` does for the 1D Gaussian tuning.
 - `GridFitter.fit` accepts a tuple of parameter names as a key of `parameter_values`, e.g.
   `{("mu_x", "mu_y"): points}`, with one row per candidate and one column per name. The parameters of a tuple key
   vary together instead of being crossed with each other, so the grid search can try any set of points.
@@ -62,6 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `grid_values_prf_points`, and tuple keys in `GridFitter.fit`).
 - Tutorial on fitting models with stochastic gradient descent and parameter adapters (`ParameterTransform`,
   `ParameterConstraint`, and `Adapter`).
+- Tutorial on fitting a von Mises pRF model (`VonMises1DPRFModel`) to a simulated rotating wedge stimulus, with a
+  comparison to a Gaussian pRF for a pRF close to the edge of the angle range.
 
 ### Changed
 

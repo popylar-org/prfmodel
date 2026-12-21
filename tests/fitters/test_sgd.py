@@ -25,6 +25,7 @@ from prfmodel.models.cf import GaussianCFModel
 from prfmodel.models.prf import DivNormGaussian2DPRFModel
 from prfmodel.models.prf import DoG2DPRFModel
 from prfmodel.models.prf import Gaussian2DPRFModel
+from prfmodel.models.prf import VonMises1DPRFModel
 from prfmodel.stimuli import CFStimulus
 from prfmodel.stimuli import PRFStimulus
 from prfmodel.utils import get_dtype
@@ -466,6 +467,84 @@ class TestSGDDualResponse(_SGDGradientChecks, TestSetup):
 
         self._check_no_gradient_warnings(record)
         self._check_params_moved(sgd_params, div_norm_init_params, div_norm_moving_params)
+
+
+@parametrize_dtype
+class TestSGDVonMises(_SGDGradientChecks):
+    """Verify that SGD updates the von Mises pRF parameters on every backend.
+
+    The von Mises density uses the exponentially scaled Bessel function `i0e` of the backend, so its gradient with
+    respect to `kappa` comes from a different function on each backend. These tests check that the gradient flows and
+    stays finite, both for `kappa` itself and on the log scale, as in the von Mises tutorial. They do not compare
+    estimates against reference values, so they run on all backends and platforms.
+
+    """
+
+    num_steps: int = 10
+    num_angles: int = 24
+
+    @pytest.fixture
+    def stimulus(self) -> PRFStimulus:
+        """One-hot circular stimulus: each grid angle is shown three times in a shuffled order."""
+        angles = np.linspace(-np.pi, np.pi, self.num_angles, endpoint=False)
+        order = np.random.default_rng(0).permutation(np.tile(np.arange(self.num_angles), 3))
+
+        return PRFStimulus(design=np.eye(self.num_angles)[order], grid=np.expand_dims(angles, 1), frame_duration=1.0)
+
+    @pytest.fixture
+    def model(self) -> VonMises1DPRFModel:
+        """Von Mises canonical pRF model."""
+        return VonMises1DPRFModel()
+
+    @pytest.fixture
+    def init_params(self) -> pd.DataFrame:
+        """Return starting parameters; the first unit is tuned close to pi, where the profile wraps around."""
+        return pd.DataFrame(
+            {
+                "mu": [3.0, 0.5],
+                "kappa": [2.0, 5.0],
+                "weight_deriv": [0.5, 0.5],
+                "baseline": [0.0, 0.1],
+                "amplitude": [1.1, 1.0],
+            },
+        )
+
+    @pytest.fixture
+    def true_params(self, init_params: pd.DataFrame) -> pd.DataFrame:
+        """Data-generating parameters; the first unit lies across the edge at -pi from its starting value."""
+        true_params = init_params.copy()
+        true_params["mu"] = [-3.0, 0.0]
+        true_params["kappa"] += 2.0
+        return true_params
+
+    @pytest.mark.parametrize("log_kappa", [False, True], ids=["kappa", "log_kappa"])
+    def test_sgd_moves_params(  # noqa: PLR0913 (too many arguments in function definition)
+        self,
+        stimulus: PRFStimulus,
+        model: VonMises1DPRFModel,
+        init_params: pd.DataFrame,
+        true_params: pd.DataFrame,
+        log_kappa: bool,
+        dtype: str,
+    ):
+        """Test that SGD updates `mu` and `kappa` with finite gradients, with and without a log transform."""
+        adapter = Adapter([ParameterTransform(["kappa"], ops.log, ops.exp)]) if log_kappa else None
+        fitter = SGDFitter(model=model, stimulus=stimulus, adapter=adapter, dtype=dtype)
+
+        observed = model(stimulus, true_params)
+
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            _, sgd_params = fitter.fit(
+                observed,
+                init_params,
+                fixed_parameters=["weight_deriv"],
+                num_steps=self.num_steps,
+            )
+
+        self._check_no_gradient_warnings(record)
+        self._check_params_moved(sgd_params, init_params, ["mu", "kappa"])
+        assert np.all(np.isfinite(sgd_params[["mu", "kappa", "baseline", "amplitude"]].to_numpy()))
 
 
 class TestSGDFitterConstraint(PRFStimulusSetup):
