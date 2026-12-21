@@ -16,25 +16,26 @@ from .canonical import DelayedNormPRFModel
 @doc
 class DelayedNormGaussian2DPRFModel(DelayedNormPRFModel):
     r"""
-    Delayed normalization pRF model with a 2D isotropic Gaussian response.
+    Delayed gain normalization (DGN) population receptive field (pRF) model with a 2D isotropic Gaussian tuning model.
 
     Thin wrapper around :class:`DelayedNormPRFModel` that hardcodes
-    :class:`~prfmodel.models.prf.Gaussian2DPRFTuning` as the pRF model.
+    :class:`~prfmodel.models.prf.Gaussian2DPRFTuning` as the pRF tuning model. See :class:`DelayedNormPRFModel`
+    for the steps of the model.
 
     Parameters
     ----------
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=BaselineAmplitude
-        Scaling model applied to R(t) after the nonlinear stage.
+    %(model_scaling)s
+        The scaling model is applied to :math:`R(t)` after the nonlinear stage.
     %(model_regressors)s
 
     Notes
     -----
     %(gaussian_norm_note)s
 
-    Paper-recommended starting values (Fig. 2): ``n=2``, ``dispersion_normalization=0.1`` (τ₂),
-    ``sigma_saturation=1`` (sigma), ``delay=0.05`` (τ₁), ``weight_deriv=0`` (w).
+    Starting values recommended in [1]_ (Fig. 2): ``n=2``, ``dispersion_normalization=0.1`` (:math:`\tau_2`),
+    ``sigma_saturation=1`` (:math:`\sigma`), ``delay=0.05`` (:math:`\tau_1`), ``weight_deriv=0`` (:math:`w`).
 
     Use :func:`init_delayed_norm_from_gaussian` to seed these from a fitted Gaussian model.
 
@@ -52,11 +53,11 @@ class DelayedNormGaussian2DPRFModel(DelayedNormPRFModel):
        * - ``mu_x``
          - pRF
          - —
-         - x-coordinate of the Gaussian centre.
+         - x-coordinate of the Gaussian center.
        * - ``mu_y``
          - pRF
          - —
-         - y-coordinate of the Gaussian centre.
+         - y-coordinate of the Gaussian center.
        * - ``sigma``
          - pRF
          - —
@@ -171,7 +172,7 @@ def init_delayed_norm_from_gaussian(
     into starting parameters for a :class:`DelayedNormGaussian2DPRFModel`, suitable
     for subsequent fitting with Stochastic Gradient Descent. All existing columns (pRF, impulse, and scaling parameters)
     pass through unchanged. The three DelayedNorm-specific parameters are appended with their
-    default values.
+    default values, which follow the recommendations in [1]_ (Fig. 2).
 
     Parameters
     ----------

@@ -116,7 +116,7 @@ def gamma_density(value: Tensor, shape: Tensor, scale: Tensor, norm: bool = True
         f_{norm} = \frac{1}{\mathtt{\theta}^{\mathtt{\alpha}} \Gamma(\mathtt{\alpha})} * f(x).
 
     The density is zero at and below values of zero, matching `scipy.stats.gamma.pdf`. Negative `shape` returns a
-    finite but meaningless number whereas negative `scale`returns NaN instead of raising an error.
+    finite but meaningless number whereas negative `scale` returns NaN instead of raising an error.
 
     Examples
     --------
@@ -189,7 +189,7 @@ def shifted_gamma_density(
     Notes
     -----
     The density is zero for values at and below `shift`, matching `scipy.stats.gamma.pdf`. Negative `shape` returns
-    a finite but meaningless number whereas negative `scale`returns NaN instead of raising an error.
+    a finite but meaningless number whereas negative `scale` returns NaN instead of raising an error.
 
     Examples
     --------
@@ -270,7 +270,7 @@ def derivative_gamma_density(value: Tensor, shape: Tensor, scale: Tensor) -> Ten
 
     The derivative density is zero for values at and below zero, including at
     exactly zero where the density is zero and the derivative term is infinite. Negative `shape` returns a
-    finite but meaningless number whereas negative `scale`returns NaN instead of raising an error.
+    finite but meaningless number whereas negative `scale` returns NaN instead of raising an error.
 
     See Also
     --------

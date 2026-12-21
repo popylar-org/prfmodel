@@ -23,17 +23,15 @@ class DivNormGaussian2DPRFModel(DivNormPRFModel):
     r"""
     Divisive normalization population receptive field (pRF) model with isotropic 2D Gaussian tuning models.
 
-    This class combines a divisive normalization 2D Gaussian tuning profile with an impulse,
-    scaling, and regressors model. The two Gaussian 2D pRF tuning models share the same center but have different
-    sizes.
+    Performs divisive normalization between an activation (numerator) and a normalization (denominator) 2D isotropic
+    Gaussian pRF tuning profile and combines the result with an encoding, impulse, scaling, and regressors model. The
+    two Gaussians share the same center but have different sizes.
 
     Parameters
     ----------
     %(model_encoding_prf)s
     %(model_impulse)s
-    scaling_model : BaseScaling or type or None, default=Baseline, optional
-        A scaling model class or instance. Model classes will be instantiated during initialization.
-        The default creates a :class:`~prfmodel.scaling.Baseline` instance.
+    %(model_scaling_baseline)s
     %(model_regressors)s
 
     See Also
@@ -44,14 +42,15 @@ class DivNormGaussian2DPRFModel(DivNormPRFModel):
     -----
     %(gaussian_norm_note)s
 
-    The divisive normalization model follows these steps [1]_:
+    The model predicts a response in these steps [1]_:
 
-    1. The 2D Gaussian pRF tuning models make separate predictions for the stimulus grid.
-    2. The encoding model encodes the tuning profiles with the stimulus design.
-    3. The two encoded responses are combined through divisive normalization.
-    4. The combined response is convolved with an impulse response (optional).
-    5. The scaling model modifies the convolved response (optional).
-    6. The regressors model adds a linear combination of fixed regressors to the scaled response (optional).
+    1. The 2D Gaussian pRF tuning model predicts an activation and a normalization tuning profile for the stimulus
+       grid.
+    2. The encoding model encodes both tuning profiles with the stimulus design.
+    3. The encoded responses are combined as :math:`(a r_a + b) / (c r_n + d) - b / d`.
+    4. The combined response is convolved with the impulse response (optional).
+    5. The scaling model scales the response (optional).
+    6. The regressors model adds a linear combination of regressors (optional).
 
     Using the default impulse and scaling models, the following columns are expected in the
     :class:`pandas.DataFrame` passed as the ``parameters`` argument to :meth:`__call__`:
@@ -108,9 +107,9 @@ class DivNormGaussian2DPRFModel(DivNormPRFModel):
 
     References
     ----------
-    .. [1] Aqil, M., Knapen, T., & Dumoulin, S. O. (2021). Divisive normalization unifies disparate response signatures
-    throughout the human visual hierarchy. *Proceedings of the National Academy of Sciences*, *118*(46), e2108713118.
-    https://doi.org/10.1073/pnas.2108713118
+    .. [1] Aqil, M., Knapen, T., & Dumoulin, S. O. (2021). Divisive normalization unifies disparate response
+        signatures throughout the human visual hierarchy. *Proceedings of the National Academy of Sciences*,
+        118(46), e2108713118. https://doi.org/10.1073/pnas.2108713118
 
     """
 

@@ -24,10 +24,9 @@ from prfmodel.utils import TensorFrame
 @doc
 class CanonicalCSFModel(BaseCanonical[CSFStimulus, CSFStimulusTensors]):
     """
-    Simple composite contrast sensitivity function model.
+    Canonical contrast sensitivity function (CSF) model.
 
-    This is a generic class that combines a contrast sensitivity function tuning response, impulse, and
-    temporal model response.
+    Combines a CSF tuning, impulse, scaling, and regressors model.
 
     Parameters
     ----------
@@ -38,13 +37,12 @@ class CanonicalCSFModel(BaseCanonical[CSFStimulus, CSFStimulusTensors]):
 
     Notes
     -----
-    The canonical model follows the following steps:
+    The model predicts a response in these steps:
 
     1. The CSF tuning model predicts the temporal tuning response from per-frame spatial frequency and contrast.
-    3. The impulse model generates an impulse response.
-    4. The CSF response is convolved with the impulse response.
-    5. The scaling model modifies the convolved response.
-    6. The regressors model (optional) adds a linear combination of fixed regressors to the scaled response.
+    2. The tuning response is convolved with the impulse response (optional).
+    3. The scaling model scales the response (optional).
+    4. The regressors model adds a linear combination of regressors (optional).
 
     """
 
@@ -78,7 +76,7 @@ class CanonicalCSFModel(BaseCanonical[CSFStimulus, CSFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict a simple contrast sensitivity function model response to a stimulus.
+        Predict the contrast sensitivity function model response to a stimulus.
 
         Parameters
         ----------

@@ -45,6 +45,8 @@ class TwoGammaImpulse(BaseImpulse):
     Consequently the mean of the first component is exactly `delay` seconds and that of the second exactly
     `undershoot` seconds, and both parameters are directly comparable with values reported for other software.
 
+    Gamma-based models of the hemodynamic response are described in [1]_, [2]_, and [3]_.
+
     References
     ----------
     .. [1] Boynton, G. M., Engel, S. A., Glover, G. H., & Heeger, D. J. (1996). Linear systems analysis of functional

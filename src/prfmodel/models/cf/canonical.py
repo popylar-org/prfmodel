@@ -23,9 +23,9 @@ from ._stimulus_encoding import CFStimulusEncoder
 @doc
 class CanonicalCFModel(BaseCanonical[CFStimulus, CFStimulusTensors]):
     """
-    Canonical connective field model.
+    Canonical connective field (CF) model.
 
-    This class combines a connective field and scaling model response.
+    Combines a CF tuning, encoding, scaling, and regressors model.
 
     Parameters
     ----------
@@ -36,15 +36,15 @@ class CanonicalCFModel(BaseCanonical[CFStimulus, CFStimulusTensors]):
 
     Notes
     -----
-    The canonical model follows the following steps:
+    The model predicts a response in these steps:
 
-    1. The connective field tuning model makes a prediction for the stimulus distance matrix.
-    2. The connective field tuning profile is encoded with the source response.
-    3. The scaling model modifies the encoded response.
-    4. The regressors model (optional) adds a linear combination of fixed regressors to the scaled response.
+    1. The CF tuning model predicts a tuning profile for the stimulus distance matrix.
+    2. The encoding model encodes the tuning profile with the source response.
+    3. The scaling model scales the response (optional).
+    4. The regressors model adds a linear combination of regressors (optional).
 
-    In contrast to pRF models (e.g., :class:`~prfmodel.models.prf.canonical.CanonicalPRFModel`), connective field
-    models do not require an impulse model because it is already contained in the signal of the source response.
+    Unlike :class:`~prfmodel.models.prf.canonical.CanonicalPRFModel`, there is no impulse model because the source
+    response already contains the hemodynamic response.
 
     """
 
@@ -78,7 +78,7 @@ class CanonicalCFModel(BaseCanonical[CFStimulus, CFStimulusTensors]):
         regressors: TensorFrame | None = None,
     ) -> Tensor:
         """
-        Predict a canonical connective field model response to a stimulus.
+        Predict the connective field model response to a stimulus.
 
         Parameters
         ----------
