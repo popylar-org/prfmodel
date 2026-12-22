@@ -1,10 +1,12 @@
 """Gamma density functions."""
 
 from collections.abc import Callable
+from typing import cast
 from keras import ops
 from prfmodel._backend import gammaln
 from prfmodel.exceptions import ShapeMismatchError
 from prfmodel.typing import Tensor
+from prfmodel.typing import TensorLike
 
 _ARG_DIM = 2
 
@@ -77,7 +79,7 @@ def _gamma_density(value: Tensor, shape: Tensor, scale: Tensor, norm: bool = Tru
     return _mask_nonpositive(_gamma_density_on_support, value, shape=shape, scale=scale, norm=norm)
 
 
-def gamma_density(value: Tensor, shape: Tensor, scale: Tensor, norm: bool = True) -> Tensor:
+def gamma_density(value: TensorLike, shape: TensorLike, scale: TensorLike, norm: bool = True) -> Tensor:
     r"""
     Calculate the density of a gamma distribution.
 
@@ -85,12 +87,12 @@ def gamma_density(value: Tensor, shape: Tensor, scale: Tensor, norm: bool = True
 
     Parameters
     ----------
-    value : :data:`prfmodel.typing.Tensor`
+    value : :data:`prfmodel.typing.TensorLike`
         The values at which to evaluate the gamma distribution. Must be scalar or with shape ``(1, m)``.
         Values at or below zero are allowed and give a density of zero.
-    shape : :data:`prfmodel.typing.Tensor`
+    shape : :data:`prfmodel.typing.TensorLike`
         The shape parameter. Must be scalar or with shape ``(n, 1)``.
-    scale : :data:`prfmodel.typing.Tensor`
+    scale : :data:`prfmodel.typing.TensorLike`
         The scale parameter. Must be scalar or with shape ``(n, 1)``.
     norm : bool, default=True
         Whether to compute the normalized density.
@@ -130,9 +132,9 @@ def gamma_density(value: Tensor, shape: Tensor, scale: Tensor, norm: bool = True
     (2, 3)
 
     """
-    value = ops.convert_to_tensor(value)
-    shape = ops.convert_to_tensor(shape)
-    scale = ops.convert_to_tensor(scale)
+    value = cast("Tensor", ops.convert_to_tensor(value))
+    shape = cast("Tensor", ops.convert_to_tensor(shape))
+    scale = cast("Tensor", ops.convert_to_tensor(scale))
 
     _check_gamma_density_shapes(value, shape, scale)
 
@@ -151,10 +153,10 @@ def _shift_density(
 
 
 def shifted_gamma_density(
-    value: Tensor,
-    shape: Tensor,
-    scale: Tensor,
-    shift: Tensor,
+    value: TensorLike,
+    shape: TensorLike,
+    scale: TensorLike,
+    shift: TensorLike,
     norm: bool = True,
 ) -> Tensor:
     """
@@ -164,14 +166,14 @@ def shifted_gamma_density(
 
     Parameters
     ----------
-    value : :data:`prfmodel.typing.Tensor`
+    value : :data:`prfmodel.typing.TensorLike`
         The values at which to evaluate the shifted gamma distribution. Must be scalar or with shape (1, m).
         Values at or below `shift` are allowed and give a density of zero.
-    shape : :data:`prfmodel.typing.Tensor`
+    shape : :data:`prfmodel.typing.TensorLike`
         The shape parameter. Must be scalar or with shape (n, 1).
-    scale : :data:`prfmodel.typing.Tensor`
+    scale : :data:`prfmodel.typing.TensorLike`
         The scale parameter. Must be scalar or with shape (n, 1).
-    shift : :data:`prfmodel.typing.Tensor`
+    shift : :data:`prfmodel.typing.TensorLike`
         The shift parameter. When > 0, shifts the distribution to the right.
     norm : bool, default=True
         Whether to compute the normalized density.
@@ -204,10 +206,10 @@ def shifted_gamma_density(
     (2, 3)
 
     """
-    value = ops.convert_to_tensor(value)
-    shape = ops.convert_to_tensor(shape)
-    scale = ops.convert_to_tensor(scale)
-    shift = ops.convert_to_tensor(shift)
+    value = cast("Tensor", ops.convert_to_tensor(value))
+    shape = cast("Tensor", ops.convert_to_tensor(shape))
+    scale = cast("Tensor", ops.convert_to_tensor(scale))
+    shift = cast("Tensor", ops.convert_to_tensor(shift))
 
     _check_gamma_density_shapes(value, shape, scale, shift)
 
@@ -230,7 +232,7 @@ def _derivative_gamma_density(value: Tensor, shape: Tensor, scale: Tensor) -> Te
     return _mask_nonpositive(_derivative_gamma_density_on_support, value, shape=shape, scale=scale)
 
 
-def derivative_gamma_density(value: Tensor, shape: Tensor, scale: Tensor) -> Tensor:
+def derivative_gamma_density(value: TensorLike, shape: TensorLike, scale: TensorLike) -> Tensor:
     r"""
     Calculate the derivative density of a gamma distribution.
 
@@ -238,12 +240,12 @@ def derivative_gamma_density(value: Tensor, shape: Tensor, scale: Tensor) -> Ten
 
     Parameters
     ----------
-    value : :data:`prfmodel.typing.Tensor`
+    value : :data:`prfmodel.typing.TensorLike`
         The values at which to evaluate the derivative gamma distribution. Must be scalar or with shape
         (1, m). Values at or below zero are allowed and give a derivative density of zero.
-    shape : :data:`prfmodel.typing.Tensor`
+    shape : :data:`prfmodel.typing.TensorLike`
         The shape parameter. Must be scalar or with shape (n, m).
-    scale : :data:`prfmodel.typing.Tensor`
+    scale : :data:`prfmodel.typing.TensorLike`
         The scale parameter. Must be scalar or with shape (n, m).
 
     Returns
@@ -288,9 +290,9 @@ def derivative_gamma_density(value: Tensor, shape: Tensor, scale: Tensor) -> Ten
     (2, 3)
 
     """
-    value = ops.convert_to_tensor(value)
-    shape = ops.convert_to_tensor(shape)
-    scale = ops.convert_to_tensor(scale)
+    value = cast("Tensor", ops.convert_to_tensor(value))
+    shape = cast("Tensor", ops.convert_to_tensor(shape))
+    scale = cast("Tensor", ops.convert_to_tensor(scale))
 
     _check_gamma_density_shapes(value, shape, scale)
 

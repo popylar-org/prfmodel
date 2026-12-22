@@ -8,7 +8,6 @@ import pytest
 from keras import ops
 from prfmodel.models.prf import Gaussian2DPRFModel
 from prfmodel.stimuli import PRFStimulus
-from prfmodel.typing import Tensor
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import _get_norm_fun
 from prfmodel.utils import batched
@@ -379,7 +378,7 @@ class TestBatched(TestSetup):
         """Test that the decorator syntax works with batch_size as a wrapper kwarg."""
 
         @batched
-        def batched_call(stimulus: PRFStimulus, params: pd.DataFrame) -> Tensor:
+        def batched_call(stimulus: PRFStimulus, params: pd.DataFrame) -> np.ndarray:
             return model(stimulus, params)
 
         result = batched_call(stimulus, params, batch_size=3)

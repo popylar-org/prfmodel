@@ -3,7 +3,9 @@
 import warnings
 from collections.abc import Callable
 from collections.abc import Sequence
+from typing import cast
 import keras
+import numpy as np
 import pandas as pd
 from keras import ops
 from tqdm.auto import tqdm
@@ -243,7 +245,7 @@ class SGDFitter(BackendSGDFitter):
     @doc
     def fit(  # noqa: PLR0913 (too many arguments in function definition)
         self,
-        data: Tensor,
+        data: Tensor | np.ndarray,
         init_parameters: pd.DataFrame,
         fixed_parameters: str | Sequence[str] | None = None,
         num_steps: int = 1000,
@@ -255,7 +257,7 @@ class SGDFitter(BackendSGDFitter):
 
         Parameters
         ----------
-        data : :data:`prfmodel.typing.Tensor`
+        data : :data:`prfmodel.typing.Tensor` or :class:`numpy.ndarray`
             Target data to fit the model to. Must have shape `(num_units, num_frames)`, where `num_units` is the
             number of units for which parameters are estimated and `num_frames` is the number of time steps.
         init_parameters : pandas.DataFrame
@@ -314,7 +316,7 @@ class SGDFitter(BackendSGDFitter):
         # From here on, discrete parameters are treated exactly as if the caller had fixed them
         fixed_parameters = self._add_discrete_parameters(init_parameters, fixed_parameters)
 
-        data = ops.convert_to_tensor(data, dtype=self.dtype)
+        data = cast("Tensor", ops.convert_to_tensor(data, dtype=self.dtype))
 
         num_units = len(init_parameters)
         _validate_data_shape(data, num_units=num_units)

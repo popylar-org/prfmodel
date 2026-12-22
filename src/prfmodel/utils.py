@@ -5,6 +5,7 @@ import math
 import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
+from typing import cast
 import keras
 import numpy as np
 import pandas as pd
@@ -12,6 +13,7 @@ from keras import ops
 from keras.config import floatx
 from ._docstring import doc
 from .typing import Tensor
+from .typing import TensorLike
 
 if TYPE_CHECKING:
     # Imported for typing only: 'prfmodel.stimuli' imports 'get_dtype' from this module at runtime.
@@ -213,7 +215,7 @@ def _get_norm_fun(norm: str) -> Callable:
     return norm_dict[norm]
 
 
-def normalize_response(response: Tensor, norm: str | None = "sum") -> Tensor:
+def normalize_response(response: TensorLike, norm: str | None = "sum") -> Tensor:
     """
     Normalize a response.
 
@@ -221,7 +223,7 @@ def normalize_response(response: Tensor, norm: str | None = "sum") -> Tensor:
 
     Parameters
     ----------
-    response : Tensor
+    response : :data:`prfmodel.typing.TensorLike`
         Response with shape (num_units, num_frames).
     norm : str, optional, default="sum"
         Normalization to apply.
@@ -248,7 +250,7 @@ def normalize_response(response: Tensor, norm: str | None = "sum") -> Tensor:
     1.0
 
     """
-    response = ops.convert_to_tensor(response)
+    response = cast("Tensor", ops.convert_to_tensor(response))
     response_ndim = ops.ndim(response)
 
     if response_ndim != _EXPECTED_NDIM:

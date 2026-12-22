@@ -1,5 +1,6 @@
 """Gaussian response models."""
 
+from typing import cast
 from keras import ops
 from prfmodel._docstring import doc
 from prfmodel.density import normal_density
@@ -15,6 +16,7 @@ from prfmodel.scaling.base import BaseScaling
 from prfmodel.stimuli import PRFStimulus
 from prfmodel.stimuli import PRFStimulusTensors
 from prfmodel.typing import Tensor
+from prfmodel.typing import TensorLike
 from prfmodel.utils import _EXPECTED_NDIM
 from prfmodel.utils import TensorFrame
 from ._stimulus_encoding import PRFStimulusEncoder
@@ -55,7 +57,7 @@ def _expand_gaussian_args(grid: Tensor, mu: Tensor, sigma: Tensor) -> tuple[Tens
     return grid, mu, sigma
 
 
-def predict_gaussian_response(grid: Tensor, mu: Tensor, sigma: Tensor) -> Tensor:
+def predict_gaussian_response(grid: TensorLike, mu: TensorLike, sigma: TensorLike) -> Tensor:
     """
     Predict an isotropic Gaussian population receptive field (pRF) response.
 
@@ -64,9 +66,9 @@ def predict_gaussian_response(grid: Tensor, mu: Tensor, sigma: Tensor) -> Tensor
 
     Parameters
     ----------
-    grid : :data:`prfmodel.typing.Tensor`
+    grid : :data:`prfmodel.typing.TensorLike`
         Stimulus grid for which to make predictions.
-    mu : :data:`prfmodel.typing.Tensor`
+    mu : :data:`prfmodel.typing.TensorLike`
         Centroid of the population receptive field. Must have at least two dimensions.
         The first dimension corresponds to the number of units.
         The second dimension corresponds to the number of grid dimensions and must match the size of the
@@ -74,7 +76,7 @@ def predict_gaussian_response(grid: Tensor, mu: Tensor, sigma: Tensor) -> Tensor
         `mu[:, i]` is paired with `grid[..., i]`. For a 2D grid built as described in
         :class:`~prfmodel.stimuli.PRFStimulus`, this means `mu[:, 0]` is the vertical (`y`) centre and
         `mu[:, 1]` the horizontal (`x`) centre.
-    sigma : :data:`prfmodel.typing.Tensor`
+    sigma : :data:`prfmodel.typing.TensorLike`
         Size of the population receptive field. Must have at least two dimensions.
         The first dimension corresponds to the number of units,
         and its size must match the size of the first `mu` dimension.
@@ -126,9 +128,9 @@ def predict_gaussian_response(grid: Tensor, mu: Tensor, sigma: Tensor) -> Tensor
     (3, 6, 10)
 
     """
-    grid = ops.convert_to_tensor(grid)
-    mu = ops.convert_to_tensor(mu)
-    sigma = ops.convert_to_tensor(sigma)
+    grid = cast("Tensor", ops.convert_to_tensor(grid))
+    mu = cast("Tensor", ops.convert_to_tensor(mu))
+    sigma = cast("Tensor", ops.convert_to_tensor(sigma))
 
     _check_gaussian_args(grid, mu, sigma)
 

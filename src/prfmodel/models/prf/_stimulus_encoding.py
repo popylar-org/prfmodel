@@ -1,5 +1,6 @@
 """Population receptive field stimulus encoding."""
 
+from typing import cast
 from keras import ops
 from prfmodel._docstring import doc
 from prfmodel.exceptions import ShapeMismatchError
@@ -7,12 +8,13 @@ from prfmodel.models.base import BaseStimulusEncoder
 from prfmodel.stimuli import PRFStimulus
 from prfmodel.stimuli import PRFStimulusTensors
 from prfmodel.typing import Tensor
+from prfmodel.typing import TensorLike
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import get_dtype
 
 
 @doc
-def encode_prf_response(response: Tensor, design: Tensor, dtype: str | None = None) -> Tensor:
+def encode_prf_response(response: TensorLike, design: TensorLike, dtype: str | None = None) -> Tensor:
     """
     Encode a population receptive field model response with a stimulus design.
 
@@ -21,10 +23,10 @@ def encode_prf_response(response: Tensor, design: Tensor, dtype: str | None = No
 
     Parameters
     ----------
-    response : Tensor
+    response : :data:`prfmodel.typing.TensorLike`
         The population receptive field model response. The first dimension corresponds to the number of batches.
         Additional dimensions correspond to the stimulus dimensions.
-    design : Tensor
+    design : :data:`prfmodel.typing.TensorLike`
         The stimulus design containing the stimulus value in one or more dimensions over different time frames.
         The first axis is assumed to be time frames. Additional axes represent stimulus dimensions.
     %(dtype)s
@@ -78,19 +80,19 @@ def encode_prf_response(response: Tensor, design: Tensor, dtype: str | None = No
 
     """
     dtype = get_dtype(dtype)
-    response = ops.convert_to_tensor(response, dtype)
-    design = ops.convert_to_tensor(design, dtype)
+    response = cast("Tensor", ops.convert_to_tensor(response, dtype))
+    design = cast("Tensor", ops.convert_to_tensor(design, dtype))
 
     if response.shape[1:] != design.shape[1:]:
         raise ShapeMismatchError("response", response.shape, "design", design.shape)  # noqa: EM101 (exception literal)
 
-    design = ops.expand_dims(design, 0)
-    response = ops.expand_dims(response, 1)
+    design_expanded = ops.expand_dims(design, 0)
+    response_expanded = ops.expand_dims(response, 1)
     # Do not sum over the first two dimensions: num_units, num_frames. These are axis indices rather than
     # data, so they are built with 'range': a tensor here cannot be iterated when the step is traced.
-    axes = tuple(range(2, len(design.shape)))
+    axes = tuple(range(2, len(design_expanded.shape)))
     # tensordot is much more memory efficient that standard multiplication
-    return ops.squeeze(ops.tensordot(response, design, axes=[axes, axes]), axis=(1, 2))
+    return ops.squeeze(ops.tensordot(response_expanded, design_expanded, axes=[axes, axes]), axis=(1, 2))
 
 
 class PRFStimulusEncoder(BaseStimulusEncoder[PRFStimulus, PRFStimulusTensors]):

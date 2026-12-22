@@ -1,9 +1,11 @@
 """Convolution functions."""
 
+from typing import cast
 from keras import ops
 from prfmodel._docstring import doc
 from prfmodel.exceptions import ShapeMismatchError
 from prfmodel.typing import Tensor
+from prfmodel.typing import TensorLike
 from prfmodel.utils import get_dtype
 
 
@@ -38,7 +40,11 @@ def _prepare_prf_impulse_response(prf_response: Tensor, impulse_response: Tensor
 
 
 @doc
-def convolve_prf_impulse_response(prf_response: Tensor, impulse_response: Tensor, dtype: str | None = None) -> Tensor:
+def convolve_prf_impulse_response(
+    prf_response: TensorLike,
+    impulse_response: TensorLike,
+    dtype: str | None = None,
+) -> Tensor:
     """
     Convolve the encoded response from a population receptive field model with an impulse response.
 
@@ -47,9 +53,9 @@ def convolve_prf_impulse_response(prf_response: Tensor, impulse_response: Tensor
 
     Parameters
     ----------
-    prf_response : :data:`prfmodel.typing.Tensor`
+    prf_response : :data:`prfmodel.typing.TensorLike`
         Encoded population receptive field model response. Must have shape (num_units, num_response_frames).
-    impulse_response : :data:`prfmodel.typing.Tensor`
+    impulse_response : :data:`prfmodel.typing.TensorLike`
         Impulse response. Must have shape (num_units, num_impulse_frames).
     %(dtype)s
 
@@ -83,8 +89,8 @@ def convolve_prf_impulse_response(prf_response: Tensor, impulse_response: Tensor
 
     """
     dtype = get_dtype(dtype)
-    prf_response = ops.convert_to_tensor(prf_response, dtype=dtype)
-    impulse_response = ops.convert_to_tensor(impulse_response, dtype=dtype)
+    prf_response = cast("Tensor", ops.convert_to_tensor(prf_response, dtype=dtype))
+    impulse_response = cast("Tensor", ops.convert_to_tensor(impulse_response, dtype=dtype))
 
     if prf_response.shape[0] != impulse_response.shape[0]:
         raise ShapeMismatchError("prf_response", prf_response.shape, "impulse_response", impulse_response.shape)  # noqa: EM101 (exception literal)

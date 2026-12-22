@@ -23,9 +23,14 @@ from prfmodel.models.prf._gaussian import _expand_gaussian_args
 from prfmodel.scaling import BaselineAmplitude
 from prfmodel.scaling.base import BaseScaling
 from prfmodel.stimuli import PRFStimulus
+from prfmodel.typing import Tensor
 from tests.conftest import PRFStimulusSetup
 from tests.models.conftest import PRFStimulusGridSetup
 from tests.models.conftest import parametrize_dtype
+
+
+def _to_tensors(*arrays: np.ndarray) -> list[Tensor]:
+    return [ops.convert_to_tensor(array) for array in arrays]
 
 
 class TestCheckGaussianArgs:
@@ -37,7 +42,7 @@ class TestCheckGaussianArgs:
         mu = np.ones((3, 1))
         sigma = np.ones((3, 1))
         with pytest.raises(ValueError, match="Number of grid axes"):
-            _check_gaussian_args(grid, mu, sigma)
+            _check_gaussian_args(*_to_tensors(grid, mu, sigma))
 
     def test_grid_mu_dimensions_error(self):
         """Test that ShapeMismatchError is raised."""
@@ -45,7 +50,7 @@ class TestCheckGaussianArgs:
         mu = np.ones((3, 3))  # mu.shape[-1] = 3, grid.shape[-1] = 2
         sigma = np.ones((3, 1))
         with pytest.raises(ShapeMismatchError):
-            _check_gaussian_args(grid, mu, sigma)
+            _check_gaussian_args(*_to_tensors(grid, mu, sigma))
 
     def test_parameter_size_error(self):
         """Test that ShapeMismatchError is raised when batch dimensions of mu and sigma differ."""
@@ -53,7 +58,7 @@ class TestCheckGaussianArgs:
         mu = np.ones((2, 2))
         sigma = np.ones((3, 1))  # Mismatch in first axis
         with pytest.raises(ShapeMismatchError):
-            _check_gaussian_args(grid, mu, sigma)
+            _check_gaussian_args(*_to_tensors(grid, mu, sigma))
 
     def test_parameter_shape_error(self):
         """Test that ParameterShapeError is raised."""
@@ -61,13 +66,13 @@ class TestCheckGaussianArgs:
         mu = np.ones(1)  # Less than two dimensions
         sigma = np.ones((3, 1))
         with pytest.raises(ShapeError):
-            _check_gaussian_args(grid, mu, sigma)
+            _check_gaussian_args(*_to_tensors(grid, mu, sigma))
 
         mu = np.ones((3, 1))
         sigma = np.ones(3)  # Less than two dimensions
 
         with pytest.raises(ShapeError):
-            _check_gaussian_args(grid, mu, sigma)
+            _check_gaussian_args(*_to_tensors(grid, mu, sigma))
 
 
 class TestSetup(PRFStimulusGridSetup):
@@ -93,16 +98,14 @@ class TestExpandGaussianArgs(TestSetup):
     """Tests for _expand_gaussian_args function."""
 
     @staticmethod
-    def _check_shapes(grid: np.ndarray, mu: np.ndarray, sigma: np.ndarray) -> None:
+    def _check_shapes(grid: Tensor, mu: Tensor, sigma: Tensor) -> None:
         assert len(grid.shape) == len(mu.shape)
         assert len(mu.shape) - 1 == len(sigma.shape)
         assert grid.shape[-1] == mu.shape[-1]
 
     def test_expand_gaussian_args(self, grid: np.ndarray, mu: np.ndarray, sigma: np.ndarray):
         """Test that args are correctly expanded for 1D, 2D, and 3D cases."""
-        grid, mu, sigma = _expand_gaussian_args(grid, mu, sigma)
-
-        self._check_shapes(grid, mu, sigma)
+        self._check_shapes(*_expand_gaussian_args(*_to_tensors(grid, mu, sigma)))
 
 
 @pytest.mark.float64
