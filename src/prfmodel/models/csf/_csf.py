@@ -16,6 +16,7 @@ from prfmodel.scaling.base import BaseScaling
 from prfmodel.stimuli import CSFStimulus
 from prfmodel.stimuli import CSFStimulusTensors
 from prfmodel.typing import Tensor
+from prfmodel.typing import TensorLike
 from prfmodel.utils import _EXPECTED_NDIM
 from prfmodel.utils import TensorFrame
 from prfmodel.utils import get_dtype
@@ -23,11 +24,11 @@ from .canonical import CanonicalCSFModel
 
 
 def predict_contrast_sensitivity(  # noqa: PLR0913 (too many arguments)
-    sf: Tensor,
-    cs_peak: Tensor,
-    sf_peak: Tensor,
-    width_l: float | Tensor,
-    width_r: Tensor,
+    sf: TensorLike,
+    cs_peak: TensorLike,
+    sf_peak: TensorLike,
+    width_l: TensorLike,
+    width_r: TensorLike,
     dtype: str | None = None,
 ) -> Tensor:
     r"""
@@ -37,16 +38,16 @@ def predict_contrast_sensitivity(  # noqa: PLR0913 (too many arguments)
 
     Parameters
     ----------
-    sf : Tensor
+    sf : :data:`prfmodel.typing.TensorLike`
         Spatial frequency at each time frame, with shape ``(num_frames,)``.
-    cs_peak : Tensor
+    cs_peak : :data:`prfmodel.typing.TensorLike`
         Peak contrast sensitivity with shape ``(num_batches, 1)``.
-    sf_peak : Tensor
+    sf_peak : :data:`prfmodel.typing.TensorLike`
         Peak spatial frequency with shape ``(num_batches, 1)``.
-    width_l : float or Tensor
+    width_l : :data:`prfmodel.typing.TensorLike`
         Curvature of the left branch of the aLP CSF (for spatial frequencies below ``sf_peak``).
         Scalar or tensor broadcastable to ``(num_batches, num_frames)``.
-    width_r : Tensor
+    width_r : :data:`prfmodel.typing.TensorLike`
         Curvature of the right branch of the aLP CSF (for spatial frequencies at or above ``sf_peak``),
         with shape ``(num_batches, 1)``.
     dtype : str, optional
@@ -78,9 +79,9 @@ def predict_contrast_sensitivity(  # noqa: PLR0913 (too many arguments)
 
 
 # Every argument needs a batch dimension, and the arguments with more than one batch must agree on its size
-def _check_batch_shapes(args: list[tuple[str, Tensor]]) -> None:
+def _check_batch_shapes(args: list[tuple[str, TensorLike]]) -> None:
     for name, arg in args:
-        if hasattr(arg, "ndim") and arg.ndim < _EXPECTED_NDIM:
+        if hasattr(arg, "shape") and len(arg.shape) < _EXPECTED_NDIM:
             raise ShapeError(name, tuple(arg.shape), f"must have at least {_EXPECTED_NDIM} dimensions")
 
     batched = [
@@ -98,23 +99,23 @@ def _check_batch_shapes(args: list[tuple[str, Tensor]]) -> None:
 
 # Base-10 log of the aLP CSF (see predict_contrast_sensitivity), with shape (num_batches, num_frames)
 def _log10_contrast_sensitivity(  # noqa: PLR0913 (too many arguments)
-    sf: Tensor,
-    cs_peak: Tensor,
-    sf_peak: Tensor,
-    width_l: float | Tensor,
-    width_r: Tensor,
+    sf: TensorLike,
+    cs_peak: TensorLike,
+    sf_peak: TensorLike,
+    width_l: TensorLike,
+    width_r: TensorLike,
     dtype: str,
 ) -> Tensor:
     _check_batch_shapes([("cs_peak", cs_peak), ("sf_peak", sf_peak), ("width_r", width_r)])
 
     log10 = math.log(10.0)
 
-    sf = ops.expand_dims(ops.convert_to_tensor(sf, dtype=dtype), 0)  # (1, num_frames)
+    sf = cast("Tensor", ops.expand_dims(ops.convert_to_tensor(sf, dtype=dtype), 0))  # (1, num_frames)
 
-    cs_peak = ops.convert_to_tensor(cs_peak, dtype=dtype)  # (num_batches, 1)
-    sf_peak = ops.convert_to_tensor(sf_peak, dtype=dtype)  # (num_batches, 1)
-    width_l = ops.convert_to_tensor(width_l, dtype=dtype)  # scalar or (num_batches, 1)
-    width_r = ops.convert_to_tensor(width_r, dtype=dtype)  # (num_batches, 1)
+    cs_peak = cast("Tensor", ops.convert_to_tensor(cs_peak, dtype=dtype))  # (num_batches, 1)
+    sf_peak = cast("Tensor", ops.convert_to_tensor(sf_peak, dtype=dtype))  # (num_batches, 1)
+    width_l = cast("Tensor", ops.convert_to_tensor(width_l, dtype=dtype))  # scalar or (num_batches, 1)
+    width_r = cast("Tensor", ops.convert_to_tensor(width_r, dtype=dtype))  # (num_batches, 1)
 
     # Log-domain: (num_batches, num_frames) via broadcasting
     log_sf = ops.log(sf) / log10
@@ -133,17 +134,17 @@ def _log10_contrast_sensitivity(  # noqa: PLR0913 (too many arguments)
 # sigmoid(q * (log C - log Q)), which forms no power of C or Q and so cannot overflow. Blank frames (C <= 0) respond
 # with exactly zero; their log is taken of a placeholder, which keeps the gradients finite.
 def _contrast_response(
-    contrast: Tensor,
-    log_sensitivity: Tensor,
-    slope_crf: Tensor,
+    contrast: TensorLike,
+    log_sensitivity: TensorLike,
+    slope_crf: TensorLike,
     dtype: str,
     eps: float,
 ) -> Tensor:
     _check_batch_shapes([("sensitivity", log_sensitivity), ("slope_crf", slope_crf)])
 
-    contrast = ops.expand_dims(ops.convert_to_tensor(contrast, dtype=dtype), 0)  # (1, num_frames)
-    log_sensitivity = ops.convert_to_tensor(log_sensitivity, dtype=dtype)  # (num_batches, num_frames)
-    slope_crf = ops.convert_to_tensor(slope_crf, dtype=dtype)  # (num_batches, 1)
+    contrast = cast("Tensor", ops.expand_dims(ops.convert_to_tensor(contrast, dtype=dtype), 0))  # (1, num_frames)
+    log_sensitivity = cast("Tensor", ops.convert_to_tensor(log_sensitivity, dtype=dtype))  # (num_batches, num_frames)
+    slope_crf = cast("Tensor", ops.convert_to_tensor(slope_crf, dtype=dtype))  # (num_batches, 1)
 
     is_shown = contrast > 0
     log_contrast = ops.log(ops.where(is_shown, contrast, ops.ones_like(contrast)))
@@ -154,9 +155,9 @@ def _contrast_response(
 
 
 def predict_contrast_response(
-    contrast: Tensor,
-    sensitivity: Tensor,
-    slope_crf: Tensor,
+    contrast: TensorLike,
+    sensitivity: TensorLike,
+    slope_crf: TensorLike,
     dtype: str | None = None,
     eps: float = 1e-10,
 ) -> Tensor:
@@ -168,11 +169,11 @@ def predict_contrast_response(
 
     Parameters
     ----------
-    contrast : Tensor
+    contrast : :data:`prfmodel.typing.TensorLike`
         Michelson contrast in percent (0 to 100) at each time frame, with shape ``(num_frames,)``.
-    sensitivity : Tensor
+    sensitivity : :data:`prfmodel.typing.TensorLike`
         Contrast sensitivity for each voxel at each time frame, with shape ``(num_voxels, num_frames)``.
-    slope_crf : Tensor
+    slope_crf : :data:`prfmodel.typing.TensorLike`
         Exponent :math:`q` of the Naka-Rushton CRF with shape ``(num_batches, 1)``.
     dtype : str, optional
         The dtype of the prediction result. If ``None`` (the default), uses the dtype from
@@ -204,7 +205,7 @@ def predict_contrast_response(
 
     """
     dtype = get_dtype(dtype)
-    sensitivity = ops.convert_to_tensor(sensitivity, dtype=dtype)  # (num_batches, num_frames)
+    sensitivity = cast("Tensor", ops.convert_to_tensor(sensitivity, dtype=dtype))  # (num_batches, num_frames)
 
     return _contrast_response(contrast, ops.log(ops.maximum(sensitivity, eps)), slope_crf, dtype, eps)
 

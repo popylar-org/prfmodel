@@ -1,11 +1,13 @@
 """Gaussian density functions."""
 
 import math
+from typing import cast
 from keras import ops
 from prfmodel.typing import Tensor
+from prfmodel.typing import TensorLike
 
 
-def normal_density(value: Tensor, mu: Tensor, sigma: Tensor) -> Tensor:
+def normal_density(value: TensorLike, mu: TensorLike, sigma: TensorLike) -> Tensor:
     r"""
     Calculate the density of an isotropic multivariate normal distribution.
 
@@ -14,12 +16,12 @@ def normal_density(value: Tensor, mu: Tensor, sigma: Tensor) -> Tensor:
 
     Parameters
     ----------
-    value : :data:`prfmodel.typing.Tensor`
+    value : :data:`prfmodel.typing.TensorLike`
         Values at which to evaluate the normal distribution. The last axis indexes the dimensions of the
         distribution.
-    mu : :data:`prfmodel.typing.Tensor`
+    mu : :data:`prfmodel.typing.TensorLike`
         Mean of the normal distribution. Must be broadcastable to the shape of `value`.
-    sigma : :data:`prfmodel.typing.Tensor`
+    sigma : :data:`prfmodel.typing.TensorLike`
         Standard deviation of the normal distribution. Because the distribution is isotropic, `sigma` does not
         have a dimension axis and must be broadcastable to the shape of `value` without its last axis.
 
@@ -49,9 +51,9 @@ def normal_density(value: Tensor, mu: Tensor, sigma: Tensor) -> Tensor:
     (4, 3)
 
     """
-    value = ops.convert_to_tensor(value)
-    mu = ops.convert_to_tensor(mu)
-    sigma = ops.convert_to_tensor(sigma)
+    value = cast("Tensor", ops.convert_to_tensor(value))
+    mu = cast("Tensor", ops.convert_to_tensor(mu))
+    sigma = cast("Tensor", ops.convert_to_tensor(sigma))
 
     num_dims = value.shape[-1]
 

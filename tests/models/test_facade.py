@@ -161,7 +161,11 @@ class TestFacadeAndKernelAgree(PRFStimulusSetup):
         response = Gaussian2DPRFTuning()(stimulus, params[["mu_x", "mu_y", "sigma"]], dtype=DTYPE)
 
         facade = encoder(stimulus, response, params, dtype=DTYPE)
-        kernel = encoder.call(stimulus.to_tensors(DTYPE), response, as_tensor_frame(params, DTYPE))
+        kernel = encoder.call(
+            stimulus.to_tensors(DTYPE),
+            ops.convert_to_tensor(response, dtype=DTYPE),
+            as_tensor_frame(params, DTYPE),
+        )
 
         np.testing.assert_allclose(keras.ops.convert_to_numpy(facade), keras.ops.convert_to_numpy(kernel))
 

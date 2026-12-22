@@ -17,7 +17,8 @@ def _matmul_precision_setting() -> object:
         case "jax":
             import jax  # noqa: PLC0415 (only the active backend is installed)
 
-            return jax.config.jax_default_matmul_precision
+            # JAX registers its config options at runtime, so the type stubs do not declare them
+            return jax.config.jax_default_matmul_precision  # type: ignore[attr-defined]
         case "torch":
             import torch  # noqa: PLC0415 (only the active backend is installed)
 

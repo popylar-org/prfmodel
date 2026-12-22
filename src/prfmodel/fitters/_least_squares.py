@@ -135,7 +135,7 @@ class LeastSquaresFitter:
     @doc
     def fit(  # noqa: PLR0913 (too many arguments)
         self,
-        data: Tensor,
+        data: Tensor | np.ndarray,
         parameters: pd.DataFrame,
         slope_name: str | list[str],
         intercept_name: str | None = None,
@@ -147,7 +147,7 @@ class LeastSquaresFitter:
 
         Parameters
         ----------
-        data : :data:`prfmodel.typing.Tensor`
+        data : :data:`prfmodel.typing.Tensor` or :class:`numpy.ndarray`
             Target data to fit the model to. Must have shape `(num_units, num_frames)`, where `num_units` is the
             number of units for which parameters are estimated and `num_frames` is the number of time steps.
         parameters : pandas.DataFrame
@@ -188,7 +188,7 @@ class LeastSquaresFitter:
         %(warns_invalid_units)s
 
         """
-        data = ops.convert_to_tensor(data, dtype=self.dtype)
+        data = cast("Tensor", ops.convert_to_tensor(data, dtype=self.dtype))
 
         _validate_data_shape(data, num_units=len(parameters))
 

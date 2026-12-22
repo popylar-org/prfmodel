@@ -16,7 +16,7 @@ def test_pad_response():
     response = np.expand_dims(np.arange(5), 0)  # shape (1, 5)
     pad_len = 2
 
-    response_padded = ops.convert_to_numpy(_pad_response(response, pad_len))
+    response_padded = ops.convert_to_numpy(_pad_response(ops.convert_to_tensor(response), pad_len))
 
     assert response_padded.shape == (1, response.shape[1] + pad_len)
     assert np.all(response_padded[:, :pad_len] == response[:, 0])
@@ -30,8 +30,8 @@ def test_prepare_prf_impulse_response():
     impulse_response = np.expand_dims(np.arange(pad_len + 1), 0)
 
     prf_response_transposed, impulse_response_transposed = _prepare_prf_impulse_response(
-        prf_response,
-        impulse_response,
+        ops.convert_to_tensor(prf_response),
+        ops.convert_to_tensor(impulse_response),
     )
     prf_response_transposed = ops.convert_to_numpy(prf_response_transposed)
     impulse_response_transposed = ops.convert_to_numpy(impulse_response_transposed)

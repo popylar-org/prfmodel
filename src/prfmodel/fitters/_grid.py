@@ -234,7 +234,7 @@ class GridFitter:
     @doc
     def fit(
         self,
-        data: Tensor,
+        data: Tensor | np.ndarray,
         parameter_values: Mapping[ParameterKey, Tensor | ArrayLike],
         batch_size: int | None = None,
         regressors: pd.DataFrame | None = None,
@@ -244,7 +244,7 @@ class GridFitter:
 
         Parameters
         ----------
-        data : :data:`prfmodel.typing.Tensor`
+        data : :data:`prfmodel.typing.Tensor` or :class:`numpy.ndarray`
             Target data to fit the model to. Must have shape `(num_units, num_frames)`, where `num_units` is the
             number of units for which parameters are estimated and `num_frames` is the number of time steps.
         parameter_values : Mapping
@@ -285,7 +285,7 @@ class GridFitter:
         %(warns_invalid_units)s
 
         """
-        data = ops.convert_to_tensor(data, dtype=self.dtype)
+        data = cast("Tensor", ops.convert_to_tensor(data, dtype=self.dtype))
 
         parameter_names, axes = _parameter_axes(parameter_values)
         total_grid_size = math.prod(len(axis) for axis in axes)
