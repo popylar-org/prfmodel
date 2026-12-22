@@ -113,6 +113,15 @@ uv run ruff check
 uv run ruff format
 ```
 
+Types are checked with [mypy](https://mypy.readthedocs.io/):
+
+```shell
+uv run mypy src/ tests/
+```
+
+mypy reads `prfmodel.typing.Tensor` as `jax.Array`, so jax must be installed to run it, whichever Keras backend you
+use. `uv sync --all-extras` (see above) installs it; installing jax does not change the Keras backend.
+
 ## Pre-commit checks
 
 prfmodel uses [prek](https://prek.j178.dev/) to run checks (including ruff) before each commit. The checks are

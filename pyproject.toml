@@ -185,7 +185,9 @@ replace = 'version = "{new_version}"'
 module = ["keras.*", "nilearn.*", "scipy.*"]
 ignore_missing_imports = true
 
-# Only one of jax and torch is typically installed. A missing backend is treated as 'Any'; an installed one is checked.
+# mypy reads 'prfmodel.typing.Tensor' as 'jax.Array' (the first case of its backend 'match'), so jax must be installed
+# to type check: a missing jax is an error rather than a silently unchecked 'Tensor'. torch is only needed for the
+# torch-specific modules and is treated as 'Any' when it is missing.
 [[tool.mypy.overrides]]
-module = ["jax.*", "torch.*"]
+module = ["torch.*"]
 ignore_missing_imports = true
